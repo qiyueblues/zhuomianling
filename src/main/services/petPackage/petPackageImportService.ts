@@ -44,6 +44,7 @@ interface ImportSession {
   manifest: PetPackageManifestV1;
   portable: PortablePetDefinitionV1;
   candidatePetId: string;
+  storeSlug?: string;
   aiDraft?: Omit<AiConnectionDraft, "petId">;
   aiCapability?: AiOutputCapability;
   aiVisionCapability?: VisionCapability;
@@ -54,6 +55,11 @@ interface ImportSession {
 
 const sessions = new Map<string, ImportSession>();
 const pendingOperationByOwner = new Map<number, string>();
+let onPetPackageCommittedListener: ((info: { storeSlug?: string }) => void) | undefined;
+
+export function setOnPetPackageCommittedListener(listener?: (info: { storeSlug?: string }) => void): void {
+  onPetPackageCommittedListener = listener;
+}
 const markerName = ".zmling-import.json";
 const presetMimeExtension: Record<string, string> = { "audio/wav": ".wav", "audio/wave": ".wav", "audio/x-wav": ".wav", "audio/mpeg": ".mp3", "audio/mp3": ".mp3", "audio/ogg": ".ogg", "audio/aac": ".aac" };
 
@@ -163,7 +169,11 @@ async function allocateCandidateId(manifest: PetPackageManifestV1): Promise<stri
   return allocateImportedPetId(manifest.pet.originalPetId, manifest.pet.name, occupied);
 }
 
-export async function beginPetPackageImport(packagePath: string, ownerWebContentsId: number): Promise<PetPackageImportBeginResult> {
+export async function beginPetPackageImport(
+  packagePath: string,
+  ownerWebContentsId: number,
+  options?: { displayPackageName?: string; storeSlug?: string }
+): Promise<PetPackageImportBeginResult> {
   const operation = beginPetPackageOperation("import");
   pendingOperationByOwner.set(ownerWebContentsId, operation.operationId);
   const sessionId = randomUUID();
@@ -257,7 +267,7 @@ export async function beginPetPackageImport(packagePath: string, ownerWebContent
       await validateReferenceAudioDuration(path.join(stagingPath, ...voice!.referenceAudio!.split("/")));
     }
     const candidatePetId = await allocateCandidateId(manifest);
-    const session: ImportSession = { id: sessionId, ownerWebContentsId, stagingPath, markerPath, manifest, portable, candidatePetId, operationId: operation.operationId, signal: operation.signal };
+    const session: ImportSession = { id: sessionId, ownerWebContentsId, stagingPath, markerPath, manifest, portable, candidatePetId, storeSlug: options?.storeSlug, operationId: operation.operationId, signal: operation.signal };
     sessions.set(sessionId, session);
     pendingOperationByOwner.delete(ownerWebContentsId);
     let avatarDataUrl: string | undefined;
@@ -270,7 +280,7 @@ export async function beginPetPackageImport(packagePath: string, ownerWebContent
       }
     }
     updatePetPackageProgress(operation.operationId, "import", "validate", total, total, true);
-    return { ok: true, message: "桌宠包检查完成。", sessionId, packageName: path.basename(packagePath), petName: portable.name, avatarDataUrl, requirements: manifest.requirements, contents: { live2d: true, avatar: Boolean(portable.avatar), voice: manifest.entries.some((item) => item.path.startsWith("voice/")), customTheme: Boolean(portable.uiSettings?.customTheme) } };
+    return { ok: true, message: "桌宠包检查完成。", sessionId, packageName: options?.displayPackageName ?? path.basename(packagePath), petName: portable.name, avatarDataUrl, requirements: manifest.requirements, contents: { live2d: true, avatar: Boolean(portable.avatar), voice: manifest.entries.some((item) => item.path.startsWith("voice/")), customTheme: Boolean(portable.uiSettings?.customTheme) } };
   } catch (error) {
     zip?.close();
     await fs.rm(stagingPath, { recursive: true, force: true }).catch(() => undefined);
@@ -421,6 +431,7 @@ export async function commitPetPackageImport(sessionId: string, ownerWebContents
       return pet;
     });
     sessions.delete(sessionId);
+    onPetPackageCommittedListener?.({ storeSlug: session.storeSlug });
     updatePetPackageProgress(session.operationId, "import", "complete", 1, 1, false, "success");
     finishPetPackageOperation(session.operationId);
     return { ok: true, message: "桌宠已安装。", pet: result };

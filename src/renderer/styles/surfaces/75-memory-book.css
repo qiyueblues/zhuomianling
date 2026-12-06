@@ -390,133 +390,450 @@
   display: grid;
   place-items: center;
   padding: 24px;
-  background: rgba(17, 24, 42, 0.46);
-  backdrop-filter: blur(14px) saturate(1.1);
-  perspective: 1400px;
-  animation: memorySoftReveal 240ms ease both;
+  overflow: hidden;
 }
-.memoryOnboardingDialog {
+.memoryBookBackdrop {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  background:
+    radial-gradient(circle at 50% 42%, rgba(74, 104, 174, 0.42), transparent 50%),
+    radial-gradient(circle at 20% 18%, rgba(132, 165, 232, 0.18), transparent 36%),
+    radial-gradient(circle at 82% 80%, rgba(215, 186, 128, 0.14), transparent 38%),
+    linear-gradient(155deg, #0d1426 0%, #16223d 52%, #0e162a 100%);
+  pointer-events: none;
+}
+.memoryBookBackdrop::before {
+  position: absolute;
+  inset: 0;
+  content: "";
+  opacity: 0.55;
+  background:
+    radial-gradient(circle at 12% 18%, rgba(255, 244, 214, 0.55) 0 1.5px, transparent 4px),
+    radial-gradient(circle at 24% 72%, rgba(190, 216, 255, 0.5) 0 1.2px, transparent 3.5px),
+    radial-gradient(circle at 79% 16%, rgba(255, 240, 202, 0.6) 0 1.6px, transparent 4px),
+    radial-gradient(circle at 88% 66%, rgba(198, 222, 255, 0.45) 0 1.4px, transparent 3.5px),
+    radial-gradient(circle at 64% 84%, rgba(255, 244, 214, 0.45) 0 1.2px, transparent 3.5px),
+    radial-gradient(circle at 38% 12%, rgba(210, 228, 255, 0.4) 0 1.2px, transparent 3px),
+    radial-gradient(circle at 16% 48%, rgba(176, 208, 255, 0.35) 0 1px, transparent 3px),
+    radial-gradient(circle at 91% 34%, rgba(255, 242, 206, 0.48) 0 1.3px, transparent 3.5px);
+}
+.memoryOnboardingStage {
   position: relative;
-  isolation: isolate;
+  z-index: 1;
   display: grid;
-  width: min(540px, 100%);
+  width: 100%;
+  place-items: center;
+  perspective: 1800px;
+  perspective-origin: 50% 46%;
+}
+.memoryBookLightBloom {
+  position: absolute;
+  z-index: 0;
+  width: min(1040px, 120vw);
+  height: min(1040px, 120vw);
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side, rgba(255, 242, 204, 0.48) 0%, rgba(162, 200, 255, 0.3) 24%, rgba(84, 126, 220, 0.12) 48%, rgba(84, 126, 220, 0) 76%);
+  opacity: 0.24;
+  transform: scale(0.72);
+  pointer-events: none;
+}
+.memoryBookSparks {
+  position: absolute;
+  z-index: 6;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.memoryBookSparks > span {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  opacity: 0;
+  background: radial-gradient(closest-side, #ffffff 0%, #fff1c6 28%, rgba(255, 224, 148, 0.45) 56%, rgba(146, 188, 255, 0) 100%);
+}
+.memoryBookSparks > span:nth-child(1) { --sx: -120px; --sy: -140px; --ex: -290px; --ey: -310px; width: 22px; height: 22px; }
+.memoryBookSparks > span:nth-child(2) { --sx: -15px; --sy: -150px; --ex: -65px; --ey: -335px; width: 16px; height: 16px; }
+.memoryBookSparks > span:nth-child(3) { --sx: 45px; --sy: -140px; --ex: 175px; --ey: -320px; width: 24px; height: 24px; }
+.memoryBookSparks > span:nth-child(4) { --sx: 230px; --sy: -70px; --ex: 440px; --ey: -235px; width: 18px; height: 18px; }
+.memoryBookSparks > span:nth-child(5) { --sx: -240px; --sy: -20px; --ex: -435px; --ey: -170px; width: 18px; height: 18px; }
+.memoryBookSparks > span:nth-child(6) { --sx: 250px; --sy: 110px; --ex: 420px; --ey: -30px; width: 16px; height: 16px; }
+.memoryBookSparks > span:nth-child(7) { --sx: -200px; --sy: 150px; --ex: -375px; --ey: 40px; width: 14px; height: 14px; }
+.memoryBookSparks > span:nth-child(8) { --sx: 10px; --sy: 185px; --ex: 40px; --ey: 285px; width: 16px; height: 16px; }
+.memoryOnboardingDialog {
+  --book-open-shift: min(46%, 205px);
+  position: relative;
+  z-index: 2;
+  display: grid;
+  width: min(440px, calc(100vw - 48px));
+  min-height: 496px;
   outline: 0;
   color: #f1f4fb;
   transform-style: preserve-3d;
-  animation: memoryOnboardingEnter 360ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
+.memoryOnboardingBackBoard,
+.memoryOnboardingPageBlock,
 .memoryOnboardingPage,
-.memoryOnboardingFront,
-.memoryOnboardingInsideCover { grid-area: 1 / 1; backface-visibility: hidden; }
+.memoryOnboardingTurnSheet,
+.memoryOnboardingCoverLeaf {
+  grid-area: 1 / 1;
+}
+.memoryOnboardingBackBoard {
+  position: relative;
+  border: 1px solid rgba(15, 24, 46, 0.85);
+  border-radius: 7px 22px 22px 7px;
+  background: linear-gradient(148deg, #223254, #121d36);
+  box-shadow:
+    0 34px 76px rgba(10, 17, 34, 0.44),
+    10px 16px 32px rgba(10, 17, 34, 0.24);
+  transform: translate3d(5px, 2px, -10px);
+  pointer-events: none;
+}
+.memoryOnboardingPageBlock {
+  position: relative;
+  margin: 6px 0 6px 8px;
+  border: 1px solid rgba(93, 107, 138, 0.28);
+  border-radius: 4px 18px 18px 4px;
+  background:
+    linear-gradient(90deg, transparent calc(100% - 14px), rgba(66, 78, 108, 0.14) calc(100% - 14px)),
+    repeating-linear-gradient(90deg, #efede7 0 2px, #dcd9d0 2px 3px);
+  box-shadow: inset -4px 0 8px rgba(55, 65, 90, 0.12);
+  transform: translate3d(5px, 1px, -5px);
+  pointer-events: none;
+}
 .memoryOnboardingPage {
+  position: relative;
+  display: grid;
+  margin: 5px 4px 5px 0;
+  border: 1px solid rgba(87, 101, 132, 0.28);
+  border-radius: 5px 18px 18px 5px;
+  color: #4f628e;
+  background:
+    linear-gradient(90deg, rgba(44, 56, 86, 0.16), rgba(44, 56, 86, 0.04) 9%, transparent 18%),
+    radial-gradient(circle at 52% 42%, rgba(99, 123, 177, 0.11), transparent 40%),
+    repeating-linear-gradient(0deg, transparent 0 27px, rgba(87, 105, 145, 0.055) 27px 28px),
+    #f6f4ee;
+  box-shadow: inset 12px 0 24px rgba(45, 56, 84, 0.14);
+  transform: translateZ(-2px);
+  overflow: hidden;
+  pointer-events: none;
+}
+.memoryOnboardingPageInner {
   position: relative;
   z-index: 1;
   display: grid;
   min-height: 100%;
-  place-content: center;
+  align-content: center;
   justify-items: center;
-  gap: 14px;
-  overflow: hidden;
-  border: 1px solid rgba(87, 101, 132, 0.3);
-  border-radius: 24px;
-  color: #6a7ba3;
-  background:
-    radial-gradient(circle at 50% 42%, rgba(99, 123, 177, 0.11), transparent 32%),
-    repeating-linear-gradient(0deg, transparent 0 27px, rgba(87, 105, 145, 0.055) 27px 28px),
-    #f5f3ed;
-  box-shadow: inset 13px 0 22px rgba(55, 64, 84, 0.13), 0 24px 55px rgba(18, 28, 48, 0.2);
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
+  gap: 12px;
+  padding: 36px 32px;
+  text-align: center;
 }
-.memoryOnboardingPage::before {
+.memoryOnboardingPageInner::before {
   position: absolute;
   inset: 14px;
-  border: 1px solid rgba(93, 111, 151, 0.16);
-  border-radius: 16px;
+  border: 1px solid rgba(93, 111, 151, 0.18);
+  border-radius: 4px 13px 13px 4px;
   content: "";
+  pointer-events: none;
+}
+.memoryOnboardingPageHeader {
+  position: absolute;
+  top: 26px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: rgba(82, 105, 159, 0.72);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
 }
 .memoryOnboardingPageMark {
   display: grid;
   width: 68px;
   height: 68px;
   place-items: center;
+  border: 1px solid rgba(92, 112, 157, 0.26);
+  border-radius: 50%;
+  color: #465c8e;
+  background: rgba(104, 127, 177, 0.09);
+  box-shadow: 0 0 34px rgba(103, 128, 184, 0.16);
+}
+.memoryOnboardingPageTitle {
+  color: #1f2b46;
+  font-size: 20px;
+  font-weight: 760;
+  letter-spacing: -0.02em;
+}
+.memoryOnboardingPageSub {
+  color: #6b7b9e;
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: 0.12em;
+}
+.memoryOnboardingPageLines {
+  display: grid;
+  width: 62%;
+  gap: 8px;
+  margin-top: 10px;
+}
+.memoryOnboardingPageLines i {
+  display: block;
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(82, 105, 159, 0.16);
+}
+.memoryOnboardingPageLines i:nth-child(2) { width: 82%; margin-inline: auto; }
+.memoryOnboardingPageLines i:nth-child(3) { width: 58%; margin-inline: auto; }
+.memoryOnboardingPageShadow {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(16, 25, 48, 0.56) 0%, rgba(16, 25, 48, 0.22) 38%, rgba(16, 25, 48, 0) 96%);
+  transform-origin: left center;
+  opacity: 0.65;
+  pointer-events: none;
+}
+.memoryBookSeamGlow {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgba(255, 244, 206, 0.72) 0%, rgba(168, 204, 255, 0.32) 16%, rgba(168, 204, 255, 0.08) 38%, rgba(168, 204, 255, 0) 68%);
+  transform-origin: left center;
+  transform: scaleX(0.24);
+  opacity: 0;
+  pointer-events: none;
+}
+.memoryOnboardingFrontFx {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.memoryBookSheen {
+  position: absolute;
+  z-index: 2;
+  inset: -20% -50%;
+  background: linear-gradient(112deg, transparent 38%, rgba(255, 247, 226, 0.24) 48%, rgba(176, 210, 255, 0.3) 52%, transparent 62%);
+  transform: translate3d(-72%, 0, 0);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Trailing parchment flyleaf nested cleanly in 3D space */
+.memoryOnboardingTurnSheet {
+  position: relative;
+  display: grid;
+  margin: 5px 4px 5px 0;
+  transform-origin: left center;
+  transform-style: preserve-3d;
+  transform: translateZ(-1px) rotateY(0deg);
+  pointer-events: none;
+}
+.memoryOnboardingSheetFront,
+.memoryOnboardingSheetBack {
+  grid-area: 1 / 1;
+  position: relative;
+  display: grid;
+  min-height: 100%;
+  place-content: center;
+  justify-items: center;
+  gap: 10px;
+  border: 1px solid rgba(87, 101, 132, 0.24);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.memoryOnboardingSheetFront {
+  border-radius: 5px 18px 18px 5px;
+  color: #5b6e98;
+  background:
+    linear-gradient(90deg, rgba(44, 56, 86, 0.16), transparent 14%),
+    radial-gradient(circle at 50% 44%, rgba(99, 123, 177, 0.08), transparent 40%),
+    #f7f5f0;
+  transform: translateZ(0.5px);
+}
+.memoryOnboardingSheetBack {
+  border-radius: 18px 5px 5px 18px;
+  color: #6a7aa0;
+  background:
+    linear-gradient(270deg, rgba(44, 56, 86, 0.18), rgba(44, 56, 86, 0.04) 10%, transparent 20%),
+    radial-gradient(circle at 50% 44%, rgba(99, 123, 177, 0.08), transparent 40%),
+    #f4f2ec;
+  box-shadow: inset -12px 0 22px rgba(45, 56, 84, 0.14);
+  transform: rotateY(180deg) translateZ(0.5px);
+}
+.memoryOnboardingSheetEmblem {
+  display: grid;
+  width: 54px;
+  height: 54px;
+  place-items: center;
   border: 1px solid rgba(92, 112, 157, 0.24);
   border-radius: 50%;
   background: rgba(104, 127, 177, 0.08);
-  box-shadow: 0 0 34px rgba(103, 128, 184, 0.14);
+}
+.memoryOnboardingSheetCaption {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  opacity: 0.72;
+}
+.memoryOnboardingSheetRule {
+  width: 48px;
+  height: 1px;
+  background: rgba(82, 105, 159, 0.34);
+}
+.memoryOnboardingSheetNote {
+  font-size: 12.5px;
+  letter-spacing: 0.1em;
+  opacity: 0.8;
+}
+
+/* True 3D two-sided hardcover front leaf */
+.memoryOnboardingCoverLeaf {
+  position: relative;
+  display: grid;
+  transform-origin: left center;
+  transform-style: preserve-3d;
+  transform: translateZ(0px) rotateY(0deg);
+}
+.memoryOnboardingFront,
+.memoryOnboardingInsideCover {
+  grid-area: 1 / 1;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
 }
 .memoryOnboardingFront {
   position: relative;
-  isolation: isolate;
-  z-index: 3;
+  display: grid;
+  min-width: 0;
+  min-height: 100%;
+  border: 1px solid rgba(207, 218, 241, 0.44);
+  border-radius: 8px 22px 22px 8px;
+  background:
+    radial-gradient(circle at 54% -4%, rgba(149, 172, 224, 0.28), transparent 42%),
+    linear-gradient(90deg, rgba(6, 11, 24, 0.36), rgba(255, 255, 255, 0.07) 6%, rgba(6, 11, 24, 0.16) 8%, transparent 14%),
+    linear-gradient(148deg, #293b63, #192744 58%, #101a30);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    inset 0 0 0 6px rgba(8, 15, 30, 0.22),
+    0 24px 56px rgba(10, 17, 34, 0.32);
+  transform: translateZ(1px);
+}
+.memoryOnboardingFront::before {
+  position: absolute;
+  inset: 13px 13px 13px 34px;
+  border: 1px solid rgba(204, 215, 239, 0.19);
+  border-radius: 4px 14px 14px 4px;
+  content: "";
+  pointer-events: none;
+}
+.memoryOnboardingSpine {
+  position: absolute;
+  inset: 0 auto 0 18px;
+  width: 14px;
+  border-inline: 1px solid rgba(215, 222, 235, 0.22);
+  box-shadow: 6px 0 16px rgba(5, 11, 25, 0.28);
+  pointer-events: none;
+}
+.memoryOnboardingCorner {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  border-color: rgba(218, 226, 242, 0.6);
+  border-style: solid;
+  pointer-events: none;
+}
+.memoryOnboardingCorner.topRight {
+  top: 9px;
+  right: 9px;
+  border-width: 3px 3px 0 0;
+  border-radius: 0 13px 0 0;
+}
+.memoryOnboardingCorner.bottomRight {
+  right: 9px;
+  bottom: 9px;
+  border-width: 0 3px 3px 0;
+  border-radius: 0 0 13px 0;
+}
+.memoryOnboardingFrontScroll {
+  position: relative;
+  display: grid;
+  align-content: center;
   min-width: 0;
   max-height: min(760px, calc(100dvh - 48px));
   overflow-x: hidden;
   overflow-y: auto;
-  padding: 34px;
-  border: 1px solid rgba(207, 218, 241, 0.46);
-  border-radius: 24px;
-  background:
-    radial-gradient(circle at 50% -8%, rgba(149, 172, 224, 0.28), transparent 36%),
-    linear-gradient(90deg, rgba(8, 14, 28, 0.28), transparent 8%),
-    linear-gradient(145deg, #27385e, #182540 58%, #111b31);
-  box-shadow:
-    inset 0 1px 0 rgba(255,255,255,0.18),
-    inset 12px 0 18px rgba(5, 10, 22, 0.22),
-    inset 0 0 0 6px rgba(8, 15, 30, 0.2),
-    0 34px 80px rgba(14, 22, 41, 0.38);
-  transform-origin: left center;
-  transform-style: preserve-3d;
-}
-.memoryOnboardingFront::before {
-  position: absolute;
-  z-index: -1;
-  inset: 12px;
-  border: 1px solid rgba(204, 215, 239, 0.16);
-  border-radius: 16px;
-  content: "";
-  pointer-events: none;
+  padding: 40px 34px 36px 50px;
 }
 .memoryOnboardingInsideCover {
   position: relative;
-  z-index: 4;
   display: grid;
   min-height: 100%;
-  place-items: center;
-  border: 1px solid rgba(87, 101, 132, 0.3);
-  border-radius: 24px;
-  color: #5c70a0;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  border: 1px solid rgba(28, 41, 71, 0.55);
+  border-radius: 22px 8px 8px 22px;
+  color: #556a96;
   background:
-    linear-gradient(90deg, rgba(55, 67, 94, 0.18), transparent 9%),
-    radial-gradient(circle at 50% 42%, rgba(99, 123, 177, 0.08), transparent 32%),
-    #f3f2ed;
-  box-shadow: inset 13px 0 22px rgba(55, 64, 84, 0.16), 0 24px 55px rgba(18, 28, 48, 0.2);
-  transform-origin: left center;
-  transform-style: preserve-3d;
+    linear-gradient(270deg, rgba(24, 34, 58, 0.26), rgba(24, 34, 58, 0.06) 9%, transparent 18%),
+    radial-gradient(circle at 48% 42%, rgba(99, 123, 177, 0.1), transparent 38%),
+    #f2efe8;
+  box-shadow:
+    inset 0 0 0 8px #233357,
+    inset 0 0 0 9px rgba(209, 217, 234, 0.36),
+    inset -14px 0 24px rgba(34, 46, 74, 0.18),
+    -18px 24px 48px rgba(10, 17, 34, 0.28);
   transform: rotateY(180deg) translateZ(1px);
+  pointer-events: none;
+}
+.memoryOnboardingInsideFrame {
+  position: absolute;
+  inset: 20px;
+  border: 1px solid rgba(93, 111, 151, 0.24);
+  border-radius: 12px 4px 4px 12px;
+}
+.memoryOnboardingInsideCrest {
+  display: grid;
+  width: 62px;
+  height: 62px;
+  place-items: center;
+  border: 1px solid rgba(92, 112, 157, 0.28);
+  border-radius: 50%;
+  background: rgba(104, 127, 177, 0.09);
+}
+.memoryOnboardingInsideLabel {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: #4b5d86;
 }
 .memoryOnboardingAura {
   position: absolute;
-  z-index: -2;
-  top: -90px;
+  z-index: 0;
+  top: -70px;
   left: 50%;
-  width: 360px;
-  height: 240px;
+  width: 300px;
+  height: 210px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(132, 159, 218, 0.38), transparent 68%);
+  background: radial-gradient(circle, rgba(132, 159, 218, 0.34), transparent 68%);
   filter: blur(14px);
   transform: translateX(-50%);
   pointer-events: none;
-  animation: memoryAuraBreathe 5s ease-in-out infinite;
 }
 .memoryOnboardingSigil {
   position: relative;
+  z-index: 1;
   display: grid;
-  width: 58px;
-  height: 58px;
+  width: 60px;
+  height: 60px;
   place-items: center;
-  margin: 0 auto 16px;
+  margin: 0 auto 18px;
   border: 1px solid rgba(221, 228, 243, 0.52);
   border-radius: 18px;
   color: #edf1fa;
@@ -524,29 +841,123 @@
   box-shadow: inset 0 0 0 4px rgba(17, 28, 54, 0.28), 0 10px 28px rgba(13, 22, 43, 0.3);
 }
 .memoryOnboardingSigil svg:last-child { position: absolute; top: -5px; right: -7px; color: #dce5fa; }
-.memoryOnboardingKicker { margin: 0 0 6px; color: #aebee2; text-align: center; font-size: 12px; font-weight: 750; letter-spacing: 0.14em; }
-.memoryOnboardingDialog h2 { margin: 0; color: #f1f4fb; text-align: center; font: 760 clamp(25px, 4vw, 34px)/1.2 "Microsoft YaHei UI", "Segoe UI", sans-serif; letter-spacing: -0.035em; }
-.memoryOnboardingFront > p:not(.memoryOnboardingKicker) { max-width: 48ch; margin: 12px auto 0; color: #c8d2e7; text-align: center; line-height: 1.65; }
-.memoryOnboardingError { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding: 10px 11px; border: 1px solid rgba(255, 154, 169, 0.28); border-radius: 10px; color: #ffd0d7; background: rgba(125, 28, 48, 0.2); font-size: 12px; }
-.memoryOnboardingActions { display: flex; justify-content: center; gap: 10px; margin-top: 28px; }
+.memoryOnboardingKicker { position: relative; z-index: 1; margin: 0 0 8px; color: #aebee2; text-align: center; font-size: 11.5px; font-weight: 750; letter-spacing: 0.16em; }
+.memoryOnboardingDialog h2 { position: relative; z-index: 1; margin: 0; color: #f1f4fb; text-align: center; font: 760 clamp(23px, 3.4vw, 30px)/1.22 "Microsoft YaHei UI", "Segoe UI", sans-serif; letter-spacing: -0.03em; }
+.memoryOnboardingFrontScroll > p:not(.memoryOnboardingKicker) { position: relative; z-index: 1; max-width: 34ch; margin: 14px auto 0; color: #c8d2e7; text-align: center; font-size: 14px; line-height: 1.7; text-wrap: balance; }
+.memoryOnboardingError { position: relative; z-index: 1; display: flex; align-items: center; gap: 8px; margin-top: 14px; padding: 10px 11px; border: 1px solid rgba(255, 154, 169, 0.28); border-radius: 10px; color: #ffd0d7; background: rgba(125, 28, 48, 0.2); font-size: 12px; }
+.memoryOnboardingActions { position: relative; z-index: 1; display: flex; justify-content: center; gap: 10px; margin-top: 30px; }
 .memoryOnboardingActions button { min-height: 44px; }
-.memoryOnboardingActions .secondaryAction { color: #d3dbeb; border-color: rgba(211, 221, 241, 0.22); background: rgba(255,255,255,0.06); }
+.memoryOnboardingActions .secondaryAction { color: #d3dbeb; border-color: rgba(211, 221, 241, 0.22); background: rgba(255, 255, 255, 0.06); }
 .memoryOnboardingActions .primaryAction { color: #17233d; background: linear-gradient(180deg, #eef3fc, #cbd8f0); box-shadow: 0 8px 20px rgba(10, 18, 36, 0.24); }
 .memoryOnboardingActions .primaryAction:hover { filter: brightness(1.04); }
-.memoryOnboardingOverlay.turningPage { pointer-events: none; animation: memoryOnboardingBackdropOut 1200ms ease forwards; }
-.memoryOnboardingOverlay.turningPage .memoryOnboardingDialog {
-  animation: none;
+.memoryOnboardingEntranceAvatar {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  width: 96px;
+  height: 96px;
+  place-items: center;
+  margin: 0 auto 18px;
+  overflow: hidden;
+  border: 2px solid rgba(225, 231, 241, 0.74);
+  border-radius: 50%;
+  color: #f0f3f9;
+  font: 700 30px/1 Georgia, serif;
+  background: rgba(15, 26, 50, 0.62);
+  box-shadow: 0 0 0 8px rgba(215, 223, 238, 0.08), inset 0 0 16px rgba(209, 218, 236, 0.14);
 }
-.memoryOnboardingOverlay.turningPage .memoryOnboardingFront {
-  will-change: transform;
-  animation: memoryOnboardingCoverOpen 1200ms cubic-bezier(0.42, 0.04, 0.18, 1) forwards;
+.memoryOnboardingEntranceAvatar img { width: 100%; height: 100%; object-fit: cover; }
+.memoryOnboardingEntranceTitle {
+  position: relative;
+  z-index: 1;
+  margin: 4px 0 0;
+  color: #f1f4fb;
+  text-align: center;
+  font: 760 clamp(26px, 3.8vw, 36px)/1.18 Georgia, "Microsoft YaHei UI", serif;
+  letter-spacing: -0.02em;
 }
-.memoryOnboardingOverlay.turningPage .memoryOnboardingInsideCover {
-  will-change: transform;
-  animation: memoryOnboardingInsideOpen 1200ms cubic-bezier(0.42, 0.04, 0.18, 1) forwards;
+.memoryOnboardingEntranceCount {
+  position: relative;
+  z-index: 1;
+  margin: 12px auto 0;
+  color: #c9d1e1;
+  text-align: center;
+  font-size: 13.5px;
 }
-.memoryOnboardingOverlay.turningPage .memoryOnboardingPage {
-  animation: memoryOnboardingPageAwaken 1200ms ease-out forwards;
+.memoryOnboardingEntranceHint {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin: 34px auto 0;
+  color: rgba(209, 219, 238, 0.78);
+  font-size: 12px;
+  letter-spacing: 0.16em;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .memoryOnboardingOverlay:not(.noMotion) .memoryOnboardingAura {
+    animation: memoryAuraBreathe 5s ease-in-out infinite;
+  }
+  .memoryOnboardingOverlay:not(.noMotion):not(.loadingCurtain):not(.turningPage) .memoryOnboardingDialog {
+    animation: memoryOnboardingEnter 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .memoryOnboardingOverlay.loadingCurtain:not(.noMotion) .memoryBookLightBloom {
+    animation: memoryBookLoadingPulse 1.8s ease-in-out infinite;
+  }
+  .memoryOnboardingOverlay.loadingCurtain:not(.noMotion) .memoryBookSheen {
+    animation: memoryBookSheenLoop 1.7s ease-in-out infinite;
+  }
+  .memoryOnboardingOverlay.turningPage:not(.noMotion) {
+    pointer-events: none;
+    animation: memoryOnboardingBackdropOut 1480ms ease forwards;
+  }
+  .memoryOnboardingOverlay.turningPage:not(.noMotion) .memoryBookLightBloom {
+    will-change: transform, opacity;
+    animation: memoryBookLightBloomOpen 1480ms cubic-bezier(0.22, 0.1, 0.2, 1) forwards;
+  }
+  .memoryOnboardingOverlay.turningPage:not(.noMotion) .memoryBookSheen {
+    will-change: transform, opacity;
+    animation: memoryBookSheenFlash 620ms ease-out forwards;
+  }
+  .memoryOnboardingOverlay.turningPage:not(.noMotion) .memoryBookSeamGlow {
+    will-change: transform, opacity;
+    animation: memoryBookSeamGlowOpen 1480ms ease-out forwards;
+  }
+  .memoryOnboardingOverlay.turningPage:not(.noMotion) .memoryBookSparks > span {
+    will-change: transform, opacity;
+    animation: memoryBookSparkRise 1180ms cubic-bezier(0.16, 0.84, 0.32, 1) forwards;
+  }
+  .memoryOnboardingOverlay.turningPage:not(.noMotion) .memoryBookSparks > span:nth-child(1) { animation-delay: 140ms; }
+  .memoryOnboardingOverlay.turningPage:not(.noMotion) .memoryBookSparks > span:nth-child(2) { animation-delay: 210ms; }
+  .memoryOnboardingOverlay.turningPage:not(.noMotion) .memoryBookSparks > span:nth-child(3) { animation-delay: 180ms; }
+  .memoryOnboardingOverlay.turningPage:not(.noMotion) .memoryBookSparks > span:nth-child(4) { animation-delay: 260ms; }
+  .memoryOnboardingOverlay.turningPage:not(.noMotion) .memoryBookSparks > span:nth-child(5) { animation-delay: 280ms; }
+  .memoryOnboardingOverlay.turningPage:not(.noMotion) .memoryBookSparks > span:nth-child(6) { animation-delay: 230ms; }
+  .memoryOnboardingOverlay.turningPage:not(.noMotion) .memoryBookSparks > span:nth-child(7) { animation-delay: 310ms; }
+  .memoryOnboardingOverlay.turningPage:not(.noMotion) .memoryBookSparks > span:nth-child(8) { animation-delay: 250ms; }
+  .memoryOnboardingOverlay.turningPage:not(.noMotion) .memoryOnboardingDialog {
+    will-change: transform;
+    animation: memoryOnboardingBookSpread 1480ms cubic-bezier(0.25, 0.08, 0.2, 1) forwards;
+  }
+  .memoryOnboardingOverlay.turningPage:not(.noMotion) .memoryOnboardingCoverLeaf {
+    will-change: transform;
+    animation: memoryOnboardingCoverOpen 1480ms cubic-bezier(0.32, 0.04, 0.18, 1) forwards;
+  }
+  .memoryOnboardingOverlay.turningPage:not(.noMotion) .memoryOnboardingTurnSheet {
+    will-change: transform;
+    animation: memoryOnboardingSheetTurn 1480ms cubic-bezier(0.36, 0.04, 0.22, 1) forwards;
+  }
+  .memoryOnboardingOverlay.turningPage:not(.noMotion) .memoryOnboardingPageShadow {
+    will-change: transform, opacity;
+    animation: memoryOnboardingShadowSweep 1480ms ease-out forwards;
+  }
+  .memoryOnboardingOverlay.turningPage:not(.noMotion) .memoryOnboardingPageInner {
+    will-change: transform, opacity;
+    animation: memoryOnboardingPageAwaken 1480ms ease-out forwards;
+  }
 }
 .memoryDialog { width: min(480px, 100%); max-height: min(760px, calc(100vh - 44px)); overflow: auto; border: 1px solid var(--ui-line-strong); border-radius: 20px; color: var(--ui-ink); background: var(--ui-bg); box-shadow: var(--ui-shadow); }
 .memoryDialogWide { width: min(720px, 100%); }
@@ -860,26 +1271,72 @@
 
 @keyframes memoryPageEnter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes memorySoftReveal { from { opacity: 0; } to { opacity: 1; } }
-@keyframes memoryOnboardingEnter { from { opacity: 0; transform: translateY(12px) scale(0.985); } to { opacity: 1; transform: none; } }
-@keyframes memoryOnboardingCoverOpen {
-  0% { transform: rotateY(0deg) translateZ(0); }
-  14% { transform: rotateY(-5deg) translateZ(14px); }
-  56% { transform: rotateY(-78deg) translateZ(10px); }
-  74% { transform: rotateY(-98deg) translateZ(6px); }
-  100% { transform: rotateY(-118deg) translateZ(0); }
+@keyframes memoryOnboardingEnter { from { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.97); } to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); } }
+@keyframes memoryOnboardingBookSpread {
+  0% { transform: translate3d(0, 0, 0) rotateX(0deg) scale(1); }
+  12% { transform: translate3d(0, -4px, 14px) rotateX(5deg) scale(0.99); }
+  66% { transform: translate3d(var(--book-open-shift), 0, 0) rotateX(9deg) scale(0.91); }
+  82% { transform: translate3d(var(--book-open-shift), 0, 0) rotateX(6deg) scale(0.92); }
+  100% { transform: translate3d(var(--book-open-shift), 0, 36px) rotateX(0deg) scale(0.98); }
 }
-@keyframes memoryOnboardingInsideOpen {
-  0% { transform: rotateY(180deg) translateZ(1px); }
-  14% { transform: rotateY(175deg) translateZ(15px); }
-  56% { transform: rotateY(102deg) translateZ(11px); }
-  74% { transform: rotateY(82deg) translateZ(7px); }
-  100% { transform: rotateY(62deg) translateZ(1px); }
+@keyframes memoryOnboardingCoverOpen {
+  0% { transform: translateZ(0px) rotateY(0deg); }
+  10% { transform: translateZ(2px) rotateY(-9deg); }
+  36% { transform: translateZ(2px) rotateY(-88deg); }
+  64% { transform: translateZ(0px) rotateY(-168deg); }
+  74% { transform: translateZ(0px) rotateY(-163deg); }
+  100% { transform: translateZ(0px) rotateY(-165deg); }
+}
+@keyframes memoryOnboardingSheetTurn {
+  0%, 20% { transform: translateZ(-1px) rotateY(0deg); }
+  54% { transform: translateZ(1px) rotateY(-86deg); }
+  74% { transform: translateZ(1px) rotateY(-162deg); }
+  82% { transform: translateZ(1px) rotateY(-158deg); }
+  100% { transform: translateZ(1px) rotateY(-159deg); }
+}
+@keyframes memoryOnboardingShadowSweep {
+  0%, 10% { opacity: 0.7; transform: scaleX(1); }
+  46% { opacity: 0.34; transform: scaleX(0.42); }
+  72%, 100% { opacity: 0.14; transform: scaleX(0.14); }
 }
 @keyframes memoryOnboardingPageAwaken {
-  0%, 32% { filter: brightness(0.88); transform: scale(0.985); }
-  72%, 100% { filter: brightness(1.04); transform: scale(1); }
+  0%, 28% { opacity: 0.72; transform: scale(0.97); }
+  68%, 100% { opacity: 1; transform: scale(1); }
 }
-@keyframes memoryOnboardingBackdropOut { 0%, 68% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes memoryOnboardingBackdropOut { 0%, 78% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes memoryBookLoadingPulse {
+  0%, 100% { opacity: 0.24; transform: scale(0.76); }
+  50% { opacity: 0.5; transform: scale(0.92); }
+}
+@keyframes memoryBookSheenLoop {
+  0% { opacity: 0; transform: translate3d(-72%, 0, 0); }
+  25% { opacity: 0.9; }
+  75% { opacity: 0.9; }
+  100% { opacity: 0; transform: translate3d(72%, 0, 0); }
+}
+@keyframes memoryBookSheenFlash {
+  0% { opacity: 0; transform: translate3d(-70%, 0, 0); }
+  35% { opacity: 1; }
+  100% { opacity: 0; transform: translate3d(78%, 0, 0); }
+}
+@keyframes memoryBookLightBloomOpen {
+  0% { opacity: 0.24; transform: scale(0.76); }
+  32% { opacity: 0.88; transform: scale(1.16); }
+  66% { opacity: 0.72; transform: scale(1.32); }
+  100% { opacity: 0; transform: scale(1.48); }
+}
+@keyframes memoryBookSeamGlowOpen {
+  0%, 10% { opacity: 0; transform: scaleX(0.2); }
+  40% { opacity: 0.92; transform: scaleX(1.15); }
+  72% { opacity: 0.45; transform: scaleX(0.78); }
+  100% { opacity: 0; transform: scaleX(0.5); }
+}
+@keyframes memoryBookSparkRise {
+  0% { opacity: 0; transform: translate3d(var(--sx), var(--sy), 0) scale(0.4); }
+  24% { opacity: 0.95; transform: translate3d(calc((var(--sx) + var(--ex)) * 0.4), calc((var(--sy) + var(--ey)) * 0.4), 0) scale(1.15); }
+  78% { opacity: 0.65; }
+  100% { opacity: 0; transform: translate3d(var(--ex), var(--ey), 0) scale(0.25); }
+}
 @keyframes memorySelectOpen { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
 @keyframes memorySpin { to { transform: rotate(360deg); } }
 
@@ -1594,8 +2051,8 @@
   .memoryPaperPage { min-height: 0; padding: 31px 17px 19px; }
   .memoryBookCorner { width: 24px; height: 24px; }
   .memoryOnboardingOverlay { padding: 14px; }
-  .memoryOnboardingFront { max-height: calc(100dvh - 28px); padding: 27px 20px 22px; border-radius: 20px; }
-  .memoryOnboardingInsideCover { border-radius: 20px; }
+  .memoryOnboardingDialog { --book-open-shift: min(26%, 92px); width: min(360px, calc(100vw - 28px)); min-height: 440px; }
+  .memoryOnboardingFrontScroll { max-height: calc(100dvh - 28px); padding: 30px 20px 24px 36px; }
   .memoryOnboardingActions { display: grid; grid-template-columns: 1fr 1.35fr; }
   .memoryOnboardingActions button { justify-content: center; padding-inline: 10px; }
 }
@@ -1611,10 +2068,15 @@
   .memorySelectMenu { animation: none; }
   .memoryOnboardingOverlay,
   .memoryOnboardingDialog,
-  .memoryOnboardingFront,
-  .memoryOnboardingInsideCover,
-  .memoryOnboardingPage,
-  .memoryOnboardingAura { animation: none; }
+  .memoryOnboardingCoverLeaf,
+  .memoryOnboardingTurnSheet,
+  .memoryOnboardingPageShadow,
+  .memoryOnboardingPageInner,
+  .memoryOnboardingAura,
+  .memoryBookLightBloom,
+  .memoryBookSheen,
+  .memoryBookSeamGlow,
+  .memoryBookSparks > span { animation: none; }
 }
 
 .memoryReadingArea.noMotion .memorySpreadAura,
@@ -1625,7 +2087,12 @@
 .memoryReadingArea.noMotion .memoryDelayedLoading { animation: none; }
 .memoryOnboardingOverlay.noMotion,
 .memoryOnboardingOverlay.noMotion .memoryOnboardingDialog,
-.memoryOnboardingOverlay.noMotion .memoryOnboardingFront,
-.memoryOnboardingOverlay.noMotion .memoryOnboardingInsideCover,
-.memoryOnboardingOverlay.noMotion .memoryOnboardingPage,
-.memoryOnboardingOverlay.noMotion .memoryOnboardingAura { animation: none; }
+.memoryOnboardingOverlay.noMotion .memoryOnboardingCoverLeaf,
+.memoryOnboardingOverlay.noMotion .memoryOnboardingTurnSheet,
+.memoryOnboardingOverlay.noMotion .memoryOnboardingPageShadow,
+.memoryOnboardingOverlay.noMotion .memoryOnboardingPageInner,
+.memoryOnboardingOverlay.noMotion .memoryOnboardingAura,
+.memoryOnboardingOverlay.noMotion .memoryBookLightBloom,
+.memoryOnboardingOverlay.noMotion .memoryBookSheen,
+.memoryOnboardingOverlay.noMotion .memoryBookSeamGlow,
+.memoryOnboardingOverlay.noMotion .memoryBookSparks > span { animation: none; }

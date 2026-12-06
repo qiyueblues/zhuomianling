@@ -1,6 +1,7 @@
 import { assertValidPetId } from "../shared/validation/petId";
 import { MEMORY_LIMITS } from "../shared/types/memory";
 import { assertMemoryBackupConfirmRequest } from "../shared/validation/memoryBackup";
+import { isValidPetStoreSlug } from "../shared/validation/petStore";
 import {
   petChatDecorationIcons,
   petChatDecorationSlots,
@@ -161,6 +162,10 @@ export const validatedIpcChannels = new Set([
   "pet-package:commit-import",
   "pet-package:cancel-import",
   "pet-package:cancel-operation",
+  "pet-store:list",
+  "pet-store:get-cover",
+  "pet-store:download-and-import",
+  "pet-store:cancel-download",
   "memory:get-summary",
   "memory:list",
   "memory:get",
@@ -1063,6 +1068,70 @@ export function validateIpcArguments(channel: string, args: unknown[]): void {
   if (channel === "pet-package:cancel-operation") {
     expectArgumentCount(channel, args, 1);
     assertString(channel, args[0], "operationId", 64);
+    return;
+  }
+
+  if (channel === "pet-store:list") {
+    if (args.length > 1) {
+      fail(channel, `参数数量过多（最多 1 个）。`);
+    }
+    if (args.length === 0 || args[0] === undefined) {
+      return;
+    }
+    const request = assertRecord(channel, args[0]);
+    assertAllowedKeys(channel, request, ["q", "tag", "sort", "page", "pageSize", "refresh"]);
+    assertOptionalString(channel, request.q, "q", 64);
+    assertOptionalString(channel, request.tag, "tag", 32);
+    if (request.sort !== undefined && request.sort !== "popular" && request.sort !== "latest") {
+      fail(channel, "sort 必须是 popular 或 latest。");
+    }
+    if (
+      request.page !== undefined &&
+      (!Number.isInteger(request.page) || (request.page as number) < 1 || (request.page as number) > 100)
+    ) {
+      fail(channel, "page 必须是 1-100 的整数。");
+    }
+    if (
+      request.pageSize !== undefined &&
+      (!Number.isInteger(request.pageSize) || (request.pageSize as number) < 1 || (request.pageSize as number) > 50)
+    ) {
+      fail(channel, "pageSize 必须是 1-50 的整数。");
+    }
+    if (request.refresh !== undefined && typeof request.refresh !== "boolean") {
+      fail(channel, "refresh 必须是布尔值。");
+    }
+    assertSafePayload(channel, request, { maxStringLength: 64, maxTotalStringLength: 256 });
+    return;
+  }
+
+  if (channel === "pet-store:get-cover") {
+    expectArgumentCount(channel, args, 1);
+    if (!isValidPetStoreSlug(args[0])) {
+      fail(channel, "slug 格式无效。");
+    }
+    return;
+  }
+
+  if (channel === "pet-store:download-and-import") {
+    expectArgumentCount(channel, args, 1);
+    const request = assertRecord(channel, args[0]);
+    assertAllowedKeys(channel, request, ["slug"]);
+    if (!isValidPetStoreSlug(request.slug)) {
+      fail(channel, "slug 格式无效。");
+    }
+    return;
+  }
+
+  if (channel === "pet-store:cancel-download") {
+    if (args.length > 1) {
+      fail(channel, `参数数量过多（最多 1 个）。`);
+    }
+    if (args.length === 0 || args[0] === undefined) {
+      return;
+    }
+    const request = assertRecord(channel, args[0]);
+    assertAllowedKeys(channel, request, ["operationId"]);
+    assertOptionalString(channel, request.operationId, "operationId", 64);
     return;
   }
 

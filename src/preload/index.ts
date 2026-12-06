@@ -99,6 +99,15 @@ import type {
   PetPackageProgress
 } from "../shared/types/petPackage";
 import type {
+  PetStoreCancelDownloadRequest,
+  PetStoreCoverResult,
+  PetStoreDownloadProgress,
+  PetStoreDownloadRequest,
+  PetStoreDownloadResult,
+  PetStoreListRequest,
+  PetStoreListResult
+} from "../shared/types/petStore";
+import type {
   ScreenAwarenessAvailability,
   ScreenVisionConnectionDraft,
   ScreenVisionConnectionSummary,
@@ -305,6 +314,24 @@ const desktopPetApi = {
       const listener = (_event: Electron.IpcRendererEvent, progress: PetPackageProgress): void => callback(progress);
       ipcRenderer.on("pet-package:progress", listener);
       return () => { ipcRenderer.off("pet-package:progress", listener); };
+    }
+  },
+  petStore: {
+    list: (request?: PetStoreListRequest) =>
+      ipcRenderer.invoke("pet-store:list", request) as Promise<PetStoreListResult>,
+    getCover: (slug: string) =>
+      ipcRenderer.invoke("pet-store:get-cover", slug) as Promise<PetStoreCoverResult>,
+    downloadAndImport: (request: PetStoreDownloadRequest) =>
+      ipcRenderer.invoke("pet-store:download-and-import", request) as Promise<PetStoreDownloadResult>,
+    cancelDownload: (request?: PetStoreCancelDownloadRequest) =>
+      ipcRenderer.invoke("pet-store:cancel-download", request) as Promise<{ ok: boolean }>,
+    onDownloadProgress: (callback: (progress: PetStoreDownloadProgress) => void) => {
+      const listener = (_event: Electron.IpcRendererEvent, progress: PetStoreDownloadProgress): void =>
+        callback(progress);
+      ipcRenderer.on("pet-store:download-progress", listener);
+      return () => {
+        ipcRenderer.off("pet-store:download-progress", listener);
+      };
     }
   },
   memory: {

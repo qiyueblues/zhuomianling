@@ -5,15 +5,13 @@ import type {
   PetExpressionMap,
   PetExpressionSourceKind
 } from "../../shared/types/pet";
-import {
+import type {
   CubismLive2DModel,
-  type CubismMotionPriority,
-  type Live2DFitMode
+  CubismMotionPriority,
+  Live2DFitMode
 } from "./live2dRuntime";
-import {
-  Cubism2Live2DModel,
-  isCubism2ModelPath
-} from "./live2dRuntimeV2";
+import type { Cubism2Live2DModel } from "./live2dRuntimeV2";
+import { isCubism2ModelPath } from "./live2dModelFormat";
 import {
   NeutralResetFrames,
   PreviewActionReplayGuard,
@@ -581,7 +579,15 @@ export function Live2DCanvas({
           return;
         }
 
-        const Runtime = isCubism2ModelPath(modelPath) ? Cubism2Live2DModel : CubismLive2DModel;
+        const Runtime = isCubism2ModelPath(modelPath)
+          ? (await import("./live2dRuntimeV2")).Cubism2Live2DModel
+          : (await import("./live2dRuntime")).CubismLive2DModel;
+
+        // A page change can cancel this instance while its SDK module loads.
+        if (!isCurrentLoad() || abortController.signal.aborted) {
+          return;
+        }
+
         const model = await Runtime.from({
           canvas,
           modelPath,

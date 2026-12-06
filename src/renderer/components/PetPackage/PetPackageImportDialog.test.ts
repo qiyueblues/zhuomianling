@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
+import { toFriendlyStoreError } from "./OnlinePetStorePanel";
 
 describe("pet package import dialog sequencing", () => {
   it("waits for real import progress before showing hash verification", async () => {
@@ -44,5 +45,22 @@ describe("pet package import dialog sequencing", () => {
     expect(commitBody).toContain("finally {");
     expect(commitBody).toContain("setBusy(false)");
     expect(source).toContain('if (next.status !== "running") setBusy(false);');
+  });
+
+  it("uses consumer-friendly copy and hides license notes in the online store panel", async () => {
+    const dialogSource = await readFile(new URL("./PetPackageImportDialog.tsx", import.meta.url), "utf8");
+    const storeSource = await readFile(new URL("./OnlinePetStorePanel.tsx", import.meta.url), "utf8");
+
+    expect(dialogSource).not.toContain("OpenAI-compatible");
+    expect(dialogSource).not.toContain("SHA-256");
+    expect(storeSource).not.toContain("阿里云 OSS");
+    expect(storeSource).not.toContain("管理员上传");
+    expect(storeSource).not.toContain("item.licenseNote");
+    expect(storeSource).not.toContain("item.author");
+
+    expect(toFriendlyStoreError("在线桌宠库响应签名已过期或本机时间偏差过大。")).toContain("系统时间");
+    expect(toFriendlyStoreError("桌宠包 SHA-256 校验失败，已丢弃文件。")).toContain("校验未通过");
+    expect(toFriendlyStoreError("申请下载票据失败（HTTP 502）。")).toContain("检查网络");
+    expect(toFriendlyStoreError("在线桌宠库暂时维护中。")).toBe("在线桌宠库暂时维护中。");
   });
 });

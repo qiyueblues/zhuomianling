@@ -52,6 +52,7 @@ import {
   type TimedDiagnosticSnapshot
 } from "../shared/types/timedDiagnostics";
 import type { PetPackageImportAiModelsRequest, PetPackageImportAiRequest, PetPackageImportCancelRequest, PetPackageImportCommitRequest, PetPackageImportVoiceRequest } from "../shared/types/petPackage";
+import type { PetStoreCancelDownloadRequest, PetStoreDownloadRequest, PetStoreListRequest } from "../shared/types/petStore";
 import { sanitizePetPackageFileName } from "../shared/validation/petPackage";
 import type { LocalPetMoodSettingsDraft, PetMoodEnterPreviewRequest, PetMoodMeterPosition, PetMoodVoiceImportRequest, PetMoodVoiceRemoveRequest } from "../shared/types/mood";
 import type { SystemMoodEvent } from "../shared/mood";
@@ -155,8 +156,15 @@ import {
 } from "./appUpdates";
 import { presetVoiceGenerationService } from "./services/presetVoice/PresetVoiceGenerationService";
 import { exportPetPackage, inspectPetPackageExport } from "./services/petPackage/petPackageExportService";
-import { beginPetPackageImport, cancelPetPackageImport, commitPetPackageImport, listPetPackageImportAiModels, testPetPackageImportAi, testPetPackageImportVoice } from "./services/petPackage/petPackageImportService";
+import { beginPetPackageImport, cancelPetPackageImport, commitPetPackageImport, listPetPackageImportAiModels, setOnPetPackageCommittedListener, testPetPackageImportAi, testPetPackageImportVoice } from "./services/petPackage/petPackageImportService";
 import { cancelPetPackageOperation, onPetPackageProgress } from "./services/petPackage/petPackageOperation";
+import {
+  cancelOnlinePetDownload,
+  downloadAndBeginOnlinePetImport,
+  getOnlinePetCover,
+  listOnlinePets,
+  reportOnlinePetDownloaded
+} from "./services/petStore/petStoreService";
 import { screenVisionService } from "./services/screen/ScreenVisionService";
 import { screenCaptureService } from "./services/screen/ScreenCaptureService";
 import { screenVisionTiming } from "./services/screen/ScreenVisionTiming";
@@ -758,6 +766,35 @@ export function registerIpc(ipcMain: IpcMain, getMainWindow: () => BrowserWindow
   });
   handle("pet-package:cancel-import", "main", (event, request: PetPackageImportCancelRequest) => cancelPetPackageImport(request.sessionId, event.sender.id));
   handle("pet-package:cancel-operation", "main", (_event, operationId: string) => ({ ok: cancelPetPackageOperation(operationId) }));
+
+  setOnPetPackageCommittedListener(({ storeSlug }) => {
+    if (storeSlug) {
+      void reportOnlinePetDownloaded(storeSlug);
+    }
+  });
+
+  handle("pet-store:list", "main", (_event, request?: PetStoreListRequest) => listOnlinePets(request));
+  handle("pet-store:get-cover", "main", (_event, slug: string) => getOnlinePetCover(slug));
+  handle("pet-store:download-and-import", "main", (event, request: PetStoreDownloadRequest) =>
+    downloadAndBeginOnlinePetImport(request.slug, event.sender.id, (progress) => {
+      const mainWindow = getMainWindow();
+      if (!mainWindow || mainWindow.isDestroyed() || mainWindow.webContents.isDestroyed()) return;
+      mainWindow.webContents.send("pet-store:download-progress", progress);
+      if (progress.status === "running") {
+        mainWindow.setProgressBar(progress.percent ?? 2, {
+          mode: progress.percent === undefined ? "indeterminate" : "normal"
+        });
+      } else if (progress.status === "failed") {
+        mainWindow.setProgressBar(1, { mode: "error" });
+        setTimeout(() => { if (!mainWindow.isDestroyed()) mainWindow.setProgressBar(-1); }, 1200);
+      } else {
+        mainWindow.setProgressBar(-1);
+      }
+    })
+  );
+  handle("pet-store:cancel-download", "main", (event, request?: PetStoreCancelDownloadRequest) =>
+    cancelOnlinePetDownload(event.sender.id, request?.operationId)
+  );
 
   handle("ai-settings:list-models", "main", (_event, draft: AiConnectionDraft) =>
     listAiModels(draft)

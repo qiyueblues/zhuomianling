@@ -2,6 +2,65 @@
   align-content: start;
 }
 
+.packageLocalDropCard {
+  display: grid;
+  min-height: 256px;
+  place-items: center;
+  align-content: center;
+  gap: 12px;
+  border: 1.5px dashed rgba(0, 122, 255, 0.24);
+  border-radius: 16px;
+  padding: 32px 24px;
+  text-align: center;
+  background: linear-gradient(180deg, rgba(240, 247, 255, 0.56), rgba(255, 255, 255, 0.82));
+}
+
+.packageLocalIconHalo {
+  display: grid;
+  width: 54px;
+  height: 54px;
+  place-items: center;
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(0, 122, 255, 0.13), rgba(88, 86, 214, 0.12));
+  color: #007aff;
+}
+
+.packageLocalDropCard h3 {
+  color: #1e293b;
+  font-size: 16px;
+  font-weight: 760;
+}
+
+.packageLocalDropCard p {
+  max-width: 360px;
+  color: #64748b;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.packageLocalDropCard .primaryAction {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  gap: 7px;
+  margin-top: 4px;
+  padding: 0 18px;
+}
+
+.packageLocalHint {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: #7a8998;
+  font-size: 12px;
+}
+
+.packageLocalHint svg {
+  color: #5b8fd9;
+  flex-shrink: 0;
+}
+
 .packageInspectionNotice {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);

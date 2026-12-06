@@ -17,6 +17,8 @@ describe("preload capability separation", () => {
     expect(source).toContain('ipcRenderer.invoke("pet-package:begin-import"');
     expect(source).toContain('ipcRenderer.invoke("pet-package:list-import-ai-models"');
     expect(source).toContain('ipcRenderer.invoke("pet-package:export"');
+    expect(source).toContain('ipcRenderer.invoke("pet-store:list"');
+    expect(source).toContain('ipcRenderer.invoke("pet-store:download-and-import"');
     for (const forbiddenChannel of [
       "ai-chat:stream",
       "ai-chat:cancel",
@@ -41,6 +43,7 @@ describe("preload capability separation", () => {
       "ai-settings:",
       "memory:",
       "pet-package:",
+      "pet-store:",
       "pet-window:show"
     ]) {
       expect(source).not.toContain(forbiddenChannel);

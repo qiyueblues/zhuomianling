@@ -23,6 +23,7 @@
     "verify:update-artifacts": "node scripts/verify-update-artifacts.mjs",
     "verify:release-notes": "node scripts/verify-release-notes.mjs",
     "publish:oss": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/publish-oss.ps1",
+    "publish:pet-store": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/publish-pet-store.ps1",
     "verify:release-assets": "node scripts/verify-release-assets.mjs",
     "preview": "vite preview --host 127.0.0.1"
   },

@@ -1,11 +1,18 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Bot, CheckCircle2, Eye, EyeOff, FileCheck2, FolderOpen, LoaderCircle, PackageOpen, RefreshCw, ShieldCheck, Volume2, X, XCircle } from "lucide-react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Bot, CheckCircle2, CloudDownload, Eye, EyeOff, FolderOpen, LoaderCircle, PackageOpen, RefreshCw, ShieldCheck, Volume2, X, XCircle } from "lucide-react";
 import { aiProviderOptions, findAiProviderByBaseUrl, type AiModelOption, type AiProviderSelectId } from "../../../shared/types/ai";
 import type { PetDefinition } from "../../../shared/types/pet";
 import type { PetPackageImportBeginResult, PetPackageProgress } from "../../../shared/types/petPackage";
 import { PetPackageChoice } from "./PetPackageChoice";
 
+const OnlinePetStorePanel = lazy(async () => {
+  await import("../../styles/surfaces/86-pet-store.css");
+  const module = await import("./OnlinePetStorePanel");
+  return { default: module.OnlinePetStorePanel };
+});
+
 type Step = "select" | "checking" | "ai" | "voice" | "confirm" | "done";
+type SourceTab = "online" | "local";
 
 function formatBytes(value = 0): string {
   if (value < 1024) return `${value} B`;
@@ -19,6 +26,9 @@ function formatBytes(value = 0): string {
 export function PetPackageImportDialog({ onClose, onImported }: { onClose: () => void; onImported: (pet: PetDefinition) => void }): JSX.Element {
   const [inspection, setInspection] = useState<PetPackageImportBeginResult>();
   const [step, setStep] = useState<Step>("select");
+  const [sourceTab, setSourceTab] = useState<SourceTab>("online");
+  const [storeDownloading, setStoreDownloading] = useState(false);
+  const storeOperationIdRef = useRef<string | undefined>();
   const [showChecking, setShowChecking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
@@ -100,9 +110,28 @@ export function PetPackageImportDialog({ onClose, onImported }: { onClose: () =>
     if (busy && step === "confirm") return;
     const sessionId = inspection?.sessionId;
     setApiKey("");
+    if (storeDownloading) {
+      await window.desktopPet?.petStore.cancelDownload({ operationId: storeOperationIdRef.current }).catch(() => undefined);
+    }
     await window.desktopPet?.petPackage.cancelImport({ sessionId, operationId: progress?.operationId }).catch(() => undefined);
     onClose();
   };
+
+  const handleStoreDownloadingChange = useCallback((downloading: boolean, operationId?: string): void => {
+    setStoreDownloading(downloading);
+    storeOperationIdRef.current = downloading ? operationId : undefined;
+  }, []);
+
+  const handleOnlineImportReady = useCallback((result: PetPackageImportBeginResult): void => {
+    if (!result.ok) {
+      if (!result.canceled) setError(result.message);
+      return;
+    }
+    setError(undefined);
+    setInspection(result);
+    const next: Step = result.requirements?.ai ? "ai" : result.requirements?.gptSoVits ? "voice" : "confirm";
+    setStep(next);
+  }, []);
 
   useEffect(() => {
     const keydown = (event: KeyboardEvent): void => {
@@ -209,47 +238,106 @@ export function PetPackageImportDialog({ onClose, onImported }: { onClose: () =>
     }
   };
 
-  const stageLabel: Record<string, string> = { inspect: "正在读取桌宠包", extract: "正在解压并校验文件", validate: "正在检查 Live2D 和语音资源", "test-ai": "正在测试 AI 输出能力", "test-voice": "正在测试 GPT-SoVITS 真实合成", commit: "正在完成安装，请勿关闭" };
+  const stageLabel: Record<string, string> = { inspect: "正在读取桌宠信息…", extract: "正在准备桌宠资源…", validate: "正在检查形象与语音资源…", "test-ai": "正在测试 AI 连接…", "test-voice": "正在测试语音合成…", commit: "正在安装桌宠，请稍候…" };
+  const dialogClassName = inspection?.ok
+    ? "petPackageDialog"
+    : step === "select"
+      ? "petPackageDialog onlineStore"
+      : "petPackageDialog compact";
+  const showFooter = step !== "select" && step !== "checking";
   return (
     <div className="petPackageOverlay" role="presentation">
-      <div className={inspection?.ok ? "petPackageDialog" : "petPackageDialog compact"} role="dialog" aria-modal="true" aria-labelledby="pet-package-import-title" tabIndex={-1} ref={dialogRef}>
-        <header><span className="petPackageDialogIcon"><PackageOpen size={22} /></span><div><h2 id="pet-package-import-title">导入桌宠</h2><p>{inspection?.petName ?? (step === "select" ? "选择并验证 .zmling 桌宠包" : "安装 .zmling 桌宠包")}</p></div><button className="iconButton" aria-label="关闭导入向导" disabled={busy && step === "confirm"} onClick={() => void close()}><X size={18} /></button></header>
-        {inspection?.ok ? <ol className="petPackageSteps" aria-label="导入步骤">{orderedSteps.map((item, index) => <li key={item} className={index < stepIndex ? "done" : index === stepIndex ? "active" : ""}><span>{index < stepIndex ? "✓" : index + 1}</span>{item === "checking" ? "检查" : item === "ai" ? "AI 配置" : item === "voice" ? "语音配置" : "安装"}</li>)}</ol> : null}
+      <div className={dialogClassName} role="dialog" aria-modal="true" aria-labelledby="pet-package-import-title" tabIndex={-1} ref={dialogRef}>
+        <header><span className="petPackageDialogIcon"><PackageOpen size={22} /></span><div><h2 id="pet-package-import-title">导入桌宠</h2><p>{inspection?.petName ?? (step === "select" ? (sourceTab === "online" ? "挑选喜欢的桌宠直接下载，或导入本地桌宠文件" : "选择电脑里的桌宠文件进行安装") : "准备安装新桌宠")}</p></div><button className="iconButton" aria-label="关闭导入向导" disabled={busy && step === "confirm"} onClick={() => void close()}><X size={18} /></button></header>
+        {inspection?.ok ? <ol className="petPackageSteps" aria-label="导入步骤">{orderedSteps.map((item, index) => <li key={item} className={index < stepIndex ? "done" : index === stepIndex ? "active" : ""}><span>{index < stepIndex ? "✓" : index + 1}</span>{item === "checking" ? "安全检查" : item === "ai" ? "AI 聊天" : item === "voice" ? "角色语音" : "确认安装"}</li>)}</ol> : null}
         <div className="petPackageBody">
-          {step === "select" ? <section className="packageImportIntro"><span className="packageSectionTitle"><FileCheck2 size={19} /><h3>选择桌宠包</h3></span><p>选择文件后，桌面灵会完成安全检查；通过后再由你确认安装。</p><div className="packageInspectionNotice"><ShieldCheck size={20} /><div><strong>导入前会检查</strong><ul><li>文件清单与 SHA-256 哈希是否一致</li><li>压缩包路径、大小和资源类型是否安全</li><li>Live2D、语音资源和主题引用是否完整</li></ul></div></div><p className="packagePrivacyNote">请选择来自可信来源的 <strong>.zmling</strong> 文件。AI 密钥、连接信息、记忆和原作者的本机路径不会导入。</p></section> : null}
-          {step === "checking" ? (showChecking ? <div className="packageCenteredStatus"><LoaderCircle className="spin" size={30} /><h3>正在检查桌宠包</h3><p>正在验证文件结构、哈希与资源安全性。</p></div> : <div className="packageQuietPlaceholder" />) : null}
+          {step === "select" ? (
+            <>
+              <div className="packageSourceTabs" role="tablist" aria-label="导入方式">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={sourceTab === "online"}
+                  className={`packageSourceTab${sourceTab === "online" ? " active" : ""}`}
+                  disabled={busy || storeDownloading}
+                  onClick={() => { setError(undefined); setSourceTab("online"); }}
+                >
+                  <CloudDownload size={16} />
+                  在线桌宠库
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={sourceTab === "local"}
+                  className={`packageSourceTab${sourceTab === "local" ? " active" : ""}`}
+                  disabled={busy || storeDownloading}
+                  onClick={() => { setError(undefined); setSourceTab("local"); }}
+                >
+                  <FolderOpen size={16} />
+                  本地文件
+                </button>
+              </div>
+              {sourceTab === "online" ? (
+                <Suspense fallback={<div className="packageCenteredStatus"><LoaderCircle className="spin" size={28} /><h3>正在载入在线桌宠库</h3><p>马上就好…</p></div>}>
+                  <OnlinePetStorePanel
+                    disabled={busy}
+                    onDownloadedImportReady={handleOnlineImportReady}
+                    onDownloadingChange={handleStoreDownloadingChange}
+                  />
+                </Suspense>
+              ) : (
+                <section className="packageImportIntro">
+                  <div className="packageLocalDropCard">
+                    <span className="packageLocalIconHalo"><FolderOpen size={24} /></span>
+                    <h3>选择本地桌宠文件</h3>
+                    <p>支持 <strong>.zmling</strong> 格式，导入前会自动检查文件完整与安全</p>
+                    <button type="button" className="primaryAction" disabled={busy} onClick={() => void choosePackage()}>
+                      <FolderOpen size={16} />
+                      选择 .zmling 文件
+                    </button>
+                  </div>
+                  <p className="packageLocalHint">
+                    <ShieldCheck size={14} />
+                    <span>仅导入桌宠本体，不会包含原作者的聊天记忆或账号密钥</span>
+                  </p>
+                </section>
+              )}
+            </>
+          ) : null}
+          {step === "checking" ? (showChecking ? <div className="packageCenteredStatus"><LoaderCircle className="spin" size={30} /><h3>正在检查桌宠文件</h3><p>正在核对文件完整性与资源安全，请稍候…</p></div> : <div className="packageQuietPlaceholder" />) : null}
           {step === "ai" ? <section>
-            <span className="packageSectionTitle"><Bot size={19} /><h3>配置 AI 连接</h3></span>
-            <p>桌面灵使用 OpenAI-compatible 接口。包内没有 API 或连接信息，凭据只会在安装成功后进入系统安全存储。</p>
-            <div className="packageChoiceField"><span>服务</span><PetPackageChoice ariaLabel="AI 服务" value={selectedProviderId} disabled={busy} options={[...aiProviderOptions.map((provider) => ({ value: provider.id, label: provider.name })), { value: "custom", label: "自定义" }]} onChange={(value) => updateProvider(value as AiProviderSelectId)} /></div>
-            <label><span>Base URL</span><input type="url" value={baseUrl} onChange={(e) => { setBaseUrl(e.target.value); resetModelSelection(); }} placeholder="https://api.example.com/v1" /></label>
-            <label><span>API Key</span><span className="packageSecret"><input type={showSecret ? "text" : "password"} value={apiKey} onChange={(e) => { setApiKey(e.target.value); resetModelSelection(); }} /><button type="button" aria-label={showSecret ? "隐藏 API Key" : "显示 API Key"} onClick={() => setShowSecret((value) => !value)}>{showSecret ? <EyeOff size={17} /> : <Eye size={17} />}</button></span></label>
-            <button className="secondaryAction" disabled={busy || !baseUrl.trim() || !apiKey.trim()} onClick={() => void loadModels()}>{modelsLoading ? <LoaderCircle className="spin" size={16} /> : <RefreshCw size={16} />}{modelsLoading ? "正在获取模型" : models.length ? "重新获取模型列表" : "获取模型列表"}</button>
-            <div className="packageChoiceField"><span>模型</span><PetPackageChoice searchable ariaLabel="AI 模型" value={model} disabled={!models.length || busy} options={models.map((option) => ({ value: option.id, label: option.name || option.id }))} placeholder={models.length ? "输入关键词或从列表中选择" : "请先获取模型列表"} onChange={(value) => { setModel(value); setAiReady(false); }} />{models.length ? <small className="packageModelCount" role="status">{providerName} · 已获取 {models.length} 个可用模型</small> : null}</div>
-            <button className="secondaryAction" disabled={busy || !model || !models.some((option) => option.id === model)} onClick={() => void testAi()}>{busy && !modelsLoading ? <LoaderCircle className="spin" size={16} /> : <Bot size={16} />}{aiReady ? "检测通过" : "测试模型和输出能力"}</button>
+            <span className="packageSectionTitle"><Bot size={19} /><h3>配置 AI 聊天</h3></span>
+            <p>这只桌宠支持 AI 聊天，需要连接你自己的 AI 服务。填写的密钥只会加密保存在你的电脑本地。</p>
+            <div className="packageChoiceField"><span>服务商</span><PetPackageChoice ariaLabel="AI 服务商" value={selectedProviderId} disabled={busy} options={[...aiProviderOptions.map((provider) => ({ value: provider.id, label: provider.name })), { value: "custom", label: "自定义" }]} onChange={(value) => updateProvider(value as AiProviderSelectId)} /></div>
+            <label><span>接口地址 (Base URL)</span><input type="url" value={baseUrl} onChange={(e) => { setBaseUrl(e.target.value); resetModelSelection(); }} placeholder="https://api.example.com/v1" /></label>
+            <label><span>密钥 (API Key)</span><span className="packageSecret"><input type={showSecret ? "text" : "password"} value={apiKey} onChange={(e) => { setApiKey(e.target.value); resetModelSelection(); }} /><button type="button" aria-label={showSecret ? "隐藏密钥" : "显示密钥"} onClick={() => setShowSecret((value) => !value)}>{showSecret ? <EyeOff size={17} /> : <Eye size={17} />}</button></span></label>
+            <button className="secondaryAction" disabled={busy || !baseUrl.trim() || !apiKey.trim()} onClick={() => void loadModels()}>{modelsLoading ? <LoaderCircle className="spin" size={16} /> : <RefreshCw size={16} />}{modelsLoading ? "正在获取模型…" : models.length ? "重新获取模型" : "获取可用模型"}</button>
+            <div className="packageChoiceField"><span>选择模型</span><PetPackageChoice searchable ariaLabel="AI 模型" value={model} disabled={!models.length || busy} options={models.map((option) => ({ value: option.id, label: option.name || option.id }))} placeholder={models.length ? "输入关键词搜索或从列表选择" : "请先点击上方获取可用模型"} onChange={(value) => { setModel(value); setAiReady(false); }} />{models.length ? <small className="packageModelCount" role="status">{providerName} · 已找到 {models.length} 个可用模型</small> : null}</div>
+            <button className="secondaryAction" disabled={busy || !model || !models.some((option) => option.id === model)} onClick={() => void testAi()}>{busy && !modelsLoading ? <LoaderCircle className="spin" size={16} /> : <Bot size={16} />}{aiReady ? "连接成功" : "测试连接"}</button>
           </section> : null}
-          {step === "voice" ? <section><span className="packageSectionTitle"><Volume2 size={19} /><h3>配置 GPT-SoVITS</h3></span><p>声音模型和参考音频已在包内；请选择本机 GPT-SoVITS 完整文件夹，向导会检查运行环境与预训练模型目录。</p><label><span>GPT-SoVITS 根目录</span><span className="packagePicker"><input readOnly value={voiceRoot} placeholder="请选择完整文件夹" /><button className="secondaryAction" onClick={() => void pickVoiceRoot()}><FolderOpen size={16} />选择</button></span></label><button className="secondaryAction" disabled={busy || !voiceRoot} onClick={() => void testVoice()}>{busy ? <LoaderCircle className="spin" size={16} /> : <Volume2 size={16} />}{voiceReady ? "目录检测通过" : "检测完整目录"}</button></section> : null}
-          {step === "confirm" ? <section><span className="packageSectionTitle"><CheckCircle2 size={19} /><h3>确认安装</h3></span>{inspection?.avatarDataUrl ? <img className="packageAvatar" src={inspection.avatarDataUrl} alt="桌宠头像预览" /> : null}<dl className="packageSummary"><div><dt>桌宠</dt><dd>{inspection?.petName}</dd></div><div><dt>Live2D</dt><dd>完整资源</dd></div><div><dt>AI</dt><dd>{inspection?.requirements?.ai ? "已检测" : "不需要"}</dd></div><div><dt>语音</dt><dd>{inspection?.requirements?.gptSoVits ? "完整目录已检测" : "不需要"}</dd></div></dl><p className="packagePrivacyNote">不会导入记忆、腾讯云配置或原作者的 API 信息。</p></section> : null}
-          {step === "done" ? <div className="packageCenteredStatus success"><CheckCircle2 size={34} /><h3>桌宠已安装</h3><p>新桌宠已加入主页列表。</p></div> : null}
+          {step === "voice" ? <section><span className="packageSectionTitle"><Volume2 size={19} /><h3>配置角色语音</h3></span><p>这只桌宠自带了声音包，请选择你电脑里的 GPT-SoVITS 文件夹，桌面灵会自动检测语音环境是否可用。</p><label><span>GPT-SoVITS 文件夹</span><span className="packagePicker"><input readOnly value={voiceRoot} placeholder="请选择 GPT-SoVITS 完整文件夹" /><button className="secondaryAction" onClick={() => void pickVoiceRoot()}><FolderOpen size={16} />选择</button></span></label><button className="secondaryAction" disabled={busy || !voiceRoot} onClick={() => void testVoice()}>{busy ? <LoaderCircle className="spin" size={16} /> : <Volume2 size={16} />}{voiceReady ? "语音环境已就绪" : "检测语音环境"}</button></section> : null}
+          {step === "confirm" ? <section><span className="packageSectionTitle"><CheckCircle2 size={19} /><h3>确认安装桌宠</h3></span>{inspection?.avatarDataUrl ? <img className="packageAvatar" src={inspection.avatarDataUrl} alt="桌宠头像预览" /> : null}<dl className="packageSummary"><div><dt>桌宠名称</dt><dd>{inspection?.petName}</dd></div><div><dt>形象模型</dt><dd>已就绪</dd></div><div><dt>AI 聊天</dt><dd>{inspection?.requirements?.ai ? "已连通" : "暂不需要"}</dd></div><div><dt>角色语音</dt><dd>{inspection?.requirements?.gptSoVits ? "已就绪" : "暂不需要"}</dd></div></dl><p className="packagePrivacyNote">隐私保护：不会导入原作者的聊天记忆、语音服务凭据或任何 AI 密钥。</p></section> : null}
+          {step === "done" ? <div className="packageCenteredStatus success"><CheckCircle2 size={34} /><h3>安装完成</h3><p>新桌宠已经加入主页列表，现在就可以唤醒它了。</p></div> : null}
           {progress && progress.status === "running" && (step === "checking" || busy) ? <div className="packageProgress" role="status"><div><strong>{stageLabel[progress.stage] ?? "正在处理"}</strong>{progress.percent !== undefined ? <span>{Math.round(progress.percent * 100)}%</span> : <LoaderCircle className="spin" size={16} />}</div>{progress.percent !== undefined ? <progress max={1} value={progress.percent} /> : null}{progress.totalBytes > 0 ? <small>已处理 {formatBytes(progress.processedBytes)} / {formatBytes(progress.totalBytes)}</small> : null}</div> : null}
           {error ? <div className="packageError" role="alert"><XCircle size={18} /><span>{error}</span></div> : null}
         </div>
-        <footer>
-          <span>{inspection?.ok && step !== "done" ? `第 ${stepIndex + 1} 步，共 ${orderedSteps.length} 步` : ""}</span>
-          <div>
-            {step === "select" ? <button className="primaryAction" disabled={busy} onClick={() => void choosePackage()}><FolderOpen size={16} />选择 .zmling 文件</button> : null}
-            {step === "ai" ? <button className="primaryAction" disabled={!aiReady || busy} onClick={nextFromAi}>下一步</button> : null}
-            {step === "voice" ? <>
-              {inspection?.requirements?.ai ? <button className="secondaryAction" disabled={busy} onClick={() => setStep("ai")}>返回</button> : null}
-              <button className="primaryAction" disabled={!voiceReady || busy} onClick={() => setStep("confirm")}>下一步</button>
-            </> : null}
-            {step === "confirm" ? <>
-              {inspection?.requirements?.gptSoVits || inspection?.requirements?.ai ? <button className="secondaryAction" disabled={busy} onClick={() => setStep(inspection.requirements?.gptSoVits ? "voice" : "ai")}>返回</button> : null}
-              <button className="primaryAction" disabled={busy} onClick={() => void commit()}>{busy ? "正在完成安装" : "安装桌宠"}</button>
-            </> : null}
-            {step === "done" ? <button className="primaryAction" onClick={onClose}>完成</button> : null}
-          </div>
-        </footer>
+        {showFooter ? (
+          <footer>
+            <span>{inspection?.ok && step !== "done" ? `第 ${stepIndex + 1} 步，共 ${orderedSteps.length} 步` : ""}</span>
+            <div>
+              {step === "ai" ? <button className="primaryAction" disabled={!aiReady || busy} onClick={nextFromAi}>下一步</button> : null}
+              {step === "voice" ? <>
+                {inspection?.requirements?.ai ? <button className="secondaryAction" disabled={busy} onClick={() => setStep("ai")}>返回</button> : null}
+                <button className="primaryAction" disabled={!voiceReady || busy} onClick={() => setStep("confirm")}>下一步</button>
+              </> : null}
+              {step === "confirm" ? <>
+                {inspection?.requirements?.gptSoVits || inspection?.requirements?.ai ? <button className="secondaryAction" disabled={busy} onClick={() => setStep(inspection.requirements?.gptSoVits ? "voice" : "ai")}>返回</button> : null}
+                <button className="primaryAction" disabled={busy} onClick={() => void commit()}>{busy ? "正在完成安装" : "安装桌宠"}</button>
+              </> : null}
+              {step === "done" ? <button className="primaryAction" onClick={onClose}>完成</button> : null}
+            </div>
+          </footer>
+        ) : null}
       </div>
     </div>
   );

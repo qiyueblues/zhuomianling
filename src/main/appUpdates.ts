@@ -5,6 +5,7 @@ import path from "node:path";
 import type { AppUpdateState, AppUpdateActionResult, AppUpdateSource } from "../shared/types/appUpdate";
 import type { AppUpdateService } from "./services/update/AppUpdateService";
 import { writeJsonFileAtomically } from "./services/config/durableJsonFile";
+import { reportUpdateTelemetry } from "./services/update/updateTelemetry";
 
 const releasePage = "https://github.com/qiyueblues/zhuomianling/releases/latest";
 let servicePromise: Promise<AppUpdateService> | undefined;
@@ -14,6 +15,7 @@ let startupTimer: NodeJS.Timeout | undefined;
 let startupScheduled = false;
 let stopped = false;
 let completionAcknowledged = false;
+let updatedTelemetrySent = false;
 
 export function configureAppUpdates(options: {
   prepareToInstall: () => Promise<void>;
@@ -65,6 +67,7 @@ function getService(): Promise<AppUpdateService> {
       import("electron-updater"), import("./services/update/AppUpdateService"), import("./services/update/updateSources"), loadIgnoredVersion()
     ]);
     let activeDriver: InstanceType<typeof NsisUpdater> | undefined;
+    let previousState = initialState();
     const service = new AppUpdateService({
       createDriver: (source, version) => {
         activeDriver = new NsisUpdater(updateFeed(source, version));
@@ -75,7 +78,58 @@ function getService(): Promise<AppUpdateService> {
       saveIgnoredVersion: (version) => writeJsonFileAtomically(path.join(app.getPath("userData"), "app-updates.json"), { ignoredVersion: version }),
       prepareToInstall: () => prepareToInstall(),
       closeConnections: () => activeDriver?.netSession.closeAllConnections() ?? Promise.resolve(),
-      onChanged: (state) => emitState(state)
+      onChanged: (state) => {
+        const mode = state.mode;
+        if (mode === "installer" || mode === "portable") {
+          const prev = previousState;
+          previousState = state;
+          if (prev.phase !== state.phase) {
+            if (state.phase === "checking") {
+              void reportUpdateTelemetry({ appVersion: state.currentVersion, mode, eventType: "check" });
+            } else if (prev.phase === "checking" && state.phase === "available" && state.latestVersion) {
+              void reportUpdateTelemetry({
+                appVersion: state.currentVersion,
+                targetVersion: state.latestVersion,
+                mode,
+                eventType: "available"
+              });
+            } else if (state.phase === "downloading" && state.latestVersion) {
+              void reportUpdateTelemetry({
+                appVersion: state.currentVersion,
+                targetVersion: state.latestVersion,
+                mode,
+                source: state.downloadSource,
+                eventType: "download_start"
+              });
+            } else if (prev.phase === "downloading" && state.phase === "downloaded") {
+              void reportUpdateTelemetry({
+                appVersion: state.currentVersion,
+                targetVersion: state.latestVersion ?? prev.latestVersion,
+                mode,
+                source: prev.downloadSource ?? state.downloadSource,
+                eventType: "download_ok"
+              });
+            } else if (prev.phase === "downloading" && state.phase === "error") {
+              void reportUpdateTelemetry({
+                appVersion: state.currentVersion,
+                targetVersion: state.latestVersion ?? prev.latestVersion,
+                mode,
+                source: prev.downloadSource ?? state.downloadSource,
+                eventType: "download_fail"
+              });
+            } else if (prev.phase === "downloading" && state.phase === "available") {
+              void reportUpdateTelemetry({
+                appVersion: state.currentVersion,
+                targetVersion: state.latestVersion ?? prev.latestVersion,
+                mode,
+                source: prev.downloadSource ?? state.downloadSource,
+                eventType: "download_cancel"
+              });
+            }
+          }
+        }
+        emitState(state);
+      }
     });
     if (stopped) service.stop();
     return service;
@@ -90,6 +144,15 @@ function getService(): Promise<AppUpdateService> {
 export function scheduleStartupUpdateCheck(): void {
   if (stopped || startupScheduled || !app.isPackaged) return;
   startupScheduled = true;
+  const init = initialState();
+  if (!updatedTelemetrySent && init.completedVersion && init.mode === "installer") {
+    updatedTelemetrySent = true;
+    void reportUpdateTelemetry({
+      appVersion: init.currentVersion,
+      mode: "installer",
+      eventType: "updated"
+    });
+  }
   startupTimer = setTimeout(() => {
     startupTimer = undefined;
     void checkAppUpdates().catch(() => undefined);

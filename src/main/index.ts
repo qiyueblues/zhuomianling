@@ -26,6 +26,11 @@ import { startupProfiler } from "./startupProfiler";
 import { presetVoiceGenerationService } from "./services/presetVoice/PresetVoiceGenerationService";
 import { cleanupInterruptedPetPackageImports, shutdownPetPackageImports } from "./services/petPackage/petPackageImportService";
 import { cancelAllPetPackageOperations } from "./services/petPackage/petPackageOperation";
+import {
+  cancelOnlinePetDownload,
+  cleanupInterruptedPetStoreDownloads,
+  shutdownPetStoreDownloads
+} from "./services/petStore/petStoreService";
 import { screenCaptureService } from "./services/screen/ScreenCaptureService";
 import { decideScreenPermission } from "./services/screen/screenCapturePermissions";
 import { stopLocalHelpServer } from "./services/help/localHelpServer";
@@ -63,6 +68,7 @@ async function runShutdownCleanup(): Promise<void> {
     await screenCaptureService.stopAll();
     await stopLocalHelpServer();
     cancelAllPetPackageOperations();
+    await shutdownPetStoreDownloads();
     await shutdownPetPackageImports();
     stopManagedGptSoVitsApi();
     await presetVoiceGenerationService.shutdown();
@@ -181,6 +187,11 @@ if (!gotLock) {
       cleanupInterruptedPetPackageImports
     );
     await startupProfiler.measureOnce(
+      "pet-store-downloads-cleaned",
+      "清理中断的在线桌宠下载",
+      cleanupInterruptedPetStoreDownloads
+    );
+    await startupProfiler.measureOnce(
       "voice-runtime-reset",
       "重置桌宠声音运行态",
       resetLocalPetVoiceRuntimeState
@@ -233,6 +244,10 @@ if (!gotLock) {
       "创建主窗口并发起页面加载",
       createMainWindow
     );
+    const mainWebContentsId = mainWindow.webContents.id;
+    mainWindow.webContents.once("destroyed", () => {
+      cancelOnlinePetDownload(mainWebContentsId);
+    });
     startupProfiler.measureSyncOnce("ipc-and-tray-registered", "注册 IPC 与托盘", () => {
       configureAppUpdates({
         prepareToInstall: async () => {

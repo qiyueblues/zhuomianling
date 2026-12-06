@@ -62,7 +62,14 @@ import { MemoryBackupExportPanel, MemoryBackupImportPanel } from "./MemoryBackup
 import type { MemoryBackupInspection } from "../../../shared/types/memoryBackup";
 
 const LIST_PAGE_SIZE = 5;
-const MEMORY_ONBOARDING_PAGE_TURN_MS = 1200;
+const MEMORY_ONBOARDING_PAGE_TURN_MS = 1480;
+
+type BookCurtainPhase = "loading" | "onboarding" | "opening" | "done";
+type BookCurtainMode = "onboarding" | "entrance";
+
+function prefersReducedMotionNow(): boolean {
+  return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
 
 interface MemoryBookProps {
   pet: PetDefinition;
@@ -160,62 +167,150 @@ function MemoryDialog({
 }
 
 function MemoryOnboardingDialog({
+  phase,
+  mode = "onboarding",
   petName,
+  petAvatarImage,
+  petAvatarFallback,
+  memoryCount,
   busy,
   animationsEnabled,
-  turningPage,
   error,
   onConfirm,
   onDecline
 }: {
+  phase: Exclude<BookCurtainPhase, "done">;
+  mode?: BookCurtainMode;
   petName: string;
+  petAvatarImage?: string;
+  petAvatarFallback: string;
+  memoryCount?: number;
   busy: boolean;
   animationsEnabled: boolean;
-  turningPage: boolean;
   error?: string;
   onConfirm: () => void;
   onDecline: () => void;
 }): JSX.Element {
   const panelRef = useRef<HTMLDivElement>(null);
+  const isOnboardingPrompt = phase === "onboarding" || (phase === "opening" && mode === "onboarding");
+  const isInteractiveDialog = phase === "onboarding";
+  const isTurning = phase === "opening";
+  const isLoadingCover = phase === "loading";
 
   useEffect(() => {
-    panelRef.current?.focus();
-  }, []);
+    if (isInteractiveDialog) panelRef.current?.focus();
+  }, [isInteractiveDialog]);
 
   return (
-    <div className={`${animationsEnabled ? "memoryOnboardingOverlay" : "memoryOnboardingOverlay noMotion"}${turningPage ? " turningPage" : ""}`} role="presentation">
-      <div
-        className="memoryOnboardingDialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="memory-onboarding-title"
-        aria-describedby="memory-onboarding-description"
-        ref={panelRef}
-        tabIndex={-1}
-        onKeyDown={(event) => {
-          if (event.key === "Escape" && !busy) {
-            event.stopPropagation();
-            onDecline();
-          }
-        }}
-      >
-        <div className="memoryOnboardingPage" aria-hidden="true">
-          <span className="memoryOnboardingPageMark"><BookOpen size={38} /></span>
-          <span>记忆书正在苏醒</span>
-        </div>
-        <div className="memoryOnboardingFront">
-          <span className="memoryOnboardingAura" aria-hidden="true" />
-          <div className="memoryOnboardingSigil" aria-hidden="true"><MoonStar size={26} /><Sparkles size={16} /></div>
-          <p className="memoryOnboardingKicker">首次启用</p>
-          <h2 id="memory-onboarding-title">让记忆书开始回应你</h2>
-          <p id="memory-onboarding-description">开启后，{petName} 会在对话中回想与你有关的记忆，并在完整回复后整理值得长期保存的内容。</p>
-          {error ? <div className="memoryOnboardingError" role="alert"><AlertTriangle size={17} />{error}</div> : null}
-          <div className="memoryOnboardingActions">
-            <button className="secondaryAction" type="button" disabled={busy} onClick={onDecline}>暂不启用</button>
-            <button className="primaryAction" type="button" disabled={busy} onClick={onConfirm}><Sparkles size={17} />{busy ? "正在开启" : "开启对话记忆"}</button>
+    <div
+      className={[
+        "memoryOnboardingOverlay",
+        animationsEnabled ? "" : "noMotion",
+        isLoadingCover ? "loadingCurtain" : "",
+        isTurning ? "turningPage" : "",
+        !isOnboardingPrompt ? "entranceMode" : ""
+      ].filter(Boolean).join(" ")}
+      role={isInteractiveDialog ? "presentation" : undefined}
+      aria-hidden={isInteractiveDialog ? undefined : true}
+    >
+      <div className="memoryBookBackdrop" aria-hidden="true" />
+      <div className="memoryOnboardingStage">
+        <span className="memoryBookLightBloom" aria-hidden="true" />
+        <div
+          className="memoryOnboardingDialog"
+          role={isInteractiveDialog ? "dialog" : undefined}
+          aria-modal={isInteractiveDialog ? "true" : undefined}
+          aria-labelledby={isInteractiveDialog ? "memory-onboarding-title" : undefined}
+          aria-describedby={isInteractiveDialog ? "memory-onboarding-description" : undefined}
+          ref={panelRef}
+          tabIndex={isInteractiveDialog ? -1 : undefined}
+          onKeyDown={isInteractiveDialog ? (event) => {
+            if (event.key === "Escape" && !busy) {
+              event.stopPropagation();
+              onDecline();
+            }
+          } : undefined}
+        >
+          <div className="memoryOnboardingBackBoard" aria-hidden="true" />
+          <div className="memoryOnboardingPageBlock" aria-hidden="true" />
+          <div className="memoryOnboardingPage" aria-hidden="true">
+            <span className="memoryBookSeamGlow" aria-hidden="true" />
+            <div className="memoryOnboardingPageInner">
+              <span className="memoryOnboardingPageHeader">
+                <MoonStar size={14} />
+                <span>CHAPTER I</span>
+              </span>
+              <span className="memoryOnboardingPageMark"><BookOpen size={34} /></span>
+              <strong className="memoryOnboardingPageTitle">{petName} 的记忆书</strong>
+              <span className="memoryOnboardingPageSub">{isOnboardingPrompt ? "记忆书正在苏醒" : "正在翻开记忆书"}</span>
+              <span className="memoryOnboardingPageLines">
+                <i />
+                <i />
+                <i />
+              </span>
+            </div>
+            <span className="memoryOnboardingPageShadow" />
+          </div>
+          <div className="memoryOnboardingTurnSheet" aria-hidden="true">
+            <div className="memoryOnboardingSheetFront">
+              <span className="memoryOnboardingSheetEmblem"><MoonStar size={24} /></span>
+              <span className="memoryOnboardingSheetCaption">MEMORY BOOK</span>
+            </div>
+            <div className="memoryOnboardingSheetBack">
+              <span className="memoryOnboardingSheetRule" />
+              <span className="memoryOnboardingSheetNote">记录与你相伴的每一页</span>
+            </div>
+          </div>
+          <div className="memoryOnboardingCoverLeaf">
+            <div className="memoryOnboardingFront">
+              <span className="memoryOnboardingSpine" aria-hidden="true" />
+              <span className="memoryOnboardingCorner topRight" aria-hidden="true" />
+              <span className="memoryOnboardingCorner bottomRight" aria-hidden="true" />
+              <span className="memoryOnboardingFrontFx" aria-hidden="true">
+                <span className="memoryBookSheen" />
+                <span className="memoryOnboardingAura" />
+              </span>
+              <div className="memoryOnboardingFrontScroll">
+                {isOnboardingPrompt ? (
+                  <>
+                    <div className="memoryOnboardingSigil" aria-hidden="true"><MoonStar size={26} /><Sparkles size={16} /></div>
+                    <p className="memoryOnboardingKicker">MEMORY BOOK · 首次启用</p>
+                    <h2 id="memory-onboarding-title">让记忆书开始回应你</h2>
+                    <p id="memory-onboarding-description">开启后，{petName} 会在对话中回想与你有关的记忆，并在完整回复后整理值得长期保存的内容。</p>
+                    {error ? <div className="memoryOnboardingError" role="alert"><AlertTriangle size={17} />{error}</div> : null}
+                    <div className="memoryOnboardingActions">
+                      <button className="secondaryAction" type="button" disabled={busy} onClick={onDecline}>暂不启用</button>
+                      <button className="primaryAction" type="button" disabled={busy} onClick={onConfirm}><Sparkles size={17} />{busy ? "正在开启" : "开启对话记忆"}</button>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="memoryOnboardingEntranceAvatar" aria-hidden="true">
+                      {petAvatarImage ? <img src={petAvatarImage} alt="" /> : petAvatarFallback}
+                    </div>
+                    <p className="memoryOnboardingKicker">MEMORY BOOK</p>
+                    <h2 className="memoryOnboardingEntranceTitle">{petName}</h2>
+                    <p className="memoryOnboardingEntranceCount">
+                      {memoryCount !== undefined ? `收录 ${memoryCount} 条记忆` : "正在唤醒记忆书…"}
+                    </p>
+                    <span className="memoryOnboardingEntranceHint">
+                      <Sparkles size={14} />
+                      {isLoadingCover ? "读取记忆中" : "星光缓缓展开"}
+                    </span>
+                  </>
+                )}
+              </div>
+            </div>
+            <div className="memoryOnboardingInsideCover" aria-hidden="true">
+              <span className="memoryOnboardingInsideFrame" />
+              <span className="memoryOnboardingInsideCrest"><MoonStar size={28} /></span>
+              <span className="memoryOnboardingInsideLabel">{petName}</span>
+            </div>
           </div>
         </div>
-        <div className="memoryOnboardingInsideCover" aria-hidden="true"><BookOpen size={42} /></div>
+        <div className="memoryBookSparks" aria-hidden="true">
+          <span /><span /><span /><span /><span /><span /><span /><span />
+        </div>
       </div>
     </div>
   );
@@ -523,8 +618,11 @@ export function MemoryBook({ pet, initialState, onStateChange, onBack }: MemoryB
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const [onboardingError, setOnboardingError] = useState<string>();
-  const [onboardingClosing, setOnboardingClosing] = useState(false);
-  const [onboardingDismissed, setOnboardingDismissed] = useState(false);
+  const [curtainPhase, setCurtainPhase] = useState<BookCurtainPhase>(() => {
+    const initialAnimations = initialState?.animationsEnabled ?? true;
+    return initialAnimations && !prefersReducedMotionNow() ? "loading" : "done";
+  });
+  const [curtainMode, setCurtainMode] = useState<BookCurtainMode>("entrance");
   const [notice, setNotice] = useState<string>();
   const [editor, setEditor] = useState<EditorState>();
   const [readingMemory, setReadingMemory] = useState<MemoryRecord>();
@@ -547,7 +645,11 @@ export function MemoryBook({ pet, initialState, onStateChange, onBack }: MemoryB
   const pageHeadingRef = useRef<HTMLHeadingElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const onboardingTimerRef = useRef<number>();
+  const curtainTimerRef = useRef<number>();
+  const curtainResolvedRef = useRef(false);
+  const animationsEnabledRef = useRef(route.animationsEnabled);
+  animationsEnabledRef.current = route.animationsEnabled;
+  const mountedRef = useRef(true);
   const sourceRequestSequenceRef = useRef(0);
 
   useEffect(() => {
@@ -561,13 +663,23 @@ export function MemoryBook({ pet, initialState, onStateChange, onBack }: MemoryB
     };
   }, [api, pet.id]);
 
-  useEffect(() => () => {
-    if (onboardingTimerRef.current !== undefined) window.clearTimeout(onboardingTimerRef.current);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      if (curtainTimerRef.current !== undefined) window.clearTimeout(curtainTimerRef.current);
+    };
   }, []);
 
   useEffect(() => {
-    setOnboardingDismissed(false);
     setOnboardingError(undefined);
+    curtainResolvedRef.current = false;
+    if (curtainTimerRef.current !== undefined) {
+      window.clearTimeout(curtainTimerRef.current);
+      curtainTimerRef.current = undefined;
+    }
+    setCurtainMode("entrance");
+    setCurtainPhase(animationsEnabledRef.current && !prefersReducedMotionNow() ? "loading" : "done");
     sourceRequestSequenceRef.current += 1;
     setSourceConversation(undefined);
   }, [pet.id]);
@@ -619,13 +731,43 @@ export function MemoryBook({ pet, initialState, onStateChange, onBack }: MemoryB
   const refreshOverview = useCallback(async (): Promise<void> => {
     if (!api) {
       setError("当前页面未获得主窗口记忆管理能力。请从桌面灵主窗口打开记忆书。");
+      curtainResolvedRef.current = true;
+      setCurtainPhase("done");
       setLoading(false);
       return;
     }
     setError(undefined);
     const [summaryResult, statusResult] = await Promise.all([api.getSummary(pet.id), api.getStatus(pet.id)]);
+    if (!mountedRef.current) return;
     if (summaryResult.ok) setSummary(summaryResult.value); else setError(memoryErrorMessage(summaryResult.error));
-    if (statusResult.ok) setStatus(statusResult.value); else setError(memoryErrorMessage(statusResult.error));
+    if (statusResult.ok) {
+      setStatus(statusResult.value);
+      if (!curtainResolvedRef.current) {
+        curtainResolvedRef.current = true;
+        if (!statusResult.value.settings.onboardingCompleted) {
+          setCurtainMode("onboarding");
+          setCurtainPhase("onboarding");
+        } else {
+          const shouldTurnPage = animationsEnabledRef.current && !prefersReducedMotionNow();
+          if (shouldTurnPage) {
+            setCurtainMode("entrance");
+            setCurtainPhase("opening");
+            if (curtainTimerRef.current !== undefined) window.clearTimeout(curtainTimerRef.current);
+            curtainTimerRef.current = window.setTimeout(() => {
+              if (mountedRef.current) setCurtainPhase("done");
+            }, MEMORY_ONBOARDING_PAGE_TURN_MS);
+          } else {
+            setCurtainPhase("done");
+          }
+        }
+      }
+    } else {
+      setError(memoryErrorMessage(statusResult.error));
+      if (!curtainResolvedRef.current) {
+        curtainResolvedRef.current = true;
+        setCurtainPhase("done");
+      }
+    }
     setLoading(false);
   }, [api, pet.id]);
 
@@ -865,7 +1007,7 @@ export function MemoryBook({ pet, initialState, onStateChange, onBack }: MemoryB
   };
 
   const completeMemoryOnboarding = async (): Promise<void> => {
-    if (!api || !status || busy || onboardingClosing) return;
+    if (!api || !status || busy || curtainPhase === "opening") return;
     setBusy(true);
     setOnboardingError(undefined);
     const settings: MemorySettingsDto = {
@@ -885,18 +1027,22 @@ export function MemoryBook({ pet, initialState, onStateChange, onBack }: MemoryB
       setOnboardingError(memoryErrorMessage(result.error));
       return;
     }
+    curtainResolvedRef.current = true;
     const finish = (): void => {
       setStatus((current) => current ? { ...current, settings: result.value } : current);
-      setOnboardingClosing(false);
+      setCurtainPhase("done");
       refreshAfterMutation("对话记忆已开启");
     };
-    const shouldTurnPage = route.animationsEnabled && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const shouldTurnPage = route.animationsEnabled && !prefersReducedMotionNow();
     if (!shouldTurnPage) {
       finish();
       return;
     }
-    setOnboardingClosing(true);
-    onboardingTimerRef.current = window.setTimeout(finish, MEMORY_ONBOARDING_PAGE_TURN_MS);
+    setStatus((current) => current ? { ...current, settings: result.value } : current);
+    setCurtainMode("onboarding");
+    setCurtainPhase("opening");
+    if (curtainTimerRef.current !== undefined) window.clearTimeout(curtainTimerRef.current);
+    curtainTimerRef.current = window.setTimeout(finish, MEMORY_ONBOARDING_PAGE_TURN_MS);
   };
 
   const runStatusAction = async (kind: "test" | "rebuild"): Promise<void> => {
@@ -1141,7 +1287,7 @@ export function MemoryBook({ pet, initialState, onStateChange, onBack }: MemoryB
         </div>
       ) : null}
 
-      {loading ? <div className="memoryCenteredState memoryLoadingState" role="status"><div className="memoryLoadingBook" aria-hidden="true"><span /><span /><MoonStar size={24} /></div><h2>正在唤醒记忆书</h2><p>读取当前桌宠的本机账本与状态…</p></div> : null}
+      {loading && curtainPhase === "done" ? <div className="memoryCenteredState memoryLoadingState" role="status"><div className="memoryLoadingBook" aria-hidden="true"><span /><span /><MoonStar size={24} /></div><h2>正在唤醒记忆书</h2><p>读取当前桌宠的本机账本与状态…</p></div> : null}
 
       {!loading && route.section === "cover" ? (
         <div className="memoryCoverScene">
@@ -1219,7 +1365,21 @@ export function MemoryBook({ pet, initialState, onStateChange, onBack }: MemoryB
       {notice ? <div className="memoryToast"><Check size={17} />{notice}<button type="button" aria-label="关闭提示" onClick={() => setNotice(undefined)}><X size={14} /></button></div> : null}
       {undo ? <div className="memoryUndoToast"><span><strong>已忘记</strong>{undo.label}</span><button type="button" disabled={busy} onClick={() => void undoForget()}><RotateCcw size={16} />撤销</button></div> : null}
 
-      {!loading && status && !status.settings.onboardingCompleted && !onboardingDismissed ? <MemoryOnboardingDialog petName={pet.name} busy={busy || onboardingClosing} animationsEnabled={route.animationsEnabled} turningPage={onboardingClosing} error={onboardingError} onConfirm={() => void completeMemoryOnboarding()} onDecline={() => { setOnboardingDismissed(true); setOnboardingError(undefined); }} /> : null}
+      {curtainPhase !== "done" ? (
+        <MemoryOnboardingDialog
+          phase={curtainPhase}
+          mode={curtainMode}
+          petName={pet.name}
+          petAvatarImage={pet.avatarImage}
+          petAvatarFallback={avatarFallback(pet)}
+          memoryCount={summary?.total}
+          busy={busy || curtainPhase === "opening"}
+          animationsEnabled={route.animationsEnabled}
+          error={onboardingError}
+          onConfirm={() => void completeMemoryOnboarding()}
+          onDecline={() => { setCurtainPhase("done"); setOnboardingError(undefined); }}
+        />
+      ) : null}
       {editor ? <MemoryEditor state={editor} busy={busy} onClose={() => setEditor(undefined)} onSubmit={(value) => void saveEditor(value)} /> : null}
       {readingMemory ? <MemoryDialog title={MEMORY_CHAPTER_META[readingMemory.chapter].label} onClose={() => setReadingMemory(undefined)} wide><article className="memoryDetail"><p>{readingMemory.content}</p>{readingMemory.tags.length ? <div className="memoryTags">{readingMemory.tags.map((tag) => <em key={tag}>#{tag}</em>)}</div> : null}<dl><div><dt>来源</dt><dd>{MEMORY_ORIGIN_LABELS[readingMemory.origin]}</dd></div><div><dt>来源时间</dt><dd>{formatMemoryDate(readingMemory.sourceTime)}</dd></div><div><dt>最后更新</dt><dd>{formatMemoryDate(readingMemory.updatedAt)}</dd></div><div><dt>来源对话</dt><dd>{readingMemory.sourceAvailable ? <button className="memorySourceLink" type="button" onClick={() => void openSourceConversation(readingMemory)}><MessageSquareQuote size={16} aria-hidden="true" />查看来源对话</button> : "未保存"}</dd></div><div><dt>版本</dt><dd>{readingMemory.revision}</dd></div></dl><div className="memoryDialogActions">{route.query ? <button className="secondaryAction" type="button" disabled={busy} onClick={() => void locateInChapter(readingMemory)}><BookOpen size={16} />在章节中定位</button> : null}<button className="secondaryAction dangerText" type="button" onClick={() => void forgetMemory(readingMemory)}><Trash2 size={16} />忘记</button><button className="primaryAction" type="button" onClick={() => { setEditor({ mode: "edit", memory: readingMemory }); setReadingMemory(undefined); }}><Pencil size={16} />编辑</button></div></article></MemoryDialog> : null}
       {sourceConversation ? <MemoryDialog title="来源对话" onClose={closeSourceConversation} wide><MemorySourcePanel petName={pet.name} source={sourceConversation.source} loading={sourceConversation.loading} error={sourceConversation.error} memoryWasEdited={sourceConversation.memory.revision > 1} onRetry={() => void openSourceConversation(sourceConversation.memory)} onBack={closeSourceConversation} /></MemoryDialog> : null}

@@ -42,6 +42,19 @@ describe("validateIpcArguments", () => {
     }])).toThrow(/apiKey/);
     expect(() => validateIpcArguments("pet-package:commit-import", [{ sessionId: "x".repeat(65) }])).toThrow(/sessionId/);
   });
+
+  it("validates main-window pet-store requests and rejects arbitrary URLs or paths", () => {
+    expect(() => validateIpcArguments("pet-store:list", [])).not.toThrow();
+    expect(() => validateIpcArguments("pet-store:list", [{ q: "cat", sort: "latest", page: 2, pageSize: 10 }])).not.toThrow();
+    expect(() => validateIpcArguments("pet-store:list", [{ sort: "invalid" }])).toThrow(/sort/);
+    expect(() => validateIpcArguments("pet-store:get-cover", ["demo-cat"])).not.toThrow();
+    expect(() => validateIpcArguments("pet-store:get-cover", ["../demo-cat"])).toThrow(/slug/);
+    expect(() => validateIpcArguments("pet-store:download-and-import", [{ slug: "demo-cat" }])).not.toThrow();
+    expect(() =>
+      validateIpcArguments("pet-store:download-and-import", [{ slug: "demo-cat", url: "https://evil.test/a.zmling" }])
+    ).toThrow(/不允许字段/);
+    expect(() => validateIpcArguments("pet-store:cancel-download", [{ operationId: "op-1" }])).not.toThrow();
+  });
   // TIMED DIAGNOSTICS TEST MODULE: screenshot and timing IPC validation coverage.
   it("accepts a bounded AI stream request", () => {
     expect(() =>

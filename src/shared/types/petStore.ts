@@ -1,0 +1,108 @@
+import type { PetPackageImportBeginResult } from "./petPackage";
+
+export type PetStoreMode = "server" | "static-oss" | "disabled";
+export type PetStoreSort = "popular" | "latest";
+
+export interface PetStoreEndpointConfig {
+  schemaVersion: 1;
+  updatedAt: string;
+  mode: PetStoreMode;
+  notice?: string;
+  server?: {
+    apiBase: string;
+    telemetryEnabled: boolean;
+    activeKeyId: string;
+  };
+  staticCatalog?: {
+    url: string;
+  };
+}
+
+export interface PetStoreItemSummary {
+  slug: string;
+  name: string;
+  version: string;
+  summary: string;
+  description: string;
+  author: string;
+  licenseNote: string;
+  tags: string[];
+  fileSize: number;
+  requiresAi: boolean;
+  requiresGptSoVits: boolean;
+  hasCustomTheme: boolean;
+  minAppVersion: string;
+  downloadCount: number;
+  hasCover: boolean;
+  updatedAt: string;
+}
+
+export interface PetStoreListRequest {
+  q?: string;
+  tag?: string;
+  sort?: PetStoreSort;
+  page?: number;
+  pageSize?: number;
+  refresh?: boolean;
+}
+
+export interface PetStoreListResult {
+  ok: boolean;
+  mode?: PetStoreMode;
+  notice?: string;
+  message?: string;
+  total: number;
+  page: number;
+  pageSize: number;
+  items: PetStoreItemSummary[];
+}
+
+export interface PetStoreCoverResult {
+  ok: boolean;
+  dataUrl?: string;
+}
+
+export type PetStoreDownloadStage =
+  | "ticket"
+  | "downloading"
+  | "verifying"
+  | "importing"
+  | "done"
+  | "canceled"
+  | "failed";
+
+export interface PetStoreDownloadProgress {
+  operationId: string;
+  slug: string;
+  stage: PetStoreDownloadStage;
+  downloadedBytes: number;
+  totalBytes: number;
+  percent?: number;
+  bytesPerSecond?: number;
+  status: "running" | "success" | "failed" | "canceled";
+  message?: string;
+}
+
+export interface PetStoreDownloadRequest {
+  slug: string;
+}
+
+export interface PetStoreDownloadResult {
+  ok: boolean;
+  canceled?: boolean;
+  message: string;
+  importResult?: PetPackageImportBeginResult;
+}
+
+export interface PetStoreCancelDownloadRequest {
+  operationId?: string;
+}
+
+export type UpdateTelemetryEventType =
+  | "check"
+  | "available"
+  | "download_start"
+  | "download_ok"
+  | "download_fail"
+  | "download_cancel"
+  | "updated";

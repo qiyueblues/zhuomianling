@@ -1,4 +1,5 @@
 import type { CubismLive2DModelOptions, CubismMotionPriority, Live2DFitMode } from "./live2dRuntime";
+export { isCubism2ModelPath } from "./live2dModelFormat";
 import {
   DeferredLive2DAssetCache,
   fetchLive2DArrayBuffer,
@@ -266,14 +267,6 @@ function createModelBaseUrl(modelPath: string): string {
 
 function resolveModelResource(baseUrl: string, filePath: string): string {
   return new URL(filePath, baseUrl).href;
-}
-
-export function isCubism2ModelPath(modelPath: string): boolean {
-  try {
-    return new URL(modelPath, window.location.href).pathname.toLowerCase().endsWith("/model.json");
-  } catch {
-    return modelPath.toLowerCase().endsWith("model.json");
-  }
 }
 
 function getFrameworkExports(): Live2DFrameworkExports {

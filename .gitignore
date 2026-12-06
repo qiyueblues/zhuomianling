@@ -78,6 +78,8 @@ AGENTS.md
 /MEMORY_SYSTEM_IMPLEMENTATION_PLAN.md
 # Local-only docs and planning/history; keep outside public commits and packages.
 /docs/local/
+# Local-only server environment notes and setup scripts; keep outside public commits and packages.
+/qiyue-server/
 config/*.local.json
 config/*local*.yaml
 config/local/*
