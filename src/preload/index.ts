@@ -19,6 +19,8 @@ import type {
   LocalPetAvatarCropSaveRequest,
   LocalPetBasicInfoDraft,
   LocalPetDeleteResult,
+  LocalPetLive2DPreviewSaveRequest,
+  LocalPetLive2DPreviewSaveResult,
   LocalPetListResult,
   LocalPetEventSettingsDraft,
   LocalPetExpressionMappingDraft,
@@ -28,6 +30,8 @@ import type {
   LocalPetVoiceModelConnectionResult,
   LocalPetVoiceModelDraft,
   LocalPetVoiceModelFilePickResult,
+  LocalPetVoiceModelInspectRequest,
+  LocalPetVoiceModelInspectResult,
   LocalPetVoiceResourceKind,
   LocalPetSaveResult,
   PetCustomThemeImportResult,
@@ -201,16 +205,22 @@ const desktopPetApi = {
       ipcRenderer.invoke("pet-config:save-voice-input", draft) as Promise<LocalPetSaveResult>,
     pickVoiceModelFile: (kind: LocalPetVoiceResourceKind) =>
       ipcRenderer.invoke("pet-config:pick-voice-model-file", kind) as Promise<LocalPetVoiceModelFilePickResult>,
+    inspectVoiceModelResources: (request: LocalPetVoiceModelInspectRequest) =>
+      ipcRenderer.invoke("pet-config:inspect-voice-model-resources", request) as Promise<LocalPetVoiceModelInspectResult>,
     testVoiceModelConnection: (draft: LocalPetVoiceModelDraft) =>
       ipcRenderer.invoke("pet-config:test-voice-model-connection", draft) as Promise<LocalPetVoiceModelConnectionResult>,
-    disconnectVoiceModel: () =>
-      ipcRenderer.invoke("pet-config:disconnect-voice-model") as Promise<LocalPetVoiceModelConnectionResult>,
+    disconnectVoiceModel: (petId?: string) =>
+      (petId
+        ? ipcRenderer.invoke("pet-config:disconnect-voice-model", petId)
+        : ipcRenderer.invoke("pet-config:disconnect-voice-model")) as Promise<LocalPetVoiceModelConnectionResult>,
     saveVoiceModel: (draft: LocalPetVoiceModelDraft) =>
       ipcRenderer.invoke("pet-config:save-voice-model", draft) as Promise<LocalPetSaveResult>,
     importAvatar: (petId?: string) =>
       ipcRenderer.invoke("pet-config:import-avatar", petId) as Promise<LocalPetAvatarImportResult>,
     saveAvatarCrop: (request: LocalPetAvatarCropSaveRequest) =>
       ipcRenderer.invoke("pet-config:save-avatar-crop", request) as Promise<LocalPetAvatarImportResult>,
+    saveLive2DPreviewSnapshot: (request: LocalPetLive2DPreviewSaveRequest) =>
+      ipcRenderer.invoke("pet-config:save-live2d-preview", request) as Promise<LocalPetLive2DPreviewSaveResult>,
     delete: (petId: string) =>
       ipcRenderer.invoke("pet-config:delete", petId) as Promise<LocalPetDeleteResult>,
     onChanged: (callback: (pet?: PetDefinition) => void) => {

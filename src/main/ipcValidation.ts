@@ -104,11 +104,13 @@ export const validatedIpcChannels = new Set([
   "pet-config:save-ui-settings",
   "pet-config:save-voice-input",
   "pet-config:pick-voice-model-file",
+  "pet-config:inspect-voice-model-resources",
   "pet-config:test-voice-model-connection",
   "pet-config:disconnect-voice-model",
   "pet-config:save-voice-model",
   "pet-config:import-avatar",
   "pet-config:save-avatar-crop",
+  "pet-config:save-live2d-preview",
   "pet-config:delete",
   "mood:get-editor-state",
   "mood:save-settings",
@@ -714,7 +716,6 @@ export function validateIpcArguments(channel: string, args: unknown[]): void {
     "app-window:is-shown",
     "pet-config:list-local",
     "pet-config:import-ui-theme",
-    "pet-config:disconnect-voice-model",
     "live2d-import:select-folder",
     "ai-settings:list",
     "pet-package:begin-import",
@@ -1180,6 +1181,21 @@ export function validateIpcArguments(channel: string, args: unknown[]): void {
     return;
   }
 
+  if (channel === "pet-config:save-live2d-preview") {
+    expectArgumentCount(channel, args, 1);
+    const request = assertRecord(channel, args[0]);
+    assertAllowedKeys(channel, request, ["petId", "modelPath", "dataUrl"]);
+    assertPetId(channel, request.petId);
+    assertString(channel, request.modelPath, "modelPath", 2_048);
+    assertString(channel, request.dataUrl, "dataUrl", 6_000_000);
+    assertSafePayload(channel, request, {
+      maxObjectKeys: 4,
+      maxStringLength: 6_000_000,
+      maxTotalStringLength: 6_002_200
+    });
+    return;
+  }
+
   if (
     channel === "pet-config:delete" ||
     channel === "pet-config:restore-backup" ||
@@ -1228,6 +1244,45 @@ export function validateIpcArguments(channel: string, args: unknown[]): void {
       maxStringLength: 16_384,
       maxTotalStringLength: 262_144
     });
+    return;
+  }
+
+  if (channel === "pet-config:disconnect-voice-model") {
+    if (args.length > 1) {
+      fail(channel, "最多只能传入 1 个参数。");
+    }
+    if (args.length === 1 && args[0] !== undefined) {
+      assertPetId(channel, args[0]);
+    }
+    return;
+  }
+
+  if (channel === "pet-config:inspect-voice-model-resources") {
+    expectArgumentCount(channel, args, 1);
+    const request = assertRecord(channel, args[0]);
+    assertAllowedKeys(channel, request, [
+      "petId",
+      "modelVersion",
+      "gptSoVitsRootPath",
+      "sovitsModelPath",
+      "gptModelPath",
+      "referenceAudioPath"
+    ]);
+    assertString(channel, request.petId, "petId", 64, { allowEmpty: true });
+    if (request.petId && request.petId !== "new-pet") {
+      assertPetId(channel, request.petId);
+    }
+    if (!isPetVoiceModelVersion(request.modelVersion)) {
+      fail(channel, "modelVersion 不是受支持的 GPT-SoVITS 模型版本。");
+    }
+    for (const key of [
+      "gptSoVitsRootPath",
+      "sovitsModelPath",
+      "gptModelPath",
+      "referenceAudioPath"
+    ] as const) {
+      assertOptionalString(channel, request[key], key, 4096);
+    }
     return;
   }
 

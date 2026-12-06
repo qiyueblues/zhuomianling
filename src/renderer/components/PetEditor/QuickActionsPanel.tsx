@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import type { LocalPetSaveResult, PetDefinition } from "../../../shared/types/pet";
 import {
   defaultPetDesktopScale,
@@ -169,11 +169,17 @@ export function QuickActionsPanel({
             <span aria-hidden="true">70%</span>
             <input
               id="desktop-pet-scale"
+              className="editorSlider"
               type="range"
               min={minPetDesktopScale * 100}
               max={maxPetDesktopScale * 100}
               step={petDesktopScaleStep * 100}
               value={Math.round(selectedDesktopScale * 100)}
+              style={{
+                "--attr-min": minPetDesktopScale * 100,
+                "--attr-max": maxPetDesktopScale * 100,
+                "--control-value": Math.round(selectedDesktopScale * 100)
+              } as CSSProperties}
               aria-label="桌宠大小"
               aria-describedby="desktop-pet-scale-note"
               aria-valuetext={`${Math.round(selectedDesktopScale * 100)}%`}
@@ -207,11 +213,17 @@ export function QuickActionsPanel({
           <div className="rangeControl">
             <input
               id="click-through-opacity"
+              className="editorSlider"
               type="range"
               min={minClickThroughOpacity * 100}
               max={maxClickThroughOpacity * 100}
               step="5"
               value={Math.round(selectedOpacity * 100)}
+              style={{
+                "--attr-min": minClickThroughOpacity * 100,
+                "--attr-max": maxClickThroughOpacity * 100,
+                "--control-value": Math.round(selectedOpacity * 100)
+              } as CSSProperties}
               aria-describedby="click-through-opacity-note"
               aria-valuetext={`${Math.round(selectedOpacity * 100)}%`}
               onChange={(event) => {

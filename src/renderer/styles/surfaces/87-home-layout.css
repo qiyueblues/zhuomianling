@@ -1,0 +1,869 @@
+/* Refined Apple-Material home layout: single visual focus, compact topbar, single-screen showcase. */
+.appShell.homeShell {
+  height: 100vh;
+  max-height: 100vh;
+  overflow: hidden;
+}
+
+.homeShell .homeTopbar {
+  height: 56px;
+  min-height: 56px;
+  padding: 0 22px;
+  gap: 14px;
+}
+
+.homeShell .brandBlock {
+  gap: 10px;
+  font-size: 16px;
+  font-weight: 760;
+}
+
+.homeShell .brandMark {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+}
+
+.homeShell .brandTitle {
+  color: var(--ui-ink);
+  letter-spacing: -0.015em;
+}
+
+.homeShell .statusBlock {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 28px;
+  margin-left: 4px;
+  padding: 0 10px;
+  border: 1px solid rgba(30, 41, 59, 0.08);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.65);
+  color: var(--ui-muted);
+  font-size: 12px;
+  font-weight: 680;
+}
+
+.homeShell .statusBlock.online {
+  border-color: rgba(36, 138, 61, 0.2);
+  background: rgba(232, 248, 238, 0.78);
+  color: var(--ui-success);
+}
+
+.homeShell .statusDot {
+  width: 7px;
+  height: 7px;
+}
+
+.homeShell .topbarActionGroup {
+  gap: 8px;
+}
+
+.homeShell .topbarImportButton {
+  min-height: 36px;
+  border-radius: 10px;
+  padding: 0 13px;
+  font-size: 13px;
+  font-weight: 720;
+  border-color: rgba(0, 122, 255, 0.18);
+  background: rgba(255, 255, 255, 0.86);
+  color: var(--ui-accent-ink);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 4px 12px rgba(28, 39, 54, 0.06);
+}
+
+.homeShell .topbarImportButton:hover {
+  border-color: rgba(0, 122, 255, 0.36);
+  background: #eff6ff;
+  color: var(--ui-accent-ink);
+}
+
+.homeShell .topbarImportButton.hasUpdate {
+  border-color: rgba(0, 122, 255, 0.28);
+  background: rgba(235, 244, 255, 0.92);
+  color: var(--ui-accent-ink);
+}
+
+.homeShell .topbarDivider {
+  width: 1px;
+  height: 20px;
+  margin: 0 2px;
+  background: rgba(30, 41, 59, 0.11);
+}
+
+.topbarIconButton {
+  display: inline-grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid rgba(30, 41, 59, 0.09);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.74);
+  color: #4b5a6b;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.86);
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.topbarIconButton:hover {
+  border-color: rgba(0, 122, 255, 0.28);
+  background: rgba(255, 255, 255, 0.96);
+  color: var(--ui-accent-ink);
+}
+
+.topbarIconButton:focus-visible {
+  outline: 3px solid rgba(0, 122, 255, 0.24);
+  outline-offset: 2px;
+}
+
+/* Home 2-Column Workspace */
+.homeShell .workspace.detailsOpen {
+  flex: 1;
+  width: 100%;
+  max-width: 1420px;
+  min-height: 0;
+  margin: 0 auto;
+  grid-template-columns: clamp(268px, 24vw, 336px) minmax(0, 1fr);
+  align-content: stretch;
+  align-items: stretch;
+  gap: 16px;
+  padding: 14px 18px 16px;
+}
+
+.homeShell .selectorPane {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 14px;
+  overflow: hidden;
+}
+
+.homeShell .selectorSummary {
+  justify-content: space-between;
+  margin-bottom: 10px;
+  padding: 2px 4px;
+}
+
+.selectorTitleGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.selectorTitleGroup strong {
+  color: var(--ui-ink);
+  font-size: 14px;
+  font-weight: 760;
+}
+
+.homeShell .countBadge {
+  min-width: 22px;
+  height: 20px;
+  padding: 0 7px;
+  justify-content: center;
+  font-size: 11.5px;
+  font-weight: 750;
+  background: rgba(15, 23, 42, 0.06);
+  color: var(--ui-muted);
+}
+
+.homeShell .petGrid {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  align-content: start;
+  gap: 8px;
+  padding: 2px 2px 4px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(76, 92, 112, 0.24) transparent;
+}
+
+.homeShell .petCard {
+  position: relative;
+  min-height: 74px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 11px;
+  border-radius: 15px;
+  border-color: rgba(255, 255, 255, 0.72);
+  background: rgba(255, 255, 255, 0.68);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 4px 14px rgba(28, 39, 54, 0.04);
+}
+
+.homeShell .petCard::before {
+  position: absolute;
+  top: 14px;
+  bottom: 14px;
+  left: 3px;
+  width: 3px;
+  border-radius: 999px;
+  background: transparent;
+  content: "";
+  transition: background 0.16s ease;
+}
+
+.homeShell .petCard:hover {
+  transform: none;
+  border-color: rgba(0, 122, 255, 0.22);
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 8px 20px rgba(28, 39, 54, 0.06);
+}
+
+.homeShell .petCard.selected {
+  transform: none;
+  border-color: rgba(0, 122, 255, 0.34);
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.96), rgba(235, 245, 255, 0.8));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 10px 24px rgba(0, 122, 255, 0.1);
+}
+
+.homeShell .petCard.selected::before {
+  background: var(--ui-accent);
+}
+
+.homeShell .avatar {
+  width: 52px;
+  height: 52px;
+  border-radius: 13px;
+  box-shadow: 0 6px 14px rgba(28, 39, 54, 0.1);
+}
+
+.homeShell .petNameRow {
+  min-height: 0;
+  align-items: center;
+  gap: 6px;
+}
+
+.homeShell .petName {
+  font-size: 14.5px;
+  font-weight: 740;
+}
+
+.homeShell .petDescription {
+  display: block;
+  overflow: hidden;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.petRunningDot {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--ui-success);
+  box-shadow: 0 0 0 3px rgba(36, 138, 61, 0.16);
+}
+
+.petQuickToggle {
+  display: inline-grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid rgba(30, 41, 59, 0.1);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.86);
+  color: #5b697a;
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity 0.14s ease, background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.homeShell .petCard:hover .petQuickToggle,
+.homeShell .petCard.selected .petQuickToggle,
+.homeShell .petCard.isActive .petQuickToggle,
+.petQuickToggle:focus-visible {
+  opacity: 1;
+}
+
+.petQuickToggle:hover:not(:disabled) {
+  border-color: rgba(0, 122, 255, 0.36);
+  background: #eaf3ff;
+  color: var(--ui-accent-ink);
+}
+
+.petQuickToggle.active {
+  border-color: rgba(215, 0, 21, 0.22);
+  background: rgba(255, 241, 240, 0.94);
+  color: var(--ui-danger);
+}
+
+.petQuickToggle.active:hover:not(:disabled) {
+  border-color: rgba(215, 0, 21, 0.4);
+  background: #ffe4e2;
+  color: var(--ui-danger);
+}
+
+.petQuickToggle:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.homeShell .createPetHeroButton {
+  display: flex;
+  min-height: 46px;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  margin-top: 10px;
+  padding: 0 14px;
+  border: 1.5px dashed rgba(0, 122, 255, 0.26);
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.56);
+  color: var(--ui-accent-ink);
+  box-shadow: none;
+}
+
+.homeShell .createPetHeroButton:hover {
+  border-color: rgba(0, 122, 255, 0.48);
+  background: rgba(235, 245, 255, 0.78);
+  transform: none;
+}
+
+.homeShell .createPetHeroIcon {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  box-shadow: 0 4px 10px rgba(0, 122, 255, 0.22);
+}
+
+.homeShell .createPetHeroButton strong {
+  color: var(--ui-accent-ink);
+  font-size: 13.5px;
+  font-weight: 740;
+}
+
+/* Right Showcase Panel */
+.homeShell .rightColumn {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+
+.homeShell .stagePane {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  padding: 16px 20px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(76, 92, 112, 0.24) transparent;
+}
+
+.homeShell .stageToolbar {
+  margin-bottom: 12px;
+}
+
+.stageIdentity {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.stageIdentity h2 {
+  font-size: 20px;
+  font-weight: 780;
+  letter-spacing: -0.02em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stageStatusPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 720;
+  white-space: nowrap;
+}
+
+.stageStatusDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.stageStatusPill.idle {
+  background: rgba(15, 23, 42, 0.06);
+  color: #64748b;
+}
+
+.stageStatusPill.online {
+  background: rgba(232, 248, 238, 0.9);
+  color: var(--ui-success);
+}
+
+.stageStatusPill.warn {
+  background: rgba(255, 244, 223, 0.92);
+  color: var(--ui-warning);
+}
+
+.homeShell .stageToolbar .iconButton {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+}
+
+/* Native Popover Overflow Menu */
+.stageMorePopover {
+  margin: 0;
+  padding: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.86);
+  border-radius: 13px;
+  background:
+    linear-gradient(145deg, rgba(255, 255, 255, 0.96), rgba(245, 249, 255, 0.92));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 18px 42px rgba(15, 23, 42, 0.16);
+  backdrop-filter: blur(22px) saturate(160%);
+}
+
+@supports (position-area: block-end) {
+  .stageMorePopover {
+    position-area: block-end span-inline-start;
+    position-try-fallbacks: flip-block, flip-inline;
+    inset: auto;
+    margin-top: 6px;
+  }
+}
+
+@supports not (position-area: block-end) {
+  .stageMorePopover {
+    position: fixed;
+    inset: auto;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .stageMorePopover {
+    opacity: 0;
+    translate: 0 -4px;
+    transition: opacity, translate, display, overlay;
+    transition-duration: 0.14s;
+    transition-behavior: allow-discrete;
+  }
+  .stageMorePopover:popover-open {
+    opacity: 1;
+    translate: 0 0;
+    transition-duration: 0.1s;
+    @starting-style {
+      opacity: 0;
+      translate: 0 -4px;
+    }
+  }
+}
+
+.stageMoreMenu {
+  display: grid;
+  min-width: 158px;
+  gap: 2px;
+}
+
+.stageMoreMenu button {
+  display: flex;
+  width: 100%;
+  min-height: 34px;
+  align-items: center;
+  gap: 9px;
+  border: 0;
+  border-radius: 9px;
+  padding: 0 10px;
+  background: transparent;
+  color: #334155;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 660;
+  text-align: left;
+  cursor: pointer;
+}
+
+.stageMoreMenu button:hover,
+.stageMoreMenu button:focus-visible {
+  background: rgba(0, 122, 255, 0.1);
+  color: var(--ui-accent-ink);
+  outline: none;
+}
+
+.stageMoreMenu hr {
+  width: 100%;
+  height: 1px;
+  margin: 4px 0;
+  border: 0;
+  background: rgba(30, 41, 59, 0.08);
+}
+
+.stageMoreMenu button.dangerItem {
+  color: var(--ui-danger);
+}
+
+.stageMoreMenu button.dangerItem:hover,
+.stageMoreMenu button.dangerItem:focus-visible {
+  background: rgba(215, 0, 21, 0.09);
+  color: var(--ui-danger);
+}
+
+/* Expansive Theme-Tinted Studio Live2D Preview Stage */
+.homeShell .workspace .stageSurface {
+  --stage-glow-a: rgba(255, 166, 204, 0.22);
+  --stage-glow-b: rgba(110, 178, 255, 0.2);
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 260px;
+  height: auto;
+  border: 1px solid rgba(30, 41, 59, 0.07);
+  border-radius: 18px;
+  background:
+    radial-gradient(ellipse 56% 62% at 50% 42%, rgba(255, 255, 255, 0.96), transparent 70%),
+    radial-gradient(circle at 26% 24%, var(--stage-glow-a), transparent 54%),
+    radial-gradient(circle at 76% 78%, var(--stage-glow-b), transparent 56%),
+    linear-gradient(180deg, rgba(248, 251, 255, 0.94), rgba(235, 241, 251, 0.82));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -24px 48px rgba(30, 41, 59, 0.035);
+}
+
+.homeShell .workspace .stageSurface.theme-rock {
+  --stage-glow-a: rgba(244, 63, 94, 0.14);
+  --stage-glow-b: rgba(99, 102, 241, 0.15);
+}
+
+.homeShell .workspace .stageSurface.theme-pixel {
+  --stage-glow-a: rgba(52, 211, 153, 0.18);
+  --stage-glow-b: rgba(96, 165, 250, 0.18);
+}
+
+.homeShell .workspace .stageSurface.theme-journal {
+  --stage-glow-a: rgba(251, 191, 36, 0.18);
+  --stage-glow-b: rgba(244, 162, 97, 0.15);
+}
+
+.homeShell .workspace .stageSurface.theme-cyber {
+  --stage-glow-a: rgba(34, 211, 238, 0.18);
+  --stage-glow-b: rgba(168, 85, 247, 0.16);
+}
+
+.homeShell .workspace .stageSurface.theme-minimal {
+  --stage-glow-a: rgba(148, 163, 184, 0.16);
+  --stage-glow-b: rgba(96, 165, 250, 0.14);
+}
+
+.homeShell .workspace .stageSurface.theme-custom {
+  --stage-glow-a: color-mix(in srgb, var(--custom-theme-accent, #007aff) 18%, transparent);
+  --stage-glow-b: color-mix(in srgb, var(--custom-theme-decoration-secondary, var(--custom-theme-accent, #007aff)) 15%, transparent);
+}
+
+.homeShell .workspace .stageSurface::before {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  content: "";
+  background-image: radial-gradient(rgba(30, 41, 59, 0.085) 1px, transparent 1px);
+  background-size: 22px 22px;
+  -webkit-mask-image: radial-gradient(ellipse 68% 72% at 50% 50%, rgba(0, 0, 0, 0.55), transparent 82%);
+  mask-image: radial-gradient(ellipse 68% 72% at 50% 50%, rgba(0, 0, 0, 0.55), transparent 82%);
+}
+
+.homeShell .workspace .stageSurface::after {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  width: clamp(160px, 34%, 340px);
+  height: clamp(20px, 4.5%, 36px);
+  transform: translateX(-50%);
+  border-radius: 50%;
+  pointer-events: none;
+  content: "";
+  background: radial-gradient(ellipse at center, rgba(30, 41, 59, 0.14), rgba(30, 41, 59, 0.03) 56%, transparent 76%);
+}
+
+.homeShell .workspace .stageLive2dPreview {
+  position: absolute;
+  inset: 14px 24px 0;
+  z-index: 1;
+  display: flex;
+  width: auto;
+  height: auto;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.homeShell .workspace .stageLive2dPreviewImage {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+}
+
+.homeShell .workspace .stageLive2dPreview .live2dHost {
+  width: 100%;
+  height: 100%;
+}
+
+.homeShell .workspace .stageModelPlaceholder {
+  position: relative;
+  z-index: 1;
+}
+
+/* Single Action Row: Primary Actions + Inline Voice Toggle */
+.homeShell .stageActions {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  margin: 12px 0;
+  gap: 8px;
+}
+
+.stagePrimaryActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.homeShell .stageActions .primaryAction {
+  min-height: 38px;
+  padding: 0 18px;
+  border-radius: 11px;
+  font-size: 13.5px;
+  font-weight: 740;
+}
+
+.homeShell .stageActions .secondaryAction {
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: 11px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* Compact Inline Voice Switch Pill */
+.stageVoiceToggle {
+  display: inline-flex;
+  min-height: 38px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  border: 1px solid rgba(30, 41, 59, 0.1);
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.78);
+  color: #475569;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.stageVoiceToggle:hover:not(:disabled) {
+  border-color: rgba(0, 122, 255, 0.28);
+  background: rgba(255, 255, 255, 0.96);
+  color: var(--ui-ink);
+}
+
+.stageVoiceToggle:focus-visible {
+  outline: 3px solid rgba(0, 122, 255, 0.34);
+  outline-offset: 2px;
+}
+
+.stageVoiceToggle:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.stageVoiceToggle.connected {
+  border-color: rgba(36, 138, 61, 0.26);
+  background: rgba(236, 250, 241, 0.92);
+  color: var(--ui-success);
+}
+
+.stageVoiceToggle.unconfigured {
+  border-style: dashed;
+  background: rgba(255, 255, 255, 0.54);
+  color: var(--ui-muted);
+}
+
+.stageVoiceSwitchTrack {
+  position: relative;
+  display: inline-flex;
+  width: 30px;
+  height: 17px;
+  align-items: center;
+  padding: 2px;
+  border-radius: 999px;
+  background: rgba(100, 116, 139, 0.28);
+  transition: background 0.16s ease;
+}
+
+.stageVoiceSwitchTrack.on {
+  background: var(--ui-success);
+}
+
+.stageVoiceSwitchThumb {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.24);
+  transform: translateX(0);
+  transition: transform 0.16s ease;
+}
+
+.stageVoiceSwitchTrack.on .stageVoiceSwitchThumb {
+  transform: translateX(13px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stageVoiceSwitchTrack,
+  .stageVoiceSwitchThumb {
+    transition: none;
+  }
+}
+
+.stageVoiceFeedback {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  margin-bottom: 10px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.stageVoiceFeedback.ok {
+  background: rgba(232, 248, 238, 0.92);
+  color: var(--ui-success);
+}
+
+.stageVoiceFeedback.error {
+  background: rgba(255, 241, 240, 0.94);
+  color: var(--ui-danger);
+}
+
+/* Recessed Bento Pet Details Card (Anchored Cleanly at Bottom) */
+.homeShell .petInfoPanel {
+  flex: 0 0 auto;
+  gap: 7px;
+  padding: 13px 16px 14px;
+  border: 1px solid rgba(30, 41, 59, 0.065);
+  border-radius: 14px;
+  background:
+    linear-gradient(180deg, rgba(247, 250, 255, 0.9), rgba(240, 245, 253, 0.74));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92);
+}
+
+.homeShell .infoHeader {
+  gap: 7px;
+  color: var(--ui-ink);
+}
+
+.homeShell .infoHeader svg {
+  color: var(--ui-accent);
+}
+
+.homeShell .infoHeader h3 {
+  font-size: 14px;
+  font-weight: 760;
+}
+
+.infoThemeButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  min-height: 26px;
+  padding: 0 9px;
+  border: 1px solid rgba(30, 41, 59, 0.09);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.72);
+  color: #475569;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.infoThemeButton svg:first-child {
+  color: var(--ui-accent);
+}
+
+.infoThemeButton.theme-custom svg:first-child {
+  color: var(--custom-theme-accent, var(--ui-accent));
+}
+
+.infoThemeButton:hover {
+  border-color: rgba(0, 122, 255, 0.3);
+  background: #ffffff;
+  color: var(--ui-accent-ink);
+}
+
+.infoThemeButton:focus-visible {
+  outline: 3px solid rgba(0, 122, 255, 0.28);
+  outline-offset: 2px;
+}
+
+.infoRoleLine {
+  margin: 0;
+  color: var(--ui-ink);
+  font-size: 12.5px;
+  font-weight: 660;
+  line-height: 1.48;
+}
+
+.homeShell .infoText {
+  font-size: 12.5px;
+  line-height: 1.58;
+  color: var(--ui-muted);
+}
+
+.homeShell .sceneList {
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.homeShell .scenePill {
+  padding: 4px 10px;
+  border: 1px solid rgba(30, 41, 59, 0.075);
+  font-size: 11.5px;
+  font-weight: 660;
+  background: rgba(255, 255, 255, 0.88);
+  color: #475569;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+
+@media (max-width: 820px) {
+  .appShell.homeShell {
+    height: auto;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .homeShell .workspace.detailsOpen {
+    grid-template-columns: 1fr;
+  }
+}

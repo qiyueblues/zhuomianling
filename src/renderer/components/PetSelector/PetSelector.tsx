@@ -1,4 +1,4 @@
-import { Check, Plus, Power } from "lucide-react";
+import { Plus, Power } from "lucide-react";
 import type { PetDefinition } from "../../../shared/types/pet";
 import { hasUsableLive2DModel } from "../../pets/petSources";
 
@@ -21,10 +21,11 @@ export function PetSelector({
 }: PetSelectorProps): JSX.Element {
   return (
     <section className="selectorPane" aria-label="桌宠列表">
-      <div className="selectorSummary" aria-label="桌宠列表操作">
-        <span className="countBadge">
-          {pets.length ? `${pets.length} 个桌宠` : "0 个桌宠"}
-        </span>
+      <div className="selectorSummary" aria-label="桌宠列表标题">
+        <div className="selectorTitleGroup">
+          <strong>我的桌宠</strong>
+          <span className="countBadge">{pets.length}</span>
+        </div>
       </div>
 
       <div className="petGrid">
@@ -35,7 +36,7 @@ export function PetSelector({
 
           return (
             <article
-              className={`petCard${isSelected ? " selected" : ""}`}
+              className={`petCard${isSelected ? " selected" : ""}${isActive ? " isActive" : ""}`}
               key={pet.id}
               onClick={() => onSelectPet(pet.id)}
             >
@@ -43,6 +44,7 @@ export function PetSelector({
                 className="petCardButton"
                 type="button"
                 aria-label={`选择 ${pet.name}`}
+                aria-current={isSelected ? "true" : undefined}
                 onClick={() => onSelectPet(pet.id)}
               >
                 <span className="avatar" aria-hidden="true">
@@ -55,57 +57,46 @@ export function PetSelector({
                 <span className="petSummary">
                   <span className="petNameRow">
                     <span className="petName">{pet.name}</span>
+                    {isActive ? <span className="petRunningDot" title="桌面运行中" aria-label="桌面运行中" /> : null}
+                    {!isActive && !hasModel ? <span className="draftBadge">待导入</span> : null}
                   </span>
                   <span className="petMetaRow">
-                    <span className="petDescription">{pet.description}</span>
-                    {!isActive && !hasModel ? <span className="draftBadge">待导入</span> : null}
+                    <span className="petDescription">{pet.description || "暂无简介"}</span>
                   </span>
                 </span>
               </button>
 
-              <div className="petActionStack">
-                <button
-                  className={isActive ? "activateButton danger" : "activateButton"}
-                  type="button"
-                  disabled={!hasModel}
-                  title={hasModel ? undefined : "请先编辑并导入 Live2D 模型"}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    if (!hasModel) {
-                      return;
-                    }
-                    void onTogglePet(pet.id);
-                  }}
-                >
-                  <Power size={15} />
-                  {isActive ? "关闭桌宠" : hasModel ? "启用" : "待导入"}
-                </button>
-                {isActive ? (
-                  <span className="activeBadge">
-                    <Check size={14} />
-                    使用中
-                  </span>
-                ) : null}
-              </div>
+              <button
+                className={`petQuickToggle${isActive ? " active" : ""}`}
+                type="button"
+                disabled={!hasModel}
+                title={!hasModel ? "请先编辑并导入 Live2D 模型" : isActive ? `关闭 ${pet.name}` : `启用 ${pet.name}`}
+                aria-label={!hasModel ? `${pet.name} 待导入模型` : isActive ? `关闭 ${pet.name}` : `启用 ${pet.name}`}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  if (!hasModel) return;
+                  void onTogglePet(pet.id);
+                }}
+              >
+                <Power size={15} />
+              </button>
             </article>
           );
         })}
 
         {!pets.length ? (
           <div className="emptyPets">
-            <strong>暂无桌宠</strong>
-            <span>创建后会出现在这里。</span>
+            <strong>还没有桌宠</strong>
+            <span>点右上角「导入桌宠」或下方新建。</span>
           </div>
         ) : null}
       </div>
 
       <button className="createPetHeroButton" type="button" onClick={onCreatePet}>
         <span className="createPetHeroIcon" aria-hidden="true">
-          <Plus size={22} />
+          <Plus size={18} />
         </span>
-        <span>
-          <strong>创建新桌宠</strong>
-        </span>
+        <strong>创建新桌宠</strong>
       </button>
     </section>
   );

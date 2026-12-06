@@ -16,6 +16,10 @@ import {
   type Live2DClientPoint,
   type Live2DModelBounds
 } from "./live2dModelBounds";
+import {
+  captureWebGLCanvasPng,
+  computePreviewSnapshotSize
+} from "./live2dPreviewSnapshot";
 
 interface Cubism2ModelJson {
   model?: string;
@@ -576,13 +580,13 @@ export class Cubism2Live2DModel {
     this.scheduleDeferredPhysicsLoad();
   }
 
-  resize(): void {
+  resize(overrideSize?: { width: number; height: number }): void {
     const parent = this.canvas.parentElement;
     const cssWidth = Math.max(1, parent?.clientWidth ?? this.canvas.clientWidth ?? 1);
     const cssHeight = Math.max(1, parent?.clientHeight ?? this.canvas.clientHeight ?? 1);
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const nextWidth = Math.max(1, Math.floor(cssWidth * dpr));
-    const nextHeight = Math.max(1, Math.floor(cssHeight * dpr));
+    const nextWidth = Math.max(1, Math.floor(overrideSize?.width ?? cssWidth * dpr));
+    const nextHeight = Math.max(1, Math.floor(overrideSize?.height ?? cssHeight * dpr));
 
     if (this.canvas.width !== nextWidth || this.canvas.height !== nextHeight) {
       this.canvas.width = nextWidth;
@@ -601,6 +605,33 @@ export class Cubism2Live2DModel {
 
     this.viewProjectionMatrix = projection;
     this.fitModelToViewport();
+  }
+
+  captureNeutralPreviewPng(): string | undefined {
+    const rawModel = this.baseModel.live2DModel;
+
+    if (this.disposed || !rawModel) {
+      return undefined;
+    }
+
+    const parent = this.canvas.parentElement;
+    const cssWidth = Math.max(1, parent?.clientWidth ?? this.canvas.clientWidth ?? 1);
+    const cssHeight = Math.max(1, parent?.clientHeight ?? this.canvas.clientHeight ?? 1);
+    const captureSize = computePreviewSnapshotSize(cssWidth, cssHeight, window.devicePixelRatio || 1);
+
+    try {
+      this.resetToNeutralFace();
+      this.baseModel.pose?.updateParam(rawModel);
+      rawModel.update();
+      this.resize(captureSize);
+      this.drawCurrentFrame(rawModel);
+      return captureWebGLCanvasPng(this.canvas, this.gl);
+    } finally {
+      if (!this.disposed) {
+        this.resize();
+        this.drawCurrentFrame(rawModel);
+      }
+    }
   }
 
   getRightFaceAnchorClientPoint(): Live2DClientPoint | undefined {
@@ -1245,6 +1276,11 @@ export class Cubism2Live2DModel {
     this.baseModel.pose?.updateParam(rawModel);
     rawModel.update();
 
+    this.drawCurrentFrame(rawModel);
+  }
+
+  private drawCurrentFrame(rawModel: Cubism2RawModel): void {
+    this.bindGL();
     this.gl.clearColor(0, 0, 0, 0);
     this.gl.clear(this.gl.COLOR_BUFFER_BIT);
     const modelMatrix = this.baseModel.modelMatrix?.getArray() ?? identityMatrix;

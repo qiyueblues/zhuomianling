@@ -604,6 +604,19 @@ export function App(): JSX.Element {
     setToastText(`${pet.name} 已导入`);
   };
 
+  const handlePreviewImageCached = useCallback(
+    (petId: string, modelPath: string, previewImage: string): void => {
+      setAvailablePets((currentPets) =>
+        currentPets.map((pet) =>
+          pet.id === petId && pet.modelPath === modelPath
+            ? { ...pet, previewImage }
+            : pet
+        )
+      );
+    },
+    []
+  );
+
   const activatePet = async (petId: string): Promise<void> => {
     const operationSequence = ++petOperationSequenceRef.current;
     const targetPet = availablePets.find((pet) => pet.id === petId);
@@ -842,46 +855,53 @@ export function App(): JSX.Element {
     );
   }
 
+  const activePet = availablePets.find((pet) => pet.id === activePetId);
+
   return (
-    <main className="appShell">
-      <header className="appTopbar">
+    <main className="appShell homeShell">
+      <header className="appTopbar homeTopbar">
         <div className="brandBlock">
           <span className="brandMark" aria-hidden="true">
             <img src={HOME_ICON_SRC} alt="" />
           </span>
-          <span>主页</span>
+          <span className="brandTitle">桌面灵</span>
+          {activePet ? (
+            <div className="statusBlock online">
+              <span className="statusDot online" />
+              <span>运行中 · {activePet.name}</span>
+            </div>
+          ) : null}
         </div>
         <div className="topbarActionGroup">
-          {updateControl}
+          <button ref={importButtonRef} className="topbarImportButton" type="button" onClick={() => setImportDialogOpen(true)}>
+            <PackageOpen size={16} />
+            导入桌宠
+          </button>
+          <span className="topbarDivider" aria-hidden="true" />
           {TIMED_DIAGNOSTICS_TEST_ENABLED ? (
             <button
-              className="topbarImportButton timedDiagnosticsTopbarButton"
+              className="topbarIconButton timedDiagnosticsTopbarButton"
               type="button"
+              title="启动监测"
+              aria-label="启动监测"
               onClick={() => setCurrentView("timedDiagnosticsTest")}
             >
-              <Activity size={17} />
-              监测
+              <Activity size={16} />
             </button>
           ) : null}
+          {updateControl}
           <button
             ref={helpButtonRef}
-            className="topbarImportButton helpTopbarButton"
+            className="topbarIconButton helpTopbarButton"
             type="button"
+            title="帮助中心"
+            aria-label="帮助中心"
             aria-haspopup="dialog"
             aria-expanded={helpCenterOpen}
             onClick={() => setHelpCenterOpen(true)}
           >
-            <CircleHelp size={17} />
-            帮助中心
+            <CircleHelp size={16} />
           </button>
-          <button ref={importButtonRef} className="topbarImportButton" type="button" onClick={() => setImportDialogOpen(true)}>
-            <PackageOpen size={17} />
-            导入桌宠
-          </button>
-          <div className="statusBlock">
-            <span className={activePetId ? "statusDot online" : "statusDot"} />
-            <span>{activePetId ? "桌宠运行中" : "未启用"}</span>
-          </div>
         </div>
       </header>
 
@@ -922,6 +942,7 @@ export function App(): JSX.Element {
                   onDeletePet={() => deletePet(selectedPet)}
                   onCloseDetails={() => setSelectedPetId(undefined)}
                   onVoiceConnected={refreshPets}
+                  onPreviewImageCached={handlePreviewImageCached}
                 />
               </Suspense>
             </DeferredViewBoundary>

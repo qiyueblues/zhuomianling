@@ -62,14 +62,21 @@ function findFreeLoopbackPort(): Promise<number> {
   });
 }
 
-async function allocateEndpoint(): Promise<GptSoVitsRuntimeEndpoint> {
-  if (await isPortAvailable(preferredGptSoVitsPort)) {
+async function allocateEndpoint(
+  excludePorts: ReadonlySet<number> = new Set()
+): Promise<GptSoVitsRuntimeEndpoint> {
+  const reservedPorts = new Set<number>(excludePorts);
+  for (const existing of endpointsByPet.values()) {
+    reservedPorts.add(existing.port);
+  }
+
+  if (!reservedPorts.has(preferredGptSoVitsPort) && (await isPortAvailable(preferredGptSoVitsPort))) {
     return createEndpoint(preferredGptSoVitsPort);
   }
 
-  for (let attempt = 0; attempt < 8; attempt += 1) {
+  for (let attempt = 0; attempt < 16; attempt += 1) {
     const port = await findFreeLoopbackPort();
-    if (await isPortAvailable(port)) {
+    if (!reservedPorts.has(port) && (await isPortAvailable(port))) {
       return createEndpoint(port);
     }
   }
@@ -101,6 +108,31 @@ export async function ensureGptSoVitsEndpoint(petId: string): Promise<GptSoVitsR
   });
   endpointAllocationQueue = run.then(() => undefined, () => undefined);
   return run;
+}
+
+/** Moves a pet onto a fresh free loopback port when its previous port is unexpectedly occupied. */
+export async function reallocateGptSoVitsEndpoint(petId: string): Promise<GptSoVitsRuntimeEndpoint> {
+  const normalizedPetId = petId.trim();
+  if (!normalizedPetId) {
+    throw new Error("缺少桌宠 ID。");
+  }
+
+  const run = endpointAllocationQueue.then(async () => {
+    const previous = endpointsByPet.get(normalizedPetId);
+    endpointsByPet.delete(normalizedPetId);
+    const excluded = previous ? new Set([previous.port]) : new Set<number>();
+    const endpoint = await allocateEndpoint(excluded);
+    endpointsByPet.set(normalizedPetId, endpoint);
+    return endpoint;
+  });
+  endpointAllocationQueue = run.then(() => undefined, () => undefined);
+  return run;
+}
+
+export function releaseGptSoVitsEndpoint(petId: string): void {
+  const normalizedPetId = petId.trim();
+  if (!normalizedPetId) return;
+  endpointsByPet.delete(normalizedPetId);
 }
 
 /** Returns the endpoint assigned during this main-process lifetime. */

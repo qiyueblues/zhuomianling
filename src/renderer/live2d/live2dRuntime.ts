@@ -44,6 +44,10 @@ import {
   type Live2DDrawableGeometry,
   type Live2DModelBounds
 } from "./live2dModelBounds";
+import {
+  captureWebGLCanvasPng,
+  computePreviewSnapshotSize
+} from "./live2dPreviewSnapshot";
 
 export type CubismMotionPriority = "idle" | "normal" | "force";
 export type Live2DFitMode = "stage" | "previewContain";
@@ -456,13 +460,13 @@ export class CubismLive2DModel {
     this.loadPhysicsAfterFirstDraw();
   }
 
-  resize(): void {
+  resize(overrideSize?: { width: number; height: number }): void {
     const parent = this.canvas.parentElement;
     const cssWidth = Math.max(1, parent?.clientWidth ?? this.canvas.clientWidth ?? 1);
     const cssHeight = Math.max(1, parent?.clientHeight ?? this.canvas.clientHeight ?? 1);
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const nextWidth = Math.max(1, Math.floor(cssWidth * dpr));
-    const nextHeight = Math.max(1, Math.floor(cssHeight * dpr));
+    const nextWidth = Math.max(1, Math.floor(overrideSize?.width ?? cssWidth * dpr));
+    const nextHeight = Math.max(1, Math.floor(overrideSize?.height ?? cssHeight * dpr));
 
     if (this.canvas.width !== nextWidth || this.canvas.height !== nextHeight) {
       this.canvas.width = nextWidth;
@@ -475,6 +479,31 @@ export class CubismLive2DModel {
     this.height = nextHeight;
     this.renderer?.setRenderTargetSize(nextWidth, nextHeight);
     this.fitModelToViewport();
+  }
+
+  captureNeutralPreviewPng(): string | undefined {
+    if (this.disposed || this.webglLost || !this.model || !this.renderer || !this.modelMatrix) {
+      return undefined;
+    }
+
+    const parent = this.canvas.parentElement;
+    const cssWidth = Math.max(1, parent?.clientWidth ?? this.canvas.clientWidth ?? 1);
+    const cssHeight = Math.max(1, parent?.clientHeight ?? this.canvas.clientHeight ?? 1);
+    const captureSize = computePreviewSnapshotSize(cssWidth, cssHeight, window.devicePixelRatio || 1);
+
+    try {
+      this.resetToNeutralFace();
+      this.pose?.updateParameters(this.model, 0);
+      this.model.update();
+      this.resize(captureSize);
+      this.draw();
+      return captureWebGLCanvasPng(this.canvas, this.gl);
+    } finally {
+      if (!this.disposed && !this.webglLost) {
+        this.resize();
+        this.draw();
+      }
+    }
   }
 
   getRightFaceAnchorClientPoint(): Live2DClientPoint | undefined {

@@ -26,9 +26,9 @@ import {
 } from "../screen/ScreenVisionConnectionStore";
 import { testChatVisionDraft } from "../screen/ScreenVisionService";
 import { writeJsonFileAtomically } from "../config/durableJsonFile";
-import { assertNoPendingPetDeletion, getLocalPetsRootPath } from "../config/petConfigPersistence";
+import { assertNoPendingPetDeletion, getLocalPetsRootPath, listPendingPetDeletionIds } from "../config/petConfigPersistence";
 import { withPetConfigWriteLock } from "../config/petConfigWriteQueue";
-import { listLocalPets, stopManagedGptSoVitsApi, validateReferenceAudioDuration } from "../config/petConfigStore";
+import { listLocalPets, validateReferenceAudioDuration } from "../config/petConfigStore";
 import { validateVoiceModelResources } from "../speech/voiceResourceValidation";
 import { validateLive2DFolder } from "../config/live2dImportService";
 import { beginPetPackageOperation, finishPetPackageOperation, updatePetPackageProgress } from "./petPackageOperation";
@@ -165,7 +165,14 @@ async function extractEntry(zip: ZipFile, entry: Entry, targetPath: string, expe
 }
 
 async function allocateCandidateId(manifest: PetPackageManifestV1): Promise<string> {
-  const occupied = new Set((await listLocalPets()).map((pet) => pet.id.toLocaleLowerCase("en-US")));
+  const [pets, pendingDeletions] = await Promise.all([
+    listLocalPets(),
+    listPendingPetDeletionIds()
+  ]);
+  const occupied = new Set([
+    ...pets.map((pet) => pet.id.toLocaleLowerCase("en-US")),
+    ...pendingDeletions
+  ]);
   return allocateImportedPetId(manifest.pet.originalPetId, manifest.pet.name, occupied);
 }
 
@@ -455,7 +462,6 @@ export async function cancelPetPackageImport(sessionId: string | undefined, owne
   sessions.delete(sessionId);
   const { cancelPetPackageOperation } = await import("./petPackageOperation");
   cancelPetPackageOperation(session.operationId);
-  stopManagedGptSoVitsApi();
   await fs.rm(session.stagingPath, { recursive: true, force: true });
   updatePetPackageProgress(session.operationId, "import", "canceled", 0, 1, false, "canceled", "CANCELED");
   finishPetPackageOperation(session.operationId);

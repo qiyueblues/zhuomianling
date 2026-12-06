@@ -468,6 +468,30 @@ describe("validateIpcArguments", () => {
         expect(() => validateIpcArguments(channel, [{ petId: "pet-a", modelVersion }])).toThrow(/modelVersion/);
       }
     }
+
+    expect(() =>
+      validateIpcArguments("pet-config:inspect-voice-model-resources", [
+        { petId: "pet-a", modelVersion: "v2ProPlus", gptSoVitsRootPath: "D:\\GPT-SoVITS" }
+      ])
+    ).not.toThrow();
+    expect(() =>
+      validateIpcArguments("pet-config:inspect-voice-model-resources", [
+        { petId: "new-pet", modelVersion: "v2ProPlus" }
+      ])
+    ).not.toThrow();
+    expect(() =>
+      validateIpcArguments("pet-config:inspect-voice-model-resources", [
+        { petId: "pet-a", modelVersion: "invalid-ver" }
+      ])
+    ).toThrow(/modelVersion/);
+    expect(() =>
+      validateIpcArguments("pet-config:inspect-voice-model-resources", [
+        { petId: "pet-a", modelVersion: "v2ProPlus", extraKey: "nope" }
+      ])
+    ).toThrow(/不允许字段/);
+    expect(() => validateIpcArguments("pet-config:disconnect-voice-model", [])).not.toThrow();
+    expect(() => validateIpcArguments("pet-config:disconnect-voice-model", ["pet-a"])).not.toThrow();
+    expect(() => validateIpcArguments("pet-config:disconnect-voice-model", ["../bad"])).toThrow();
   });
 
   it("accepts a bounded AI output probe and rejects oversized connection fields", () => {
@@ -683,6 +707,39 @@ describe("validateIpcArguments", () => {
   it("accepts the TIMED DIAGNOSTICS TEST MODULE snapshot without payload", () => {
     expect(() => validateIpcArguments("timed-diagnostics-test:get-snapshot", [])).not.toThrow();
     expect(() => validateIpcArguments("timed-diagnostics-test:get-snapshot", ["extra"])).toThrow(/参数数量/);
+  });
+
+  it("validates pet-config:save-live2d-preview payloads strictly", () => {
+    expect(() =>
+      validateIpcArguments("pet-config:save-live2d-preview", [
+        {
+          petId: "pet-a",
+          modelPath: "pet-resource://local/pet-a/live2d/model.model3.json",
+          dataUrl: "data:image/png;base64,iVBORw0KGgo="
+        }
+      ])
+    ).not.toThrow();
+
+    expect(() =>
+      validateIpcArguments("pet-config:save-live2d-preview", [
+        {
+          petId: "../escape",
+          modelPath: "pet-resource://local/pet-a/live2d/model.model3.json",
+          dataUrl: "data:image/png;base64,iVBORw0KGgo="
+        }
+      ])
+    ).toThrow(/petId/);
+
+    expect(() =>
+      validateIpcArguments("pet-config:save-live2d-preview", [
+        {
+          petId: "pet-a",
+          modelPath: "pet-resource://local/pet-a/live2d/model.model3.json",
+          dataUrl: "data:image/png;base64,iVBORw0KGgo=",
+          extra: true
+        }
+      ])
+    ).toThrow(/不允许字段/);
   });
 
   it("keeps every IPC registration covered by a validation schema", async () => {

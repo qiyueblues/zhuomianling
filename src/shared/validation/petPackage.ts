@@ -25,7 +25,7 @@ const drivePattern = /^[A-Za-z]:/;
 const reservedDevicePattern = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i;
 const allowedTopLevels = new Set(["manifest.json", "pet.json", "assets", "live2d", "voice"]);
 const forbiddenPortableKeys = new Set([
-  "modelPath", "avatarImage", "memorySettings", "voiceInputSettings", "gptSoVitsRootPath",
+  "modelPath", "avatarImage", "previewImage", "memorySettings", "voiceInputSettings", "gptSoVitsRootPath",
   "sovitsModelPath", "gptModelPath", "referenceAudioPath", "apiKey", "hasApiKey", "baseUrl",
   "providerName", "aiConnection", "secretKey", "secretId", "appId", "hasCredentials"
 ]);
@@ -166,7 +166,7 @@ export function parsePortablePetDefinition(value: unknown): PortablePetDefinitio
 }
 
 export function createPortablePetDefinition(pet: PetDefinition, live2dEntry: string, voicePaths?: { sovitsModel: string; gptModel: string; referenceAudio: string }): PortablePetDefinitionV1 {
-  const { id: _id, modelPath: _modelPath, avatarImage: _avatarImage, memorySettings: _memory, voiceInputSettings: _voiceInput, screenAwarenessSettings: _screenAwareness, isLocal: _local, ...rest } = pet;
+  const { id: _id, modelPath: _modelPath, avatarImage: _avatarImage, previewImage: _previewImage, memorySettings: _memory, voiceInputSettings: _voiceInput, screenAwarenessSettings: _screenAwareness, isLocal: _local, ...rest } = pet;
   const uiSettings: PetDefinition["uiSettings"] = rest.uiSettings ? { ...rest.uiSettings } : undefined;
   if (uiSettings) delete uiSettings.desktopPosition;
   const sourceVoice = rest.voiceModelSettings;

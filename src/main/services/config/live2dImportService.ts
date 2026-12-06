@@ -15,6 +15,7 @@ import {
 } from "./petConfigPersistence";
 import { withPetConfigWriteLock } from "./petConfigWriteQueue";
 import { registerPetResourcePreviewRoot, toPetPreviewResourceUrl, toPetResourceUrl } from "./petResourceProtocol";
+import { clearLive2DPreviewSnapshots } from "./live2dPreviewCache";
 
 const live2dDirectoryName = "live2d";
 const maxModelSearchDepth = 4;
@@ -1580,6 +1581,7 @@ export async function importLive2DModel(
       const nextPet: PetDefinition = {
         ...basePet,
         modelPath,
+        previewImage: undefined,
         live2dSettings: {
           format: scan.modelFormat ?? "cubism4-5",
           entryFileName: path.basename(resolvedModelEntryPath),
@@ -1602,6 +1604,7 @@ export async function importLive2DModel(
       );
 
       operationCommitted = true;
+      await clearLive2DPreviewSnapshots(petId).catch(() => undefined);
       let backupCleanupWarning = "";
 
       if (oldDirectoryMoved) {

@@ -1,5 +1,5 @@
 import { CheckCircle2, KeyRound, Mic2, PlugZap, XCircle } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type {
   LocalPetSaveResult,
   LocalPetVoiceInputDraft,
@@ -264,11 +264,19 @@ export function VoiceInputPanel({
           <legend>静音超过多少时间自动结束</legend>
           <div className="rangeControl">
             <input
+              className="editorSlider"
               type="range"
               min={minSilenceSeconds}
               max={maxSilenceSeconds}
               step="0.1"
               value={draft.silenceSeconds}
+              style={{
+                "--attr-min": minSilenceSeconds,
+                "--attr-max": maxSilenceSeconds,
+                "--control-value": draft.silenceSeconds
+              } as CSSProperties}
+              aria-label="静音超过多少时间自动结束"
+              aria-valuetext={`${formatSeconds(draft.silenceSeconds)} 秒`}
               disabled={!connected || !draft.autoEndEnabled}
               onChange={(event) => {
                 updateDraft({ silenceSeconds: normalizeSilenceSeconds(event.target.value) });
@@ -282,11 +290,18 @@ export function VoiceInputPanel({
           <span>音量阈值</span>
           <div className="rangeControl">
             <input
+              className="editorSlider"
               type="range"
               min="4"
               max="45"
               step="1"
               value={Math.round(draft.volumeThreshold * 100)}
+              style={{
+                "--attr-min": 4,
+                "--attr-max": 45,
+                "--control-value": Math.round(draft.volumeThreshold * 100)
+              } as CSSProperties}
+              aria-valuetext={`${Math.round(draft.volumeThreshold * 100)}%`}
               disabled={!connected || !draft.autoEndEnabled}
               onChange={(event) => {
                 updateDraft({ volumeThreshold: Number(event.target.value) / 100 });

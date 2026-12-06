@@ -41,6 +41,7 @@ interface Live2DCanvasProps {
   onModelHit?: () => void;
   onModelReady?: () => void;
   onModelError?: () => void;
+  onNeutralPreviewSnapshot?: (dataUrl: string) => void;
   onRightFaceAnchorChange?: (point: Live2DClientPoint | undefined) => void;
   onExpressionEventFinished?: (eventId: number) => void;
   subscribeLookAtPoint?: (callback: (point: Live2DLookAtPoint) => void) => () => void;
@@ -133,6 +134,7 @@ export function Live2DCanvas({
   onModelHit,
   onModelReady,
   onModelError,
+  onNeutralPreviewSnapshot,
   onRightFaceAnchorChange,
   onExpressionEventFinished,
   subscribeLookAtPoint,
@@ -147,6 +149,7 @@ export function Live2DCanvas({
   const onModelHitRef = useRef(onModelHit);
   const onModelReadyRef = useRef(onModelReady);
   const onModelErrorRef = useRef(onModelError);
+  const onNeutralPreviewSnapshotRef = useRef(onNeutralPreviewSnapshot);
   const onRightFaceAnchorChangeRef = useRef(onRightFaceAnchorChange);
   const onExpressionEventFinishedRef = useRef(onExpressionEventFinished);
   const subscribeLookAtPointRef = useRef(subscribeLookAtPoint);
@@ -186,6 +189,10 @@ export function Live2DCanvas({
     onRightFaceAnchorChangeRef.current = onRightFaceAnchorChange;
     onRightFaceAnchorChange?.(modelRef.current?.getRightFaceAnchorClientPoint());
   }, [onRightFaceAnchorChange]);
+
+  useLayoutEffect(() => {
+    onNeutralPreviewSnapshotRef.current = onNeutralPreviewSnapshot;
+  }, [onNeutralPreviewSnapshot]);
 
   useEffect(() => {
     expressionMapRef.current = expressions;
@@ -645,6 +652,18 @@ export function Live2DCanvas({
         }
         setLoadState("ready");
         onModelReadyRef.current?.();
+
+        if (neutralPreview && onNeutralPreviewSnapshotRef.current) {
+          const snapshotDataUrl = model.captureNeutralPreviewPng();
+
+          if (snapshotDataUrl && isCurrentLoad()) {
+            onNeutralPreviewSnapshotRef.current(snapshotDataUrl);
+          }
+        }
+
+        if (!isCurrentLoad()) {
+          return;
+        }
 
         let resizeFrame = 0;
         const resizeObserver = new ResizeObserver(() => {

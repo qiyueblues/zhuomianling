@@ -237,8 +237,8 @@ export function PetEditor({
           <button
             className={
               ["interaction", ...interactionSubTabs.map((tab) => tab.id)].includes(activePanel)
-                ? "editorTab active"
-                : "editorTab"
+                ? "editorTab editorTabGroup active"
+                : "editorTab editorTabGroup"
             }
             type="button"
             onClick={() => changeGroupedPanel("themeStyle", setInteractionExpanded)}
@@ -267,7 +267,7 @@ export function PetEditor({
             </div>
           ) : null}
           <button
-            className={["ai", ...aiSubTabs.map((tab) => tab.id)].includes(activePanel) ? "editorTab active" : "editorTab"}
+            className={["ai", ...aiSubTabs.map((tab) => tab.id)].includes(activePanel) ? "editorTab editorTabGroup active" : "editorTab editorTabGroup"}
             type="button"
             onClick={() => changeGroupedPanel("aiConfig", setAiExpanded)}
           >
@@ -300,7 +300,7 @@ export function PetEditor({
             </div>
           ) : null}
           <button
-            className={["dialogue", ...dialogueSubTabs.map((tab) => tab.id)].includes(activePanel) ? "editorTab active" : "editorTab"}
+            className={["dialogue", ...dialogueSubTabs.map((tab) => tab.id)].includes(activePanel) ? "editorTab editorTabGroup active" : "editorTab editorTabGroup"}
             type="button"
             onClick={() => changeGroupedPanel("voiceInput", setDialogueExpanded)}
           >

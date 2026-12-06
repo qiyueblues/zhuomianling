@@ -77,8 +77,26 @@ async function ensureRealDirectoryContained(
   }
 }
 
+async function hasExistingLocalPetConfig(petId: string): Promise<boolean> {
+  try {
+    await assertExistingLocalPetDirectoryContained(petId);
+    const stat = await fs.lstat(getLocalPetConfigPath(petId));
+    return stat.isFile() && !stat.isSymbolicLink();
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    if (code === "ENOENT" || code === "ENOTDIR") {
+      return false;
+    }
+    throw error;
+  }
+}
+
 export async function ensureSafeLocalPetDirectory(petId: string): Promise<string> {
-  await assertNoPendingPetDeletion(petId);
+  // Block creating/reusing an ID while its deletion is still pending,
+  // but never deadlock an already-active local pet on an orphaned tombstone.
+  if (!(await hasExistingLocalPetConfig(petId))) {
+    await assertNoPendingPetDeletion(petId);
+  }
   const petDirectoryPath = getLocalPetDirectoryPath(petId);
   await ensureRealDirectoryContained(
     getLocalPetsRootPath(),
@@ -88,13 +106,25 @@ export async function ensureSafeLocalPetDirectory(petId: string): Promise<string
   return petDirectoryPath;
 }
 
-export async function assertNoPendingPetDeletion(petId: string): Promise<void> {
-  const target = assertValidPetId(petId).toLocaleLowerCase("en-US");
+export async function listPendingPetDeletionIds(): Promise<Set<string>> {
   const names = await fs.readdir(getLocalPetsRootPath()).catch((error: NodeJS.ErrnoException) => {
     if (error.code === "ENOENT") return [] as string[];
     throw error;
   });
-  if (names.some((name) => getPetIdFromDeletionDirectory(name)?.toLocaleLowerCase("en-US") === target)) {
+  const pending = new Set<string>();
+  for (const name of names) {
+    const petId = getPetIdFromDeletionDirectory(name);
+    if (petId) {
+      pending.add(petId.toLocaleLowerCase("en-US"));
+    }
+  }
+  return pending;
+}
+
+export async function assertNoPendingPetDeletion(petId: string): Promise<void> {
+  const target = assertValidPetId(petId).toLocaleLowerCase("en-US");
+  const pending = await listPendingPetDeletionIds();
+  if (pending.has(target)) {
     throw new Error("这只桌宠仍有待完成的删除，请重启软件完成清理后再使用此 ID。");
   }
 }
@@ -193,7 +223,7 @@ export async function writePetConfigFileAtomically(
 
   await ensureSafeLocalPetDirectory(targetPetId);
   await assertCurrentPetConfigVersion(targetPetId);
-  const normalized = normalizeLegacyPetDefinition(pet);
+  const { previewImage: _derivedPreviewImage, ...normalized } = normalizeLegacyPetDefinition(pet);
   await writeJsonFileAtomically(getLocalPetConfigPath(targetPetId), normalized, {
     backup: {
       filePath: getLocalPetConfigBackupPath(targetPetId),
@@ -247,7 +277,8 @@ export async function restorePetConfigBackupAtomically(
 
     await validateBeforeRestore?.(backupPet);
     await ensureSafeLocalPetDirectory(targetPetId);
-    await writeJsonFileAtomically(getLocalPetConfigPath(targetPetId), normalizeLegacyPetDefinition(backupPet));
+    const { previewImage: _derivedPreviewImage, ...normalizedBackup } = normalizeLegacyPetDefinition(backupPet);
+    await writeJsonFileAtomically(getLocalPetConfigPath(targetPetId), normalizedBackup);
     return backupPet;
   });
 }

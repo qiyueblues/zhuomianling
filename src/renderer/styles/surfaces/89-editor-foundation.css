@@ -1,0 +1,977 @@
+/*
+ * Shared Apple-Material editor foundation & design tokens.
+ * Aligns the editor shell, typography weight hierarchy, scrollbars, form controls,
+ * and reusable primitives with the refined home (87) and voice panel (88) baselines.
+ * Kept strictly scoped so .homeShell and .voiceEditorPanel specifics stay intact.
+ */
+:root {
+  color-scheme: light;
+  accent-color: var(--ui-accent, #007aff);
+
+  /* Typography weight hierarchy (replaces legacy 800-950 bold-everywhere defaults) */
+  --ui-weight-body: 400;
+  --ui-weight-control: 450;
+  --ui-weight-medium: 500;
+  --ui-weight-label: 600;
+  --ui-weight-heading: 700;
+  --ui-weight-display: 760;
+
+  /* Surface, border, elevation, and radius scale */
+  --ui-surface-card: rgba(255, 255, 255, 0.9);
+  --ui-surface-subtle: rgba(246, 249, 253, 0.88);
+  --ui-surface-control: rgba(255, 255, 255, 0.96);
+  --ui-surface-hover: rgba(239, 246, 255, 0.94);
+  --ui-border-subtle: rgba(30, 41, 59, 0.085);
+  --ui-border-control: rgba(30, 41, 59, 0.13);
+  --ui-border-focus: rgba(0, 122, 255, 0.48);
+  --ui-shadow-card:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 1px 2px rgba(15, 23, 42, 0.03),
+    0 8px 24px rgba(28, 39, 54, 0.05);
+  --ui-shadow-section:
+    inset 0 1px 0 rgba(255, 255, 255, 0.86),
+    0 1px 2px rgba(15, 23, 42, 0.025);
+  --ui-shadow-control:
+    inset 0 1px 0 rgba(255, 255, 255, 0.94),
+    0 1px 2px rgba(15, 23, 42, 0.04);
+  --ui-focus-ring: 0 0 0 3px rgba(0, 122, 255, 0.2);
+  --ui-radius-card: 16px;
+  --ui-radius-section: 14px;
+  --ui-radius-control: 10px;
+
+  /* Accessible scrollbar tokens (>= 3:1 contrast against #f5f7fb / #ffffff) */
+  --scrollbar-thumb: #7c8b9e;
+  --scrollbar-thumb-hover: #5a697c;
+  --scrollbar-track: transparent;
+}
+
+/* --------------------------------------------------------------------------
+ * 1. Consistent slim scrollbars (standard properties + scoped WebKit fallback)
+ * -------------------------------------------------------------------------- */
+.editorViewShell .editorTabs,
+.editorViewShell .editorContent,
+.editorViewShell textarea,
+.petPackageBody,
+.appleSelectMenu,
+.mappingKeyMenu,
+.mappingTableBody,
+.eventSettingsPanel .eventGrid,
+.previewButtonList {
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  scrollbar-width: thin;
+}
+
+@supports not (scrollbar-color: auto) {
+  .editorViewShell .editorTabs,
+  .editorViewShell .editorContent,
+  .editorViewShell textarea,
+  .petPackageBody,
+  .appleSelectMenu,
+  .mappingKeyMenu,
+  .mappingTableBody,
+  .eventSettingsPanel .eventGrid,
+  .previewButtonList {
+    scrollbar-width: auto;
+  }
+
+  .editorViewShell .editorTabs::-webkit-scrollbar,
+  .editorViewShell .editorContent::-webkit-scrollbar,
+  .editorViewShell textarea::-webkit-scrollbar,
+  .petPackageBody::-webkit-scrollbar,
+  .appleSelectMenu::-webkit-scrollbar,
+  .mappingKeyMenu::-webkit-scrollbar,
+  .mappingTableBody::-webkit-scrollbar,
+  .eventSettingsPanel .eventGrid::-webkit-scrollbar,
+  .previewButtonList::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  .editorViewShell .editorTabs::-webkit-scrollbar-track,
+  .editorViewShell .editorContent::-webkit-scrollbar-track,
+  .editorViewShell textarea::-webkit-scrollbar-track,
+  .petPackageBody::-webkit-scrollbar-track,
+  .appleSelectMenu::-webkit-scrollbar-track,
+  .mappingKeyMenu::-webkit-scrollbar-track,
+  .mappingTableBody::-webkit-scrollbar-track,
+  .eventSettingsPanel .eventGrid::-webkit-scrollbar-track,
+  .previewButtonList::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+
+  .editorViewShell .editorTabs::-webkit-scrollbar-thumb,
+  .editorViewShell .editorContent::-webkit-scrollbar-thumb,
+  .editorViewShell textarea::-webkit-scrollbar-thumb,
+  .petPackageBody::-webkit-scrollbar-thumb,
+  .appleSelectMenu::-webkit-scrollbar-thumb,
+  .mappingKeyMenu::-webkit-scrollbar-thumb,
+  .mappingTableBody::-webkit-scrollbar-thumb,
+  .eventSettingsPanel .eventGrid::-webkit-scrollbar-thumb,
+  .previewButtonList::-webkit-scrollbar-thumb {
+    border: 2px solid transparent;
+    border-radius: 999px;
+    background: var(--scrollbar-thumb);
+    background-clip: content-box;
+  }
+
+  .editorViewShell .editorTabs::-webkit-scrollbar-thumb:hover,
+  .editorViewShell .editorContent::-webkit-scrollbar-thumb:hover,
+  .editorViewShell textarea::-webkit-scrollbar-thumb:hover,
+  .petPackageBody::-webkit-scrollbar-thumb:hover,
+  .appleSelectMenu::-webkit-scrollbar-thumb:hover,
+  .mappingKeyMenu::-webkit-scrollbar-thumb:hover,
+  .mappingTableBody::-webkit-scrollbar-thumb:hover,
+  .eventSettingsPanel .eventGrid::-webkit-scrollbar-thumb:hover,
+  .previewButtonList::-webkit-scrollbar-thumb:hover {
+    background: var(--scrollbar-thumb-hover);
+    background-clip: content-box;
+  }
+}
+
+/* --------------------------------------------------------------------------
+ * 2. Refined editor shell frame (aligned with 87-home-layout.css topbar/rails)
+ * -------------------------------------------------------------------------- */
+.editorViewShell .pageShell.editorShell {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 14px;
+  min-height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+  padding: 14px 20px 18px;
+}
+
+.editorShell .editorPageHeader {
+  min-height: 56px;
+  padding: 8px 14px;
+  gap: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  border-radius: var(--ui-radius-card);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.88), rgba(248, 251, 255, 0.76));
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  box-shadow: var(--ui-shadow-card);
+}
+
+.editorShell .editorBackButton {
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: var(--ui-radius-control);
+  background: rgba(255, 255, 255, 0.84);
+  color: #3f4f63;
+  box-shadow: var(--ui-shadow-control);
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.editorShell .editorBackButton:hover {
+  border-color: rgba(0, 122, 255, 0.3);
+  background: var(--ui-surface-hover);
+  color: var(--ui-accent-ink);
+  transform: none;
+  box-shadow: var(--ui-shadow-control);
+}
+
+.editorShell .editorBackButton:focus-visible,
+.editorShell .editorExportButton:focus-visible,
+.editorShell .editorTab:focus-visible,
+.editorShell .editorSubTab:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 2px;
+}
+
+.editorShell .editorHeaderCopy {
+  gap: 1px;
+}
+
+.editorShell .editorHeaderNav span {
+  font-weight: var(--ui-weight-medium);
+  text-transform: none;
+}
+
+.editorShell .editorHeaderNav strong {
+  color: var(--ui-ink);
+  font-size: 15px;
+  font-weight: var(--ui-weight-display);
+  letter-spacing: -0.015em;
+}
+
+.editorShell .editorHeaderNav small {
+  color: var(--ui-muted);
+  font-size: 11.5px;
+  font-weight: var(--ui-weight-medium);
+}
+
+.editorShell .editorPetIdentity {
+  gap: 9px;
+  padding: 4px 12px 4px 5px;
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: 12px;
+  background: rgba(246, 249, 253, 0.86);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.editorShell .editorPetAvatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: var(--ui-weight-heading);
+}
+
+.editorShell .editorPetTitle {
+  gap: 1px;
+}
+
+.editorShell .editorPetTitle small {
+  color: var(--ui-muted);
+  font-size: 11px;
+  font-weight: var(--ui-weight-medium);
+}
+
+.editorShell .editorPetTitle small.unsaved {
+  color: var(--ui-warning);
+  font-weight: var(--ui-weight-label);
+}
+
+.editorShell .editorPetTitle strong {
+  color: var(--ui-ink);
+  font-size: 13px;
+  font-weight: var(--ui-weight-heading);
+}
+
+.editorShell .editorExportButton {
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid rgba(0, 122, 255, 0.18);
+  border-radius: var(--ui-radius-control);
+  background: rgba(255, 255, 255, 0.88);
+  color: var(--ui-accent-ink);
+  font-size: 12.5px;
+  font-weight: var(--ui-weight-label);
+  box-shadow: var(--ui-shadow-control);
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.editorShell .editorExportButton:hover:not(:disabled) {
+  border-color: rgba(0, 122, 255, 0.36);
+  background: var(--ui-surface-hover);
+  color: var(--ui-accent-ink);
+}
+
+.editorShell .editorLayout {
+  grid-template-columns: 184px minmax(0, 1fr);
+  gap: 14px;
+  min-height: 0;
+  align-items: stretch;
+}
+
+/* Lightweight macOS-Settings-style sidebar rail (replaces floating pills & heavy black block) */
+.editorViewShell .editorTabs {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: calc(100dvh - 102px);
+  padding: 10px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  border-radius: var(--ui-radius-card);
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  box-shadow: var(--ui-shadow-card);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.editorShell .editorTab {
+  min-height: 33px;
+  padding: 0 10px;
+  gap: 8px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: #3f4d5e;
+  font-size: 13px;
+  font-weight: var(--ui-weight-medium);
+  box-shadow: none;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.editorShell .editorTab svg {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  color: #64748b;
+}
+
+.editorShell .editorTab:hover {
+  border-color: transparent;
+  background: rgba(15, 23, 42, 0.045);
+  color: var(--ui-ink);
+  box-shadow: none;
+}
+
+.editorShell .editorTab:hover svg {
+  color: #334155;
+}
+
+.editorShell .editorTab.active {
+  border-color: rgba(0, 122, 255, 0.18);
+  background: rgba(0, 122, 255, 0.11);
+  color: var(--ui-accent-ink);
+  font-weight: var(--ui-weight-label);
+  box-shadow: none;
+}
+
+.editorShell .editorTab.active svg {
+  color: var(--ui-accent);
+}
+
+/* Group headers stay subordinate so only the selected leaf item gets the blue highlight */
+.editorShell .editorTab.editorTabGroup {
+  margin-top: 6px;
+  min-height: 30px;
+  color: #475569;
+  font-size: 12.5px;
+  font-weight: var(--ui-weight-label);
+}
+
+.editorShell .editorTab.editorTabGroup.active {
+  border-color: transparent;
+  background: transparent;
+  color: var(--ui-ink);
+  font-weight: var(--ui-weight-heading);
+}
+
+.editorShell .editorTab.editorTabGroup.active svg {
+  color: var(--ui-accent-ink);
+}
+
+.editorShell .editorTab.editorTabGroup:hover {
+  background: rgba(15, 23, 42, 0.04);
+  color: var(--ui-ink);
+}
+
+.editorShell .editorTabArrow {
+  width: 14px;
+  height: 14px;
+  color: #94a3b8;
+}
+
+.editorShell .editorSubTabs {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 1px 0 3px 15px;
+  padding: 0 0 0 9px;
+  border-left: 1px solid rgba(30, 41, 59, 0.09);
+}
+
+.editorShell .editorSubTab {
+  min-height: 30px;
+  padding: 0 9px;
+  gap: 8px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: #526071;
+  font-size: 12.5px;
+  font-weight: var(--ui-weight-control);
+  box-shadow: none;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.editorShell .editorSubTab svg {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+  color: #718096;
+}
+
+.editorShell .editorSubTab:hover:not(.locked) {
+  border-color: transparent;
+  background: rgba(15, 23, 42, 0.045);
+  color: var(--ui-ink);
+  box-shadow: none;
+}
+
+.editorShell .editorSubTab.active {
+  border-color: rgba(0, 122, 255, 0.18);
+  background: rgba(0, 122, 255, 0.11);
+  color: var(--ui-accent-ink);
+  font-weight: var(--ui-weight-label);
+  box-shadow: none;
+}
+
+.editorShell .editorSubTab.active svg {
+  color: var(--ui-accent);
+}
+
+.editorShell .editorSubTab.locked {
+  color: #94a3b8;
+  opacity: 0.72;
+}
+
+/* Main scrollable canvas */
+.editorViewShell .editorContent {
+  max-height: calc(100dvh - 102px);
+  padding-right: 4px;
+  align-content: start;
+}
+
+.editorShell .editorPanel,
+.editorShell .voiceConfigPanel,
+.editorShell .voiceStatusPanel {
+  gap: 16px;
+  padding: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.82);
+  border-radius: var(--ui-radius-card);
+  background: var(--ui-surface-card);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: var(--ui-shadow-card);
+}
+
+/* Flatten heavy nested glass shadows on inner cards to eliminate muddy multi-blur stacking */
+.editorShell .live2dReadyCard,
+.editorShell .importDropzone,
+.editorShell .live2dImportSection,
+.editorShell .live2dPreviewPanel,
+.editorShell .eventTile,
+.editorShell .mappingRow,
+.editorShell .uiThemeCard,
+.editorShell .resourceItem,
+.editorShell .featureItem,
+.editorShell .settingsRowHeader,
+.editorShell .voiceConfigCard {
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: var(--ui-radius-section);
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: var(--ui-shadow-section);
+}
+
+/* --------------------------------------------------------------------------
+ * 3. Typography & form control weight reset (fixes .formField font-weight: 900)
+ * -------------------------------------------------------------------------- */
+.editorShell .panelTitleRow h2,
+.editorShell .voiceStatusPanel h2 {
+  color: var(--ui-ink);
+  font-size: 18px;
+  font-weight: var(--ui-weight-display);
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.editorShell .panelTitleRow p,
+.editorShell .voiceStatusPanel p,
+.editorShell .voiceCardHeader p,
+.editorShell .voiceEnableCopy p,
+.editorShell .settingsRowHeader p,
+.editorShell .settingsToggleRow p,
+.editorShell .settingsFieldNote,
+.editorShell .settingsHint {
+  color: var(--ui-muted);
+  font-size: 12.5px;
+  font-weight: var(--ui-weight-body);
+  line-height: 1.5;
+}
+
+.editorShell .settingsRowHeader h3,
+.editorShell .settingsToggleRow h3 {
+  color: var(--ui-ink);
+  font-size: 13.5px;
+  font-weight: var(--ui-weight-label);
+}
+
+.editorShell .formField,
+.editorShell .settingsField,
+.editorShell .eventNumberField,
+.editorShell .eventLinesField,
+.petPackageBody section > label {
+  color: #334155;
+  font-size: 12.5px;
+  font-weight: var(--ui-weight-label);
+}
+
+.editorShell .formField > small,
+.editorShell .formField > p,
+.editorShell .settingsField > p,
+.editorShell .settingsField > small {
+  color: var(--ui-muted);
+  font-size: 12px;
+  font-weight: var(--ui-weight-body);
+  line-height: 1.5;
+}
+
+.editorShell input:not([type="range"]):not([type="checkbox"]):not([type="radio"]),
+.editorShell select,
+.editorShell textarea,
+.editorShell .appleSelectButton,
+.editorShell .appleSelectOption,
+.editorShell .personaTextArea,
+.editorShell .mappingDescriptionInput,
+.editorShell .expressionSourceInput,
+.editorShell .mappingKeySelect,
+.editorShell .eventLineItem textarea,
+.editorShell .customSceneControl input,
+.petPackageBody input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+.petPackageBody textarea {
+  font-weight: var(--ui-weight-control);
+  line-height: 1.55;
+  border-color: var(--ui-border-control);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-surface-control);
+  color: var(--ui-ink);
+  box-shadow: var(--ui-shadow-control);
+}
+
+.editorShell input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):focus,
+.editorShell select:focus,
+.editorShell textarea:focus,
+.editorShell .appleSelectButton:focus-visible,
+.editorShell .appleSelectButton[aria-expanded="true"],
+.petPackageBody input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus,
+.petPackageBody textarea:focus {
+  border-color: var(--ui-border-focus);
+  box-shadow: var(--ui-focus-ring);
+}
+
+.editorShell input::placeholder,
+.editorShell textarea::placeholder,
+.petPackageBody input::placeholder,
+.petPackageBody textarea::placeholder {
+  color: #8c99a8;
+  font-weight: var(--ui-weight-body);
+}
+
+.editorShell .personaTextArea {
+  font-size: 13.5px;
+  line-height: 1.68;
+}
+
+.editorShell .appleSelectOption {
+  font-size: 13px;
+  font-weight: var(--ui-weight-control);
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+
+.editorShell .appleSelectOption.selected {
+  font-weight: var(--ui-weight-label);
+}
+
+.editorShell .localBadge,
+.editorShell .connectionBadge {
+  min-height: 24px;
+  padding: 0 10px;
+  border: 1px solid rgba(30, 41, 59, 0.08);
+  font-size: 11.5px;
+  font-weight: var(--ui-weight-label);
+}
+
+.editorShell .connectionBadge.ok {
+  border-color: rgba(36, 138, 61, 0.2);
+}
+
+.editorShell .connectionBadge.wait {
+  border-color: rgba(178, 106, 0, 0.2);
+}
+
+.editorShell .primaryAction {
+  min-height: 36px;
+  padding: 0 16px;
+  border-radius: var(--ui-radius-control);
+  font-size: 13px;
+  font-weight: var(--ui-weight-label);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 4px 12px rgba(0, 122, 255, 0.2);
+}
+
+.editorShell .secondaryAction {
+  min-height: 34px;
+  padding: 0 13px;
+  border: 1px solid var(--ui-border-control);
+  border-radius: var(--ui-radius-control);
+  background: rgba(255, 255, 255, 0.92);
+  color: #2f3c4d;
+  font-size: 12.5px;
+  font-weight: var(--ui-weight-label);
+  box-shadow: var(--ui-shadow-control);
+}
+
+.editorShell .secondaryAction:hover:not(:disabled) {
+  border-color: rgba(0, 122, 255, 0.34);
+  background: var(--ui-surface-hover);
+  color: var(--ui-accent-ink);
+}
+
+/* Unified sticky footer save bar */
+.editorShell .panelSaveActions {
+  margin: 4px -20px -20px;
+  padding: 12px 20px 14px;
+  border-top: 1px solid var(--ui-border-subtle);
+  border-radius: 0 0 var(--ui-radius-card) var(--ui-radius-card);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.84), rgba(250, 252, 255, 0.98) 45%);
+  backdrop-filter: blur(12px) saturate(140%);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+}
+
+.editorShell .saveDisabledHint {
+  color: #7c8b9e;
+  font-size: 12px;
+  font-weight: var(--ui-weight-medium);
+}
+
+.editorShell .eventLinesHeader > span {
+  font-weight: var(--ui-weight-label);
+}
+
+.editorShell .eventLinesHeader > span em {
+  font-weight: var(--ui-weight-medium);
+}
+
+.editorShell .eventNumberField span {
+  font-weight: var(--ui-weight-label);
+}
+
+/* --------------------------------------------------------------------------
+ * 4. Reusable shared editor primitives (for consistent panel refactors)
+ * -------------------------------------------------------------------------- */
+.editorSectionCard {
+  display: grid;
+  gap: 14px;
+  padding: 16px 18px;
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: var(--ui-radius-section);
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: var(--ui-shadow-section);
+}
+
+.editorStepBadge {
+  display: inline-grid;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 999px;
+  background: rgba(0, 122, 255, 0.12);
+  color: var(--ui-accent-ink);
+  font-size: 12px;
+  font-weight: var(--ui-weight-heading);
+  font-variant-numeric: tabular-nums;
+}
+
+.editorSegmented {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: 11px;
+  background: rgba(235, 241, 249, 0.85);
+}
+
+.editorSegmentOption {
+  display: inline-flex;
+  min-height: 30px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ui-muted);
+  font-size: 12.5px;
+  font-weight: var(--ui-weight-medium);
+  transition: background 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.editorSegmentOption:hover:not(:disabled) {
+  color: var(--ui-ink);
+}
+
+.editorSegmentOption.active {
+  background: #ffffff;
+  color: var(--ui-accent-ink);
+  font-weight: var(--ui-weight-label);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+
+/* Native <input type="range"> styled per modern-web-guidance `slider` */
+.editorShell input[type="range"].editorSlider {
+  --slider-track-size: 6px;
+  --slider-thumb-size: 18px;
+  --slider-track-radius: 999px;
+  --slider-thumb-radius: 50%;
+  --slider-track-color: #8290a4;
+  --slider-fill-color: var(--ui-accent, #007aff);
+  --slider-thumb-color: #ffffff;
+  --slider-direction: to right;
+  --slider-progress: calc(
+    progress(var(--control-value, 50), var(--attr-min, 0), var(--attr-max, 100)) * 100%
+  );
+
+  -webkit-appearance: none;
+  appearance: none;
+  inline-size: 100%;
+  block-size: 32px;
+  min-height: 32px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.editorShell input[type="range"].editorSlider:dir(rtl) {
+  --slider-direction: to left;
+}
+
+@supports not (opacity: progress(1, 0, 100)) {
+  .editorShell input[type="range"].editorSlider {
+    --slider-progress: calc(
+      (var(--control-value, 50) - var(--attr-min, 0)) /
+      (var(--attr-max, 100) - var(--attr-min, 0)) * 100%
+    );
+  }
+}
+
+.editorShell input[type="range"].editorSlider::-webkit-slider-runnable-track {
+  block-size: var(--slider-track-size);
+  border: 0;
+  border-radius: var(--slider-track-radius);
+  background: linear-gradient(
+    var(--slider-direction),
+    var(--slider-fill-color) var(--slider-progress),
+    var(--slider-track-color) var(--slider-progress)
+  );
+}
+
+.editorShell input[type="range"].editorSlider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  inline-size: var(--slider-thumb-size);
+  block-size: var(--slider-thumb-size);
+  margin-block-start: calc((var(--slider-track-size) - var(--slider-thumb-size)) / 2);
+  border: 1.5px solid rgba(0, 122, 255, 0.36);
+  border-radius: var(--slider-thumb-radius);
+  background: var(--slider-thumb-color);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.18);
+  transition: transform 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.editorShell input[type="range"].editorSlider:hover:not(:disabled)::-webkit-slider-thumb {
+  border-color: var(--slider-fill-color);
+  transform: scale(1.06);
+}
+
+.editorShell input[type="range"].editorSlider::-moz-range-track {
+  block-size: var(--slider-track-size);
+  border: 0;
+  border-radius: var(--slider-track-radius);
+  background: var(--slider-track-color);
+}
+
+.editorShell input[type="range"].editorSlider::-moz-range-progress {
+  block-size: var(--slider-track-size);
+  border-radius: var(--slider-track-radius);
+  background: var(--slider-fill-color);
+}
+
+.editorShell input[type="range"].editorSlider::-moz-range-thumb {
+  inline-size: var(--slider-thumb-size);
+  block-size: var(--slider-thumb-size);
+  border: 1.5px solid rgba(0, 122, 255, 0.36);
+  border-radius: var(--slider-thumb-radius);
+  background: var(--slider-thumb-color);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.18);
+}
+
+.editorShell input[type="range"].editorSlider:focus-visible {
+  outline: 2px solid var(--slider-fill-color);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+.editorShell input[type="range"].editorSlider:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+/* --------------------------------------------------------------------------
+ * 5. Targeted P0 layout bug fixes (VoiceInput header split & QuickActions legend)
+ * -------------------------------------------------------------------------- */
+
+/* Fix: KeyRound icon and "腾讯云实时语音识别" heading pushed 700px apart by space-between */
+.editorShell .voiceSectionHeader {
+  justify-content: flex-start;
+  align-items: center;
+  gap: 9px;
+}
+
+.editorShell .voiceSectionHeader svg {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 auto;
+  color: var(--ui-accent-ink);
+}
+
+.editorShell .voiceSectionHeader h2 {
+  color: var(--ui-ink);
+  font-size: 14.5px;
+  font-weight: var(--ui-weight-heading);
+}
+
+.editorShell .voiceSection,
+.editorShell .dialogueSettings {
+  padding: 16px 18px;
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: var(--ui-radius-section);
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: var(--ui-shadow-section);
+}
+
+.editorShell .dialogueSettings fieldset.settingsField {
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.editorShell .dialogueSettings fieldset.settingsField > legend {
+  float: left;
+  width: 100%;
+  margin: 0 0 6px;
+  padding: 0;
+  color: #334155;
+  font-size: 12.5px;
+  font-weight: var(--ui-weight-label);
+}
+
+.editorShell .dialogueSettings fieldset.settingsField > .rangeControl {
+  clear: both;
+}
+
+/* Fix: QuickActions <fieldset><legend> cutting through top border (keeps semantic HTML) */
+.editorShell .quickActionsPanel {
+  gap: 14px;
+}
+
+.editorShell .quickActionsPanel fieldset.settingsField {
+  display: block;
+  margin: 0;
+  padding: 16px 18px;
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: var(--ui-radius-section);
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: var(--ui-shadow-section);
+}
+
+.editorShell .quickActionsPanel fieldset.settingsField > legend {
+  float: left;
+  width: 100%;
+  margin: 0 0 4px;
+  padding: 0;
+  color: var(--ui-ink);
+  font-size: 14px;
+  font-weight: var(--ui-weight-heading);
+  line-height: 1.35;
+}
+
+.editorShell .quickActionsPanel .quickActionFieldHeader {
+  clear: both;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.editorShell .quickActionsPanel .quickActionFieldHeader p {
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: 12.5px;
+  font-weight: var(--ui-weight-body);
+}
+
+.editorShell .quickActionsPanel .quickActionRangeLabel {
+  display: block;
+  margin: 6px 0 2px;
+  color: #334155;
+  font-size: 12.5px;
+  font-weight: var(--ui-weight-label);
+}
+
+.editorShell .quickActionsPanel .settingsFieldNote {
+  margin: 6px 0 0;
+}
+
+.editorShell .quickActionsPanel .settingsToggleRow {
+  padding: 16px 18px;
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: var(--ui-radius-section);
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: var(--ui-shadow-section);
+}
+
+.editorShell .desktopScaleRangeControl > span {
+  font-weight: var(--ui-weight-medium);
+}
+
+.editorShell .desktopScaleRangeControl strong,
+.editorShell .rangeControl strong {
+  font-weight: var(--ui-weight-heading);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 920px) {
+  .editorViewShell .pageShell.editorShell {
+    padding: 12px 14px 16px;
+  }
+
+  .editorShell .editorLayout {
+    grid-template-columns: 1fr;
+  }
+
+  .editorViewShell .editorTabs {
+    position: static;
+    flex-direction: row;
+    flex-wrap: wrap;
+    max-height: none;
+  }
+
+  .editorShell .editorSubTabs {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin: 0;
+    padding: 0;
+    border-left: 0;
+  }
+
+  .editorViewShell .editorContent {
+    max-height: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .editorShell .editorBackButton,
+  .editorShell .editorExportButton,
+  .editorShell .editorTab,
+  .editorShell .editorSubTab,
+  .editorSegmentOption,
+  .editorShell input[type="range"].editorSlider::-webkit-slider-thumb {
+    transition: none;
+  }
+}

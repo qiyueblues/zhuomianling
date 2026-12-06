@@ -363,6 +363,8 @@ export interface PetDefinition {
   modelPath: string;
   avatar?: string;
   avatarImage?: string;
+  /** Runtime-derived local static preview image URL (`pet-resource://local/<id>/assets/...`); never persisted to pet.local.json or portable packages. */
+  previewImage?: string;
   personaPrompt: string;
   defaultVoice?: string;
   personaSettings?: PetPersonaSettings;
@@ -495,6 +497,31 @@ export interface LocalPetVoiceModelConnectionResult {
   message: string;
 }
 
+export type LocalPetVoiceResourceCheckState = "empty" | "valid" | "missing" | "invalid";
+
+export interface LocalPetVoiceResourceCheckItem {
+  state: LocalPetVoiceResourceCheckState;
+  message?: string;
+}
+
+export interface LocalPetVoiceModelInspectRequest {
+  petId: string;
+  modelVersion: PetVoiceModelVersion;
+  gptSoVitsRootPath?: string;
+  sovitsModelPath?: string;
+  gptModelPath?: string;
+  referenceAudioPath?: string;
+}
+
+export interface LocalPetVoiceModelInspectResult {
+  serviceAlive: boolean;
+  reconciledDisconnected: boolean;
+  root: LocalPetVoiceResourceCheckItem;
+  sovits: LocalPetVoiceResourceCheckItem;
+  gpt: LocalPetVoiceResourceCheckItem;
+  referenceAudio: LocalPetVoiceResourceCheckItem;
+}
+
 export interface LocalPetSaveResult {
   ok: boolean;
   message: string;
@@ -511,6 +538,18 @@ export interface LocalPetAvatarImportResult {
 export interface LocalPetAvatarCropSaveRequest {
   petId?: string;
   dataUrl: string;
+}
+
+export interface LocalPetLive2DPreviewSaveRequest {
+  petId: string;
+  modelPath: string;
+  dataUrl: string;
+}
+
+export interface LocalPetLive2DPreviewSaveResult {
+  ok: boolean;
+  message: string;
+  previewImage?: string;
 }
 
 export interface LocalPetDeleteResult {

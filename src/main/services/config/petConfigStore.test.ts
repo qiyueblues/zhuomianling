@@ -306,6 +306,51 @@ describe("Tencent ASR credential migration", () => {
     } finally { warn.mockRestore(); }
   });
 
+  it("does not deadlock saving an already-active pet when an orphaned tombstone coexists", async () => {
+    await writeLegacyPet();
+    const tombstone = path.join(temporaryDirectory, "pets", ".deleting-pet-a-123e4567-e89b-12d3-a456-426614174000");
+    await fs.mkdir(tombstone);
+    const { saveLocalPetVoiceModel } = await import("./petConfigStore");
+
+    const result = await saveLocalPetVoiceModel({
+      petId: "pet-a",
+      enabled: false,
+      connected: false,
+      modelVersion: "v2ProPlus",
+      referenceText: "",
+      referenceLanguage: "zh",
+      language: "zh",
+      playMode: "sentence",
+      inferenceDevice: "cpu",
+      halfPrecision: false,
+      syncTextWithVoice: true
+    });
+
+    expect(result.ok, result.message).toBe(true);
+    await expect(fs.access(tombstone)).resolves.toBeUndefined();
+  });
+
+  it("allocates a fresh ID when creating a new pet whose base ID has a pending deletion tombstone", async () => {
+    const tombstone = path.join(temporaryDirectory, "pets", ".deleting-pending-pet-123e4567-e89b-12d3-a456-426614174000");
+    await fs.mkdir(tombstone, { recursive: true });
+    const draftAvatarPath = path.join(getPetDirectory("draft-tomb1"), "assets", "avatar-crop.png");
+    await fs.mkdir(path.dirname(draftAvatarPath), { recursive: true });
+    await fs.writeFile(draftAvatarPath, "avatar", "utf8");
+    const { saveLocalPetBasicInfo } = await import("./petConfigStore");
+
+    const result = await saveLocalPetBasicInfo({
+      name: "pending-pet",
+      avatarImage: "pet-resource://local/draft-tomb1/assets/avatar-crop.png",
+      description: "",
+      role: "",
+      personality: "",
+      scenes: []
+    });
+
+    expect(result.ok, result.message).toBe(true);
+    expect(result.pet?.id).toBe("pending-pet-2");
+  });
+
   it("cleans only recognized interrupted deletion tombstones on startup", async () => {
     const petsRoot = path.join(temporaryDirectory, "pets");
     const recognized = path.join(
@@ -759,6 +804,56 @@ describe("GPT-SoVITS resource validation", () => {
 
     expect(content).toContain(`  version: ${modelVersion}\n`);
     expect(content).not.toContain("version: v2ProPlus");
+  });
+
+  it("inspects voice model resources individually and reconciles stale connected state", async () => {
+    const petId = "pet-voice-inspect";
+    const voiceRootPath = path.join(temporaryDirectory, "gpt-sovits-inspect");
+    const sovitsModelPath = path.join(temporaryDirectory, "ok.pth");
+    const missingGptPath = path.join(temporaryDirectory, "missing.ckpt");
+    await fs.mkdir(getPetDirectory(petId), { recursive: true });
+    await fs.mkdir(path.join(voiceRootPath, "runtime"), { recursive: true });
+    await fs.mkdir(path.join(voiceRootPath, "GPT_SoVITS", "pretrained_models", "chinese-roberta-wwm-ext-large"), { recursive: true });
+    await fs.mkdir(path.join(voiceRootPath, "GPT_SoVITS", "pretrained_models", "chinese-hubert-base"), { recursive: true });
+    await fs.writeFile(path.join(voiceRootPath, "runtime", "python.exe"), "python", "utf8");
+    await fs.writeFile(path.join(voiceRootPath, "api_v2.py"), "api", "utf8");
+    await fs.writeFile(sovitsModelPath, "fixture", "utf8");
+    await fs.writeFile(getPetConfigPath(petId), JSON.stringify({
+      id: petId,
+      name: "Voice Inspect Pet",
+      capabilities: { chat: false, voiceOutput: true, subtitles: true },
+      voiceModelSettings: {
+        enabled: true,
+        connected: true,
+        modelVersion: "v2ProPlus",
+        gptSoVitsRootPath: voiceRootPath,
+        sovitsModelPath,
+        gptModelPath: missingGptPath,
+        referenceText: "hello",
+        language: "zh"
+      }
+    }, null, 2), "utf8");
+
+    const { inspectLocalPetVoiceModelResources, getLocalPetDefinition } = await import("./petConfigStore");
+    const result = await inspectLocalPetVoiceModelResources({
+      petId,
+      modelVersion: "v2ProPlus",
+      gptSoVitsRootPath: voiceRootPath,
+      sovitsModelPath,
+      gptModelPath: missingGptPath,
+      referenceAudioPath: ""
+    });
+
+    expect(result.serviceAlive).toBe(false);
+    expect(result.reconciledDisconnected).toBe(true);
+    expect(result.root.state).toBe("valid");
+    expect(result.sovits.state).toBe("valid");
+    expect(result.gpt.state).toBe("missing");
+    expect(result.referenceAudio.state).toBe("empty");
+
+    const reloaded = await getLocalPetDefinition(petId);
+    expect(reloaded?.voiceModelSettings?.connected).toBe(false);
+    expect(reloaded?.voiceModelSettings?.enabled).toBe(false);
   });
 });
 

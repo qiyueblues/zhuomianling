@@ -20,6 +20,9 @@ import type {
   LocalPetVoiceModelConnectionResult,
   LocalPetVoiceModelDraft,
   LocalPetVoiceModelFilePickResult,
+  LocalPetVoiceModelInspectRequest,
+  LocalPetVoiceModelInspectResult,
+  LocalPetVoiceResourceCheckItem,
   LocalPetVoiceResourceKind,
   LocalPetSaveResult,
   PetCustomTheme,
@@ -57,6 +60,7 @@ import {
 import { isPetVoiceModelVersion } from "../../../shared/validation/petVoiceModel";
 import { petResourceProtocol, toPetResourceUrl } from "./petResourceProtocol";
 import { validateLive2DFolder } from "./live2dImportService";
+import { resolveLive2DPreviewImageUrl } from "./live2dPreviewCache";
 import { resolveLegacyVoiceModelPaths } from "./legacyVoiceModelPath";
 import {
   testTextToSpeechConnection,
@@ -64,12 +68,16 @@ import {
 } from "../speech/textToSpeech";
 import {
   ensureGptSoVitsEndpoint,
-  resetGptSoVitsRuntimeEndpoints
+  reallocateGptSoVitsEndpoint,
+  releaseGptSoVitsEndpoint,
+  resetGptSoVitsRuntimeEndpoints,
+  type GptSoVitsRuntimeEndpoint
 } from "../speech/gptSoVitsRuntime";
 import { hashPresetVoiceText } from "../presetVoice/presetVoiceFingerprint";
 import { removePresetVoiceAudio } from "../presetVoice/presetVoiceStorage";
 import {
   sanitizeVoiceDiagnosticText,
+  validateGptSoVitsRoot,
   validateReadableVoiceFile,
   validateVoiceModelResources
 } from "../speech/voiceResourceValidation";
@@ -92,6 +100,7 @@ import {
   getLocalPetsRootPath as getPetsRootPath,
   getPetIdFromDeletionDirectory,
   isStoredPetDefinitionForId as isStoredPetDefinition,
+  listPendingPetDeletionIds,
   readValidPetConfigBackup,
   restorePetConfigBackupAtomically,
   writePetConfigFileAtomically as writePetConfigUnlocked
@@ -118,8 +127,22 @@ const minVoiceInputSilenceSeconds = 0.4;
 const maxVoiceInputSilenceSeconds = 2;
 const defaultVoiceInputSilenceSeconds = 1;
 const tencentAsrSecretScope = "tencent-asr";
-const managedGptSoVitsProcesses = new Map<string, ChildProcess>();
+interface ManagedGptSoVitsProcess {
+  child: ChildProcess;
+  fingerprint: string;
+  baseUrl: string;
+  stopping: boolean;
+}
+
+const managedGptSoVitsProcesses = new Map<string, ManagedGptSoVitsProcess>();
+let onManagedVoiceProcessExitedListener: ((pet?: PetDefinition) => void) | undefined;
 let voiceConnectionQueue: Promise<void> = Promise.resolve();
+
+export function setOnManagedVoiceProcessExitedListener(
+  listener: ((pet?: PetDefinition) => void) | undefined
+): void {
+  onManagedVoiceProcessExitedListener = listener;
+}
 let petIdAllocationQueue: Promise<void> = Promise.resolve();
 const avatarMimeTypes: Record<string, string> = {
   ".png": "image/png",
@@ -290,7 +313,7 @@ export function toPublicPetDefinition(pet: PetDefinition): PetDefinition {
 }
 
 export function toPetRuntimeDefinition(pet: PetDefinition): PetDefinition {
-  const publicPet = toPublicPetDefinition(pet);
+  const { previewImage: _previewImage, ...publicPet } = toPublicPetDefinition(pet);
   const ranges = Object.fromEntries(
     Object.entries(publicPet.moodSettings?.ranges ?? {}).map(([id, settings]) => [id, {
       ...(settings.enterSource ? { enterSource: settings.enterSource } : {}),
@@ -417,7 +440,8 @@ async function ensureRealDirectoryContained(
 }
 
 function getGptSoVitsLogPath(petId: string): string {
-  return path.resolve(process.cwd(), "logs", `gpt-sovits-${assertValidPetId(petId)}.log`);
+  const baseDir = app.isPackaged ? app.getPath("userData") : process.cwd();
+  return path.resolve(baseDir, "logs", `gpt-sovits-${assertValidPetId(petId)}.log`);
 }
 
 async function isGptSoVitsApiListening(baseUrl: string): Promise<boolean> {
@@ -620,12 +644,64 @@ export function buildGptSoVitsRuntimeConfigContent(
   ].join("\n");
 }
 
-async function launchGptSoVitsApiIfNeeded(draft: LocalPetVoiceModelDraft): Promise<void> {
-  const endpoint = await ensureGptSoVitsEndpoint(draft.petId);
-  if (await isGptSoVitsApiListening(endpoint.baseUrl)) {
-    return;
-  }
+function buildVoiceRuntimeFingerprint(
+  draft: LocalPetVoiceModelDraft,
+  runtimeOptions: ResolvedVoiceRuntimeOptions
+): string {
+  return JSON.stringify([
+    draft.gptSoVitsRootPath?.trim() ?? "",
+    draft.sovitsModelPath?.trim() ?? "",
+    draft.gptModelPath?.trim() ?? "",
+    requireVoiceModelVersion(draft.modelVersion),
+    runtimeOptions.device,
+    runtimeOptions.isHalf
+  ]);
+}
 
+function killManagedChildProcess(child: ChildProcess): void {
+  if (!child.pid) return;
+  try {
+    if (process.platform === "win32") {
+      spawn("taskkill.exe", ["/pid", String(child.pid), "/t", "/f"], {
+        detached: true,
+        stdio: "ignore",
+        windowsHide: true
+      }).unref();
+    } else {
+      child.kill("SIGTERM");
+    }
+  } catch {
+    // The child process may already have exited.
+  }
+}
+
+async function waitForGptSoVitsApiStopped(baseUrl: string, timeoutMs = 5_000): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (!(await isGptSoVitsApiListening(baseUrl))) {
+      return;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+}
+
+export async function stopManagedGptSoVitsApiForPet(petId: string): Promise<void> {
+  const normalizedPetId = petId.trim();
+  if (!normalizedPetId) return;
+
+  const entry = managedGptSoVitsProcesses.get(normalizedPetId);
+  if (entry) {
+    entry.stopping = true;
+    managedGptSoVitsProcesses.delete(normalizedPetId);
+    killManagedChildProcess(entry.child);
+    await waitForGptSoVitsApiStopped(entry.baseUrl, 5_000);
+  }
+  releaseGptSoVitsEndpoint(normalizedPetId);
+}
+
+async function launchGptSoVitsApiIfNeeded(
+  draft: LocalPetVoiceModelDraft
+): Promise<GptSoVitsRuntimeEndpoint> {
   if (!draft.gptSoVitsRootPath) {
     throw new Error("请填写 GPT-SoVITS 本地路径。");
   }
@@ -643,6 +719,29 @@ async function launchGptSoVitsApiIfNeeded(draft: LocalPetVoiceModelDraft): Promi
   }
 
   const runtimeOptions = await resolveVoiceRuntimeOptions(draft, pythonExePath);
+  const fingerprint = buildVoiceRuntimeFingerprint(draft, runtimeOptions);
+  const existing = managedGptSoVitsProcesses.get(draft.petId);
+
+  if (
+    existing &&
+    !existing.stopping &&
+    existing.child.exitCode === null &&
+    existing.fingerprint === fingerprint &&
+    (await isGptSoVitsApiListening(existing.baseUrl))
+  ) {
+    return await ensureGptSoVitsEndpoint(draft.petId);
+  }
+
+  if (existing) {
+    await stopManagedGptSoVitsApiForPet(draft.petId);
+  }
+
+  let endpoint = await ensureGptSoVitsEndpoint(draft.petId);
+  if (await isGptSoVitsApiListening(endpoint.baseUrl)) {
+    // An unmanaged or stale process is listening on this port; move to a clean port so we never hit the wrong model.
+    endpoint = await reallocateGptSoVitsEndpoint(draft.petId);
+  }
+
   const runtimeConfigPath = await writeGptSoVitsRuntimeConfig(draft, runtimeOptions);
   const logPath = getGptSoVitsLogPath(draft.petId);
   const logDirectoryPath = path.dirname(logPath);
@@ -684,40 +783,90 @@ async function launchGptSoVitsApiIfNeeded(draft: LocalPetVoiceModelDraft): Promi
       stdio: ["ignore", logFd, logFd]
     }
   );
-  managedGptSoVitsProcesses.set(draft.petId, child);
+  const managedEntry: ManagedGptSoVitsProcess = {
+    child,
+    fingerprint,
+    baseUrl: endpoint.baseUrl,
+    stopping: false
+  };
+  managedGptSoVitsProcesses.set(draft.petId, managedEntry);
   child.once("exit", () => {
-    if (managedGptSoVitsProcesses.get(draft.petId)?.pid === child.pid) {
+    const current = managedGptSoVitsProcesses.get(draft.petId);
+    if (current?.child.pid === child.pid) {
       managedGptSoVitsProcesses.delete(draft.petId);
+    }
+    if (!managedEntry.stopping) {
+      void resetLocalPetVoiceRuntimeStateForPet(draft.petId)
+        .then((updatedPet) => {
+          if (updatedPet) {
+            onManagedVoiceProcessExitedListener?.(updatedPet);
+          }
+        })
+        .catch(() => undefined);
     }
   });
   child.unref();
   fsSync.closeSync(logFd);
+  return endpoint;
 }
 
 export function stopManagedGptSoVitsApi(): void {
-  for (const [petId, child] of managedGptSoVitsProcesses) {
-    if (!child.pid) {
-      managedGptSoVitsProcesses.delete(petId);
-      continue;
-    }
-
-    try {
-      if (process.platform === "win32") {
-        spawn("taskkill.exe", ["/pid", String(child.pid), "/t", "/f"], {
-          detached: true,
-          stdio: "ignore",
-          windowsHide: true
-        }).unref();
-      } else {
-        child.kill("SIGTERM");
-      }
-    } catch {
-      // The app may be shutting down while the child process already exited.
-    } finally {
-      managedGptSoVitsProcesses.delete(petId);
-    }
+  for (const [petId, entry] of managedGptSoVitsProcesses) {
+    entry.stopping = true;
+    managedGptSoVitsProcesses.delete(petId);
+    killManagedChildProcess(entry.child);
   }
   resetGptSoVitsRuntimeEndpoints();
+}
+
+export async function resetLocalPetVoiceRuntimeStateForPet(
+  petId: string
+): Promise<PetDefinition | undefined> {
+  const validPetId = assertValidPetId(petId);
+  return withPetWriteLock(validPetId, async () => {
+    const configPath = getPetConfigPath(validPetId);
+    let pet: PetDefinition | undefined;
+
+    try {
+      pet = await readPetConfigUnlocked(configPath, { forMutation: true });
+    } catch (error) {
+      if (error instanceof VoiceCredentialMigrationBlockedError) {
+        return undefined;
+      }
+
+      throw error;
+    }
+
+    if (!pet?.voiceModelSettings) {
+      return undefined;
+    }
+
+    const hasRuntimeVoiceState = Boolean(
+      pet.voiceModelSettings.connected ||
+        pet.voiceModelSettings.enabled ||
+        pet.capabilities.voiceOutput
+    );
+
+    if (!hasRuntimeVoiceState) {
+      return undefined;
+    }
+
+    const nextPet: PetDefinition = {
+      ...pet,
+      capabilities: {
+        ...pet.capabilities,
+        voiceOutput: false
+      },
+      voiceModelSettings: {
+        ...pet.voiceModelSettings,
+        connected: false,
+        enabled: false
+      }
+    };
+
+    await writePetConfigUnlocked(validPetId, nextPet);
+    return toPublicPetDefinition(nextPet);
+  });
 }
 
 export async function resetLocalPetVoiceRuntimeState(): Promise<void> {
@@ -736,50 +885,101 @@ export async function resetLocalPetVoiceRuntimeState(): Promise<void> {
   await Promise.all(
     entries
       .filter((entry) => entry.isDirectory() && isValidPetId(entry.name))
-      .map((entry) => withPetWriteLock(entry.name, async () => {
-        const configPath = getPetConfigPath(entry.name);
-        let pet: PetDefinition | undefined;
-
+      .map(async (entry) => {
         try {
-          pet = await readPetConfigUnlocked(configPath, { forMutation: true });
+          await resetLocalPetVoiceRuntimeStateForPet(entry.name);
         } catch (error) {
-          if (error instanceof VoiceCredentialMigrationBlockedError) {
-            return;
-          }
-
-          throw error;
+          console.warn("Failed to reset local pet voice runtime state.", entry.name, error);
         }
-
-        if (!pet?.voiceModelSettings) {
-          return;
-        }
-
-        const hasRuntimeVoiceState = Boolean(
-          pet.voiceModelSettings.connected ||
-            pet.voiceModelSettings.enabled ||
-            pet.capabilities.voiceOutput
-        );
-
-        if (!hasRuntimeVoiceState) {
-          return;
-        }
-
-        const nextPet: PetDefinition = {
-          ...pet,
-          capabilities: {
-            ...pet.capabilities,
-            voiceOutput: false
-          },
-          voiceModelSettings: {
-            ...pet.voiceModelSettings,
-            connected: false,
-            enabled: false
-          }
-        };
-
-        await writePetConfigUnlocked(entry.name, nextPet);
-      }))
+      })
   );
+}
+
+export async function disconnectLocalPetVoiceModel(
+  petId?: string
+): Promise<{ ok: true; message: string; pet?: PetDefinition }> {
+  const normalizedPetId = petId?.trim();
+  if (normalizedPetId) {
+    const validPetId = assertValidPetId(normalizedPetId);
+    await stopManagedGptSoVitsApiForPet(validPetId);
+    const updatedPet = await resetLocalPetVoiceRuntimeStateForPet(validPetId);
+    return {
+      ok: true,
+      message: "已断开连接。",
+      pet: updatedPet
+    };
+  }
+
+  stopManagedGptSoVitsApi();
+  await resetLocalPetVoiceRuntimeState();
+  return {
+    ok: true,
+    message: "已断开连接。"
+  };
+}
+
+async function classifyVoiceCheck(
+  rawPath: string | undefined,
+  validator: (value: string) => Promise<void>
+): Promise<LocalPetVoiceResourceCheckItem> {
+  const trimmed = rawPath?.trim() ?? "";
+  if (!trimmed) {
+    return { state: "empty" };
+  }
+
+  try {
+    await validator(trimmed);
+    return { state: "valid" };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "资源不可用，请重新选择。";
+    const missing = /找不到|不存在|已移动|已删除/.test(message);
+    return {
+      state: missing ? "missing" : "invalid",
+      message
+    };
+  }
+}
+
+export async function inspectLocalPetVoiceModelResources(
+  request: LocalPetVoiceModelInspectRequest
+): Promise<LocalPetVoiceModelInspectResult> {
+  const modelVersion = requireVoiceModelVersion(request.modelVersion);
+  const [root, sovits, gpt, referenceAudio] = await Promise.all([
+    classifyVoiceCheck(request.gptSoVitsRootPath, (value) => validateGptSoVitsRoot(value, modelVersion)),
+    classifyVoiceCheck(request.sovitsModelPath, (value) => validateReadableVoiceFile(value, "sovits")),
+    classifyVoiceCheck(request.gptModelPath, (value) => validateReadableVoiceFile(value, "gpt")),
+    classifyVoiceCheck(request.referenceAudioPath, (value) => validateReadableVoiceFile(value, "referenceAudio"))
+  ]);
+
+  let serviceAlive = false;
+  let reconciledDisconnected = false;
+  const trimmedPetId = request.petId.trim();
+  if (trimmedPetId && trimmedPetId !== "new-pet" && isValidPetId(trimmedPetId)) {
+    const managed = managedGptSoVitsProcesses.get(trimmedPetId);
+    if (managed && !managed.stopping && managed.child.exitCode === null) {
+      serviceAlive = await isGptSoVitsApiListening(managed.baseUrl);
+    }
+
+    if (!serviceAlive) {
+      const existingPet = await getLocalPetDefinition(trimmedPetId).catch(() => undefined);
+      if (existingPet?.voiceModelSettings?.connected) {
+        const updatedPet = await resetLocalPetVoiceRuntimeStateForPet(trimmedPetId).catch(() => undefined);
+        if (updatedPet) {
+          reconciledDisconnected = true;
+          onManagedVoiceProcessExitedListener?.(updatedPet);
+        }
+      }
+    }
+  }
+
+  return {
+    serviceAlive,
+    reconciledDisconnected,
+    root,
+    sovits,
+    gpt,
+    referenceAudio
+  };
 }
 
 function slugifyName(name: string): string {
@@ -799,22 +999,31 @@ async function ensureUniquePetId(baseId: string, existingId?: string): Promise<s
   }
 
   const safeBaseId = assertValidPetId(baseId);
+  const pendingDeletions = await listPendingPetDeletionIds();
   let candidate = safeBaseId;
   let index = 2;
 
   while (true) {
-    try {
-      await fs.access(getPetDirectoryPath(candidate));
-      const suffix = `-${index}`;
-      candidate = `${safeBaseId.slice(0, MAX_PET_ID_LENGTH - suffix.length)}${suffix}`;
-      index += 1;
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === "ENOENT") {
-        return candidate;
+    const blockedByPendingDeletion = pendingDeletions.has(candidate.toLocaleLowerCase("en-US"));
+    let existsOnDisk = false;
+    if (!blockedByPendingDeletion) {
+      try {
+        await fs.access(getPetDirectoryPath(candidate));
+        existsOnDisk = true;
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
+          throw error;
+        }
       }
-
-      throw error;
     }
+
+    if (!blockedByPendingDeletion && !existsOnDisk) {
+      return candidate;
+    }
+
+    const suffix = `-${index}`;
+    candidate = `${safeBaseId.slice(0, MAX_PET_ID_LENGTH - suffix.length)}${suffix}`;
+    index += 1;
   }
 }
 
@@ -1191,9 +1400,12 @@ async function readPetConfigUnlocked(
         avatarImage = undefined;
       }
 
+      const previewImage = await resolveLive2DPreviewImageUrl(petId, migration.pet.modelPath);
+
       return {
         ...migration.pet,
         avatarImage,
+        ...(previewImage ? { previewImage } : {}),
         isLocal: true
       };
     }
@@ -1221,11 +1433,14 @@ async function readPetConfigUnlocked(
       }
     }
 
+    const previewImage = await resolveLive2DPreviewImageUrl(petId, nextPet.modelPath);
+
     return toPublicPetDefinition({
       ...nextPet,
       avatarImage: nextPet.avatarImage
         ? toPetResourceUrl(avatarImageToPath(nextPet.avatarImage, petId))
         : undefined,
+      ...(previewImage ? { previewImage } : {}),
       isLocal: true
     });
   } catch (error) {
@@ -2747,8 +2962,7 @@ async function testLocalPetVoiceModelConnectionInternal(
   }
 
   try {
-    const endpoint = await ensureGptSoVitsEndpoint(draft.petId);
-    await launchGptSoVitsApiIfNeeded(draft);
+    const endpoint = await launchGptSoVitsApiIfNeeded(draft);
     const connected = await waitForGptSoVitsApi(endpoint.baseUrl, 120_000);
 
     if (!connected) {
@@ -2923,18 +3137,20 @@ export async function restoreLocalPetConfigBackup(
   try {
     const restoredPet = await restorePetConfigBackupAtomically(
       targetPetId,
-      (backupPet) => {
+      async (backupPet) => {
         if (readLegacyTencentAsrCredentials(backupPet)) {
           throw new Error(
             "备份仍包含旧版明文语音凭据，为避免凭据重新落盘，已拒绝直接恢复。"
           );
         }
 
+        const previewImage = await resolveLive2DPreviewImageUrl(targetPetId, backupPet.modelPath);
         publicPet = toPublicPetDefinition({
           ...backupPet,
           avatarImage: backupPet.avatarImage
             ? toPetResourceUrl(avatarImageToPath(backupPet.avatarImage, targetPetId))
             : undefined,
+          ...(previewImage ? { previewImage } : {}),
           isLocal: true
         });
       }

@@ -97,20 +97,28 @@ export function AppUpdateControl({ showButton = true }: { showButton?: boolean }
   const buttonLabel = downloading ? `下载中 ${Math.floor(state?.progress?.percent ?? 0)}%`
     : installing ? "正在安装" : downloaded ? "重试更新" : available ? "发现新版" : "检查更新";
 
+  const isAlertState = downloading || installing || downloaded || available;
   return (
     <>
       {showButton && completionNotice ? createPortal(<div className="appUpdateSuccessToast" role="status">
         <CheckCircle2 size={18} aria-hidden="true" />{completionNotice}
       </div>, document.body) : null}
       {showButton ? (
-        <button ref={triggerRef} className="topbarImportButton appUpdateTrigger" type="button"
-          aria-haspopup="dialog" onClick={() => {
+        <button
+          ref={triggerRef}
+          className={isAlertState ? "topbarImportButton appUpdateTrigger hasUpdate" : "topbarIconButton appUpdateTrigger"}
+          type="button"
+          title={buttonLabel}
+          aria-label={buttonLabel}
+          aria-haspopup="dialog"
+          onClick={() => {
             setOpened(true);
             setActionError(undefined);
             if (!["downloading", "downloaded", "installing", "available"].includes(phase)) runStateAction("check");
-          }}>
+          }}
+        >
           {downloading ? <Download size={16} /> : <RefreshCw size={16} />}
-          {buttonLabel}
+          {isAlertState ? <span>{buttonLabel}</span> : null}
         </button>
       ) : null}
       <dialog ref={dialogRef} className="appUpdateDialog" aria-labelledby="app-update-title"

@@ -10,12 +10,14 @@ import type {
 import type {
   LocalPetAvatarCropSaveRequest,
   LocalPetBasicInfoDraft,
+  LocalPetLive2DPreviewSaveRequest,
   LocalPetEventSettingsDraft,
   LocalPetExpressionMappingDraft,
   LocalPetPersonaDraft,
   LocalPetUiSettingsDraft,
   LocalPetVoiceInputDraft,
   LocalPetVoiceModelDraft,
+  LocalPetVoiceModelInspectRequest,
   LocalPetVoiceResourceKind
 } from "../shared/types/pet";
 import type {
@@ -120,9 +122,11 @@ import {
   saveLocalPetVoiceInput,
   saveLocalPetVoiceModel,
   pickLocalPetVoiceModelFile,
-  resetLocalPetVoiceRuntimeState,
+  disconnectLocalPetVoiceModel,
+  inspectLocalPetVoiceModelResources,
   restoreLocalPetConfigBackup,
-  stopManagedGptSoVitsApi,
+  setOnManagedVoiceProcessExitedListener,
+  stopManagedGptSoVitsApiForPet,
   testLocalPetVoiceModelConnection,
   toPublicPetDefinition
   ,toPetRuntimeDefinition,
@@ -145,6 +149,7 @@ import {
   selectLive2DFolder,
   validateLive2DFolder
 } from "./services/config/live2dImportService";
+import { saveLocalPetLive2DPreviewSnapshot } from "./services/config/live2dPreviewCache";
 import { revealMainWindowStartupSurface } from "./window";
 import { validateIpcArguments } from "./ipcValidation";
 import { assertIpcPetIdBound, assertIpcSenderAllowed, type IpcAccess } from "./ipcAccess";
@@ -311,6 +316,10 @@ export function registerIpc(ipcMain: IpcMain, getMainWindow: () => BrowserWindow
       );
     }
   };
+
+  setOnManagedVoiceProcessExitedListener((pet) => {
+    emitPetConfigChanged(pet);
+  });
 
   onPetWindowStateChanged((state) => {
     for (const targetWindow of BrowserWindow.getAllWindows()) {
@@ -615,19 +624,21 @@ export function registerIpc(ipcMain: IpcMain, getMainWindow: () => BrowserWindow
     pickLocalPetVoiceModelFile(kind)
   );
 
+  handle("pet-config:inspect-voice-model-resources", "main", (_event, request: LocalPetVoiceModelInspectRequest) =>
+    inspectLocalPetVoiceModelResources(request)
+  );
+
   handle("pet-config:test-voice-model-connection", "main", (_event, draft: LocalPetVoiceModelDraft) =>
     testLocalPetVoiceModelConnection(draft)
   );
 
-  handle("pet-config:disconnect-voice-model", "main", async () => {
-    stopManagedGptSoVitsApi();
-    await resetLocalPetVoiceRuntimeState();
-
-    emitPetConfigChanged();
+  handle("pet-config:disconnect-voice-model", "main", async (_event, petId?: string) => {
+    const result = await disconnectLocalPetVoiceModel(petId);
+    emitPetConfigChanged(result.pet);
 
     return {
-      ok: true,
-      message: "已断开连接。"
+      ok: result.ok,
+      message: result.message
     };
   });
 
@@ -649,6 +660,10 @@ export function registerIpc(ipcMain: IpcMain, getMainWindow: () => BrowserWindow
     saveLocalPetAvatarCrop(request)
   );
 
+  handle("pet-config:save-live2d-preview", "main", (_event, request: LocalPetLive2DPreviewSaveRequest) =>
+    saveLocalPetLive2DPreviewSnapshot(request)
+  );
+
   handle("pet-config:delete", "main", async (_event, petId: string) => {
     const currentPayload = getCurrentPetWindowPayload();
 
@@ -664,6 +679,7 @@ export function registerIpc(ipcMain: IpcMain, getMainWindow: () => BrowserWindow
       }
     }
 
+    await stopManagedGptSoVitsApiForPet(petId);
     await presetVoiceGenerationService.disposePet(petId);
     await screenCaptureService.stopForPet(petId);
     const result = await memoryManagementService.runPetDeletion(

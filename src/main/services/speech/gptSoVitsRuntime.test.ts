@@ -3,6 +3,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   ensureGptSoVitsEndpoint,
   getGptSoVitsBaseUrl,
+  reallocateGptSoVitsEndpoint,
+  releaseGptSoVitsEndpoint,
   resetGptSoVitsRuntimeEndpoints
 } from "./gptSoVitsRuntime";
 
@@ -40,5 +42,19 @@ describe("GPT-SoVITS runtime endpoints", () => {
     const second = await ensureGptSoVitsEndpoint("pet-a");
 
     expect(second).toEqual(first);
+  });
+
+  it("reserves distinct ports across pets even before servers bind and supports reallocation/release", async () => {
+    const petA = await ensureGptSoVitsEndpoint("pet-a");
+    const petB = await ensureGptSoVitsEndpoint("pet-b");
+    expect(petB.port).not.toBe(petA.port);
+
+    const movedA = await reallocateGptSoVitsEndpoint("pet-a");
+    expect(movedA.port).not.toBe(petA.port);
+    expect(movedA.port).not.toBe(petB.port);
+    expect(getGptSoVitsBaseUrl("pet-a")).toBe(movedA.baseUrl);
+
+    releaseGptSoVitsEndpoint("pet-a");
+    expect(getGptSoVitsBaseUrl("pet-b")).toBe(petB.baseUrl);
   });
 });
