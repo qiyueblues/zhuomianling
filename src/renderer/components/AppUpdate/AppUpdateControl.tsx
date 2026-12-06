@@ -148,18 +148,18 @@ export function AppUpdateControl({ showButton = true }: { showButton?: boolean }
         {available && state?.mode === "installer" ? <p>{showButton
           ? "请先保存正在编辑的内容。确认更新后将下载并自动关闭软件安装，安装完成后自动打开新版。"
           : "请先保存正在编辑的内容，返回主页后确认更新。"}</p> : null}
-        {downloaded ? <p>更新包已校验，安装准备未完成。可重试安装，或稍后处理。</p> : null}
+        {downloaded ? <p>更新包已下载，但未能自动启动安装。你可以重试安装，或稍后处理。</p> : null}
         {installing ? <div className="appUpdateInstalling" role="status">
           <LoaderCircle size={22} className="appUpdateSpinner" aria-hidden="true" />
           <p>正在停止桌宠、语音和后台任务。软件即将关闭，安装完成后会自动打开新版，请稍候…</p>
         </div> : null}
         {downloading ? (
           <div className="appUpdateDownload" aria-live="polite">
-            <div className="appUpdateProgressLabel"><strong>{state?.downloadSource === "github" ? "正在直连 GitHub 下载" : "正在通过国内 OSS 下载"}</strong><span>{Math.floor(state?.progress?.percent ?? 0)}%</span></div>
+            <div className="appUpdateProgressLabel"><strong>{state?.downloadSource === "github" ? "正在直连 GitHub 下载" : "正在通过国内线路下载"}</strong><span>{Math.floor(state?.progress?.percent ?? 0)}%</span></div>
             <progress aria-label="更新下载进度" max={100} value={state?.progress?.percent ?? 0} />
             <div className="appUpdateProgressMeta"><span>{megabytes(state?.progress?.transferred ?? 0)} / {state?.progress?.total ? megabytes(state.progress.total) : "获取文件大小中"}</span>
               <span>{megabytes(state?.progress?.bytesPerSecond ?? 0)}/s</span></div>
-            <p>下载完成并校验后会自动安装。下载期间可取消。</p>
+            <p>下载完成后会自动关闭软件并安装，下载期间可随时取消。</p>
           </div>
         ) : null}
         {state?.message ? <p className={phase === "error" ? "appUpdateError" : "appUpdateMessage"} role="status">{state.message}</p> : null}

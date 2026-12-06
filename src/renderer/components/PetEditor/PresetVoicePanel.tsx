@@ -255,7 +255,7 @@ export function PresetVoicePanel({
     <div className="panelTitleRow presetVoiceTitleRow">
       <div>
         <h2>预设台词语音</h2>
-        <p>统一为所有事件候选台词与心情进入台词生成音频；桌宠运行时不会临时合成。</p>
+        <p>提前为所有事件候选台词与心情进入台词生成语音，触发时直接播放。</p>
       </div>
       <div className="presetVoiceTitleActions">
         <span className={voiceConfigured ? "connectionBadge ok" : "connectionBadge wait"}>
@@ -267,13 +267,13 @@ export function PresetVoicePanel({
 
     {message ? <div className="settingsHint presetVoiceMessage" role="alert"><AlertCircle size={16} />{message}</div> : null}
 
-    <section className="presetVoiceOverview" aria-label="预设语音覆盖率">
+    <section className="presetVoiceOverview" aria-label="预设语音生成进度">
       <div className="presetVoiceOverviewCopy">
         <span className="presetVoiceOverviewIcon" aria-hidden="true"><AudioLines size={22} /></span>
-        <div><span>语音覆盖</span><strong>{overview?.summary.ready ?? 0} / {overview?.summary.total ?? 0} 条</strong></div>
+        <div><span>已生成</span><strong>{overview?.summary.ready ?? 0} / {overview?.summary.total ?? 0} 条</strong></div>
       </div>
       <div className="presetVoiceCoverage">
-        <div className="presetVoiceProgressTrack" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={coverage} aria-label="预设语音覆盖率">
+        <div className="presetVoiceProgressTrack" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={coverage} aria-label="预设语音生成进度">
           <span style={{ width: `${coverage}%` }} />
         </div>
         <div className="presetVoiceCoverageMeta">
@@ -371,7 +371,7 @@ export function PresetVoicePanel({
         </fieldset>}
         <fieldset><legend>朗读语言</legend>
           <label><input type="radio" name="preset-language" checked={translation === "source"} onChange={() => setTranslation("source")} /><span><strong>按原台词合成</strong><small>使用声音模型当前设置的语言。</small></span></label>
-          <label><input type="radio" name="preset-language" checked={translation === "translate"} onChange={() => setTranslation("translate")} /><span><strong>按人设风格化翻译后合成</strong><small>台词和当前宠物人设会发送给该宠物配置的 AI 服务；不会进入聊天或记忆。</small></span></label>
+          <label><input type="radio" name="preset-language" checked={translation === "translate"} onChange={() => setTranslation("translate")} /><span><strong>按角色风格翻译后朗读</strong><small>台词和人设会发给当前桌宠的 AI 服务翻译，不会写入聊天记录或记忆。</small></span></label>
           {translation === "translate" ? <div className="presetVoiceLanguageSelect"><span>目标语言</span><AppleSelect value={targetLanguage} options={languageOptions} ariaLabel="预设语音目标语言" menuBoundarySelector=".presetVoiceDialog" onChange={(value) => setTargetLanguage(value as PetVoiceLanguage)} /></div> : null}
         </fieldset>
         <footer><button className="secondaryAction" type="button" disabled={starting} onClick={closeGeneration}>取消</button><button className="primaryAction" type="button" disabled={starting || (!generationTarget && scope === "missing" && pendingCount === 0)} onClick={() => void startGeneration()}>{starting ? <LoaderCircle className="presetVoiceSpinner" size={17} /> : <Volume2 size={17} />}{starting ? "正在启动" : generationTarget ? "生成这一句" : `开始生成 ${scope === "all" ? overview?.summary.total ?? 0 : pendingCount} 条`}</button></footer>

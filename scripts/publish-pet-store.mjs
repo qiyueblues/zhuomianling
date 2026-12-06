@@ -159,10 +159,27 @@ function inspectZmlingPackage(filePath) {
           reject(new Error("无效的 .zmling 桌宠包：缺少 manifest.json 或 pet.json"));
           return;
         }
+        const modelEntry = String(petJson.modelEntry || petJson.live2dEntry || "").trim();
+        const explicitType = String(petJson.modelType || manifestJson.modelType || "").trim().toLowerCase();
+        let modelType = "live2d";
+        let modelFormat = "";
+        if (explicitType === "vrm" || /\.vrm$/i.test(modelEntry)) {
+          modelType = "vrm";
+          modelFormat = "vrm";
+        } else if (explicitType === "glb" || /\.(?:glb|gltf)$/i.test(modelEntry)) {
+          modelType = "glb";
+          modelFormat = "glb";
+        } else if (/\.model3\.json$/i.test(modelEntry)) {
+          modelFormat = "cubism4";
+        } else if (/model\.json$/i.test(modelEntry)) {
+          modelFormat = "cubism2";
+        }
         resolve({
           requiresAi: Boolean(manifestJson.requirements?.ai),
           requiresGptSoVits: Boolean(manifestJson.requirements?.gptSoVits),
           hasCustomTheme: Boolean(petJson.uiSettings?.customTheme),
+          modelType,
+          modelFormat,
           petName: String(petJson.name || manifestJson.pet?.name || "")
         });
       });
@@ -263,6 +280,8 @@ async function handlePublish(flags) {
     author: String(meta.author || "匿名").trim(),
     licenseNote: String(meta.licenseNote || "仅限个人桌宠导入使用").trim(),
     tags: Array.isArray(meta.tags) ? meta.tags : [],
+    modelType: String(meta.modelType || inspected.modelType || "live2d").trim().toLowerCase(),
+    modelFormat: String(meta.modelFormat ?? inspected.modelFormat ?? "").trim().toLowerCase(),
     coverUrl,
     ossObjectKey: objectKey,
     fileSize: size,
@@ -357,6 +376,8 @@ async function handleExportStaticCatalog() {
       author: item.author,
       licenseNote: item.licenseNote,
       tags: item.tags,
+      modelType: item.modelType || "live2d",
+      modelFormat: item.modelFormat || "",
       fileSize: item.fileSize,
       fileSha256: item.fileSha256,
       packageUrl: `https://${PUBLIC_BUCKET}.${REGION}.aliyuncs.com/pet-store/${item.ossObjectKey}`,

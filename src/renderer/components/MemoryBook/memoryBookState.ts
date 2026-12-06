@@ -1,4 +1,4 @@
-import type { MemoryChapter, MemoryErrorDto } from "../../../shared/types/memory";
+import type { MemoryChapter, MemoryErrorDto, MemoryProviderState } from "../../../shared/types/memory";
 
 export type MemoryBookDisplayMode = "book" | "list";
 export type MemoryBookSection = "cover" | "reading";
@@ -20,10 +20,10 @@ export interface MemoryBookRouteState {
 }
 
 export const MEMORY_CHAPTER_META = {
-  about_you: { label: "关于你", shortLabel: "你", description: "身份、经历与稳定背景" },
-  preferences_habits: { label: "偏好与习惯", shortLabel: "习惯", description: "偏好、习惯与稳定互动方式" },
-  important_events: { label: "重要事件", shortLabel: "事件", description: "共同经历、具体承诺与重要行动" },
-  relationships_goals: { label: "关系与目标", shortLabel: "目标", description: "称呼、相处约定、边界与长期目标" }
+  about_you: { label: "关于你", shortLabel: "你", description: "你的身份、经历与日常背景" },
+  preferences_habits: { label: "偏好与习惯", shortLabel: "习惯", description: "你的喜好、习惯与相处方式" },
+  important_events: { label: "重要事件", shortLabel: "事件", description: "共同经历、约定与重要时刻" },
+  relationships_goals: { label: "关系与目标", shortLabel: "目标", description: "称呼、约定、在意的事与长期目标" }
 } as const satisfies Record<MemoryChapter, { label: string; shortLabel: string; description: string }>;
 
 export const MEMORY_ORIGIN_LABELS = {
@@ -31,6 +31,14 @@ export const MEMORY_ORIGIN_LABELS = {
   manual: "手动记录",
   imported: "导入"
 } as const;
+
+export const MEMORY_PROVIDER_STATE_LABELS: Record<MemoryProviderState, string> = {
+  disabled: "未开启",
+  ready: "正常",
+  unavailable: "暂不可用",
+  "invalid-config": "配置有误",
+  "index-dirty": "需更新搜索"
+};
 
 export function createMemoryBookRouteState(): MemoryBookRouteState {
   return {
@@ -117,12 +125,12 @@ export function formatMemoryDateTime(value: string | undefined): string {
 
 export function memoryErrorMessage(error: MemoryErrorDto): string {
   const prefix: Partial<Record<MemoryErrorDto["code"], string>> = {
-    "ledger-corrupted": "记忆账本已损坏，程序没有覆盖原文件。",
-    "index-dirty": "派生索引需要重建，账本内容仍可阅读和管理。",
-    "invalid-config": "记忆整理服务尚未正确配置。",
-    unavailable: "记忆服务当前不可用，账本内容仍保留在本机。",
-    "storage-unavailable": "本机记忆存储暂时不可用。",
-    conflict: "这条记忆已在别处更新，请刷新后重试。"
+    "ledger-corrupted": "记忆文件已损坏，没有覆盖原文件。",
+    "index-dirty": "搜索索引需要更新，现有记忆仍可正常查看。",
+    "invalid-config": "自动整理服务尚未配置好。",
+    unavailable: "记忆服务暂不可用，已保存的记忆仍在本地。",
+    "storage-unavailable": "本机记忆存储暂时无法访问。",
+    conflict: "这条记忆刚刚更新过，请刷新后重试。"
   };
   return `${prefix[error.code] ?? "记忆操作失败。"}${error.message ? ` ${error.message}` : ""}`;
 }

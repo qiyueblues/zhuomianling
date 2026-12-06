@@ -48,21 +48,21 @@ function getProviderName(baseUrl: string): string {
 }
 
 function getCapabilityStatusLabel(capability: AiOutputCapability): string {
-  const mode = capability.protocolTier === "full" ? "完整桌宠能力" : "兼容模式";
-  const verification = capability.confidence === "tested" ? "已验证" : "自动回退";
+  const mode = capability.protocolTier === "full" ? "完整功能" : "基础兼容模式";
+  const verification = capability.confidence === "tested" ? "已验证" : "自动适配";
   return `${mode} · ${verification}`;
 }
 
 function getCapabilityItems(capability: AiOutputCapability): string[] {
   if (capability.protocolTier !== "full") {
-    return ["聊天与字幕", "本地表情推断", "同语言朗读"];
+    return ["聊天与字幕", "基础表情匹配", "同语言朗读"];
   }
 
   return [
-    "结构化回复",
-    capability.streaming ? "流式回复" : "完整回复",
-    "情绪变化",
-    "语义表情",
+    "智能回复格式",
+    capability.streaming ? "逐字流式输出" : "整句输出",
+    "心情变化",
+    "自动配表情",
     "跨语言语音"
   ];
 }
@@ -124,8 +124,8 @@ export function AiPanel({
       : hasUsableApiKey
         ? undefined
         : savedKeyBelongsToAnotherEndpoint
-          ? "Base URL 已更改。为避免把旧密钥发送到新地址，请输入新地址自己的 API Key。"
-          : "请填写 API Key；只有 Base URL 与已保存地址一致时，才能复用本机旧密钥。";
+          ? "接口地址已更改，请输入新地址对应的 API Key。"
+          : "请填写 API Key。";
   const formDisabled = loadingSummary || saving || connecting || testingOutput;
   const markDirty = (): void => {
     setHasUnsavedChanges(true);
@@ -353,7 +353,7 @@ export function AiPanel({
       }
 
       if (!nextResult) {
-        setAsyncError("连接没有返回结果，请稍后重试。");
+        setAsyncError("连接无响应，请稍后重试。");
         return;
       }
 
@@ -398,7 +398,7 @@ export function AiPanel({
       const nextResult = await window.desktopPet?.aiSettings.testOutput(buildDraft());
       if (requestId !== requestSequenceRef.current) return;
       if (!nextResult) {
-        setAsyncError("输出能力测试没有返回结果，请稍后重试。");
+        setAsyncError("测试无响应，请稍后重试。");
         return;
       }
       setOutputResult(nextResult);
@@ -438,7 +438,7 @@ export function AiPanel({
       }
 
       if (!nextResult) {
-        setAsyncError("保存没有返回结果，请稍后重试。");
+        setAsyncError("保存无响应，请稍后重试。");
         return;
       }
 
@@ -560,10 +560,10 @@ export function AiPanel({
                 {savedKeyBelongsToAnotherEndpoint ? <Info size={14} aria-hidden="true" /> : <ShieldCheck size={14} aria-hidden="true" />}
                 <span>
                   {savedKeyBelongsToAnotherEndpoint
-                    ? "接口地址已更换，请输入新地址自己的 API Key。"
+                    ? "接口地址已更换，请输入新地址对应的 API Key。"
                     : canReuseSavedApiKey
-                      ? "此地址已有已保存的 API Key，留空即可复用。"
-                      : "密钥只保存在本机，不会写入桌宠配置文件。"}
+                      ? "已保存此地址的 API Key，留空即可继续使用。"
+                      : "仅保存在本机，不会写入桌宠配置文件。"}
                 </span>
               </p>
             </label>
@@ -576,7 +576,7 @@ export function AiPanel({
               <span className="editorStepBadge" aria-hidden="true">2</span>
               <div className="llmSectionHeadingCopy">
                 <h3 id="llm-model-title">选择模型</h3>
-                <p>先获取服务提供的模型列表，再从中选择要使用的模型。</p>
+                <p>从当前服务商获取可用模型。</p>
               </div>
             </div>
             <button
@@ -591,22 +591,24 @@ export function AiPanel({
           </div>
 
           <label className="settingsField llmModelField">
-            <span>模型 ID</span>
+            <span>模型</span>
             <AppleSelect
               value={form.model}
               disabled={formDisabled || !models.length}
-              ariaLabel="模型 ID"
-              placeholder={models.length ? "请选择模型" : "请先获取模型列表"}
+              ariaLabel="模型"
+              placeholder={models.length ? "请选择模型" : "请先点击右上角获取模型列表"}
               options={models.map((model) => ({
                 value: model.id,
                 label: model.name
               }))}
               onChange={(nextModel) => updateField("model", nextModel)}
             />
-            <p className="llmFieldHint">
-              <Info size={14} aria-hidden="true" />
-              <span>{models.length ? `已获取 ${models.length} 个模型，请从列表中选择。` : "请先点击“获取模型列表”，再从服务返回的模型中选择。"}</span>
-            </p>
+            {models.length ? (
+              <p className="llmFieldHint">
+                <Info size={14} aria-hidden="true" />
+                <span>已获取 {models.length} 个可用模型。</span>
+              </p>
+            ) : null}
           </label>
         </section>
 
@@ -616,7 +618,7 @@ export function AiPanel({
               <span className="editorStepBadge" aria-hidden="true">3</span>
               <div className="llmSectionHeadingCopy">
                 <h3 id="llm-capability-title">当前能力</h3>
-                <p>验证当前模型是否支持结构化回复、语义表情与流式输出。</p>
+                <p>检测模型是否支持自动配表情、心情变化与逐字输出。</p>
               </div>
             </div>
             <button
@@ -647,7 +649,7 @@ export function AiPanel({
                   </span>
                   <div className="llmCapabilityCopy">
                     <strong>{getCapabilityStatusLabel(activeOutputCapability)}</strong>
-                    <span>当前模型已完成固定格式探测，聊天会按以下能力工作。</span>
+                    <span>测试已通过，聊天将启用以下功能。</span>
                   </div>
                 </div>
                 <div className="llmCapabilityTags" aria-label="当前可用能力">

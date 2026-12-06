@@ -293,7 +293,7 @@ async function canvasFrame(video: HTMLVideoElement, signal: AbortSignal): Promis
   canvas.width = Math.max(1, Math.round(sourceWidth * scale));
   canvas.height = Math.max(1, Math.round(sourceHeight * scale));
   const context = canvas.getContext("2d", { alpha: false });
-  if (!context) throw new Error("无法准备屏幕帧。 ");
+  if (!context) throw new Error("无法截取当前画面。");
   context.drawImage(video, 0, 0, canvas.width, canvas.height);
 
   try {
@@ -302,7 +302,7 @@ async function canvasFrame(video: HTMLVideoElement, signal: AbortSignal): Promis
     signatureCanvas.height = screenChangeSignatureHeight;
     try {
       const signatureContext = signatureCanvas.getContext("2d", { alpha: false });
-      if (!signatureContext) throw new Error("无法准备屏幕变化特征。 ");
+      if (!signatureContext) throw new Error("无法分析画面变化。");
       signatureContext.imageSmoothingEnabled = true;
       signatureContext.drawImage(
         canvas,
@@ -331,7 +331,7 @@ async function canvasFrame(video: HTMLVideoElement, signal: AbortSignal): Promis
         blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
         if (blob && blob.size <= maximumFrameBytes) break;
       }
-      if (!blob || blob.size > maximumFrameBytes) throw new Error("屏幕帧过大。 ");
+      if (!blob || blob.size > maximumFrameBytes) throw new Error("截图体积过大。");
       const data = new Uint8Array(await blob.arrayBuffer());
       return {
         data,
@@ -741,7 +741,7 @@ export function useScreenAwareness(options: UseScreenAwarenessOptions): UseScree
       return await capturePromise;
     } catch (captureError) {
       if ((captureError as DOMException).name !== "AbortError") {
-        setError("持续屏幕捕获未能启动，识屏时会临时建立捕获。");
+        setError("未能保持后台截屏，识屏时将临时重新截取。");
       }
       return undefined;
     } finally {
@@ -923,7 +923,7 @@ export function useScreenAwareness(options: UseScreenAwarenessOptions): UseScree
         const stream = streamRef.current;
         if (!video || !stream || stream.getTracks().every((track) => track.readyState === "ended")) {
           recordDebugDiagnostic({ stage: "capture", reason: "capture-ended" });
-          reportError("屏幕来源已经结束。", true);
+          reportError("共享的屏幕或窗口已关闭。", true);
           return;
         }
         captureBusyRef.current = true;

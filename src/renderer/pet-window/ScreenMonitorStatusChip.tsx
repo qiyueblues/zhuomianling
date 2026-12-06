@@ -167,7 +167,7 @@ export function ScreenMonitorStatusChip({
       <span>{retrying ? "重试中" : analyzing ? "分析中" : "观察中"}</span>
       <button
         type="button"
-        title="停止视觉监测"
+        title="停止屏幕观察"
         onPointerDown={(event) => event.stopPropagation()}
         onClick={(event) => {
           event.stopPropagation();

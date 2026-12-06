@@ -10,9 +10,9 @@ export function MemoryBackupExportPanel({ includeSources, busy, error, onInclude
   onExport: () => void;
 }): JSX.Element {
   return <div className="memoryExportPanel">
-    <p>保存为 .zmlmem 记忆备份，可在记忆书中导入恢复。包含全部有效记忆、分类、标签和时间。</p>
+    <p>保存为 .zmlmem 备份文件，之后可随时导入恢复。包含全部记忆、章节、标签和时间。</p>
     <label className="memoryCheckRow"><input type="checkbox" disabled={busy} checked={includeSources} onChange={(event) => onIncludeSources(event.target.checked)} />包含已保留的来源对话</label>
-    {includeSources ? <div className="memoryConsentNotice"><CircleAlert size={18} />来源对话可能含敏感内容。继续导出表示你确认将其写入所选文件。</div> : null}
+    {includeSources ? <div className="memoryConsentNotice"><CircleAlert size={18} />来源对话可能包含隐私内容，继续导出将一并写入备份文件。</div> : null}
     {error ? <div className="memoryInlineError" role="alert"><CircleAlert size={20} /><span>{error}</span></div> : null}
     <div className="memoryDialogActions"><button className="primaryAction" disabled={busy} type="button" onClick={onExport}><Download size={18} />{busy ? "正在导出…" : "导出备份"}</button></div>
   </div>;
@@ -29,7 +29,7 @@ export function MemoryBackupImportPanel({ inspection, petName, busy, error, onCl
 }): JSX.Element {
   return <div className="memoryExportPanel">
     {inspection ? <>
-      <p className="memoryBackupVerified"><ShieldCheck size={20} />完整性与格式版本校验通过</p>
+      <p className="memoryBackupVerified"><ShieldCheck size={20} />文件检查通过</p>
       <dl className="memoryBackupDetails">
         <div><dt>备份文件</dt><dd>{inspection.fileName}</dd></div>
         <div><dt>原桌宠</dt><dd>{inspection.petName}</dd></div>
@@ -37,7 +37,7 @@ export function MemoryBackupImportPanel({ inspection, petName, busy, error, onCl
         <div><dt>备份内容</dt><dd>{inspection.recordCount} 条记忆、{inspection.sourceCount} 轮来源对话</dd></div>
       </dl>
       <p>将合并恢复到 <strong>{petName}</strong> 的记忆书。已有记录保留，重复记录跳过，不覆盖现有记忆。</p>
-      {inspection.sourceCount > 0 ? <p>确认恢复也会保存包内的来源对话；开启对话召回后，相关原文可能随记忆发送给当前配置的 AI。</p> : null}
+      {inspection.sourceCount > 0 ? <p>恢复后也会一并导入来源对话；开启对话记忆后，相关原文可能会随记忆一起发给 AI。</p> : null}
     </> : null}
     {error ? <div className="memoryInlineError" role="alert"><CircleAlert size={20} /><span>{error}</span></div> : null}
     <div className="memoryDialogActions">

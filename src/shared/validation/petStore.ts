@@ -1,4 +1,10 @@
-import type { PetStoreEndpointConfig, PetStoreMode } from "../types/petStore";
+import type {
+  PetStoreEndpointConfig,
+  PetStoreMode,
+  PetStoreModelFormat,
+  PetStoreModelType,
+  PetStoreModelTypeFilter
+} from "../types/petStore";
 
 export const PUBLIC_OSS_HOST = "zhuomianling.oss-cn-beijing.aliyuncs.com";
 export const PRIVATE_OSS_HOST = "zhuomianling-packages.oss-cn-beijing.aliyuncs.com";
@@ -9,6 +15,66 @@ const SLUG_PATTERN = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const SHA256_PATTERN = /^[a-f0-9]{64}$/;
 const KEY_ID_PATTERN = /^[a-zA-Z0-9_-]{1,16}$/;
 const MODES = new Set<PetStoreMode>(["server", "static-oss", "disabled"]);
+const MODEL_TYPES = new Set<PetStoreModelType>(["live2d", "vrm", "glb"]);
+const MODEL_FORMATS = new Set<PetStoreModelFormat>(["", "cubism2", "cubism4", "vrm", "glb"]);
+const MODEL_TYPE_FILTERS = new Set<PetStoreModelTypeFilter>(["", "live2d", "vrm", "glb", "3d"]);
+const SEMVER_CORE_PATTERN = /^(\d{1,8})\.(\d{1,8})\.(\d{1,8})(?:[-+].*)?$/;
+
+export function normalizePetStoreModelType(value: unknown): PetStoreModelType {
+  if (typeof value !== "string") return "live2d";
+  const normalized = value.trim().toLowerCase() as PetStoreModelType;
+  return MODEL_TYPES.has(normalized) ? normalized : "live2d";
+}
+
+export function normalizePetStoreModelFormat(value: unknown, modelType: PetStoreModelType): PetStoreModelFormat {
+  if (typeof value !== "string") {
+    return modelType === "live2d" ? "" : modelType;
+  }
+  const normalized = value.trim().toLowerCase() as PetStoreModelFormat;
+  if (!MODEL_FORMATS.has(normalized)) {
+    return modelType === "live2d" ? "" : modelType;
+  }
+  if (modelType === "live2d") {
+    return normalized === "cubism2" || normalized === "cubism4" ? normalized : "";
+  }
+  return modelType;
+}
+
+export function isValidPetStoreModelTypeFilter(value: unknown): value is PetStoreModelTypeFilter {
+  return typeof value === "string" && MODEL_TYPE_FILTERS.has(value as PetStoreModelTypeFilter);
+}
+
+function parseSemverCore(raw: string): [number, number, number] | null {
+  const match = raw.trim().match(SEMVER_CORE_PATTERN);
+  if (!match) return null;
+  const parts: [number, number, number] = [
+    Number.parseInt(match[1], 10),
+    Number.parseInt(match[2], 10),
+    Number.parseInt(match[3], 10)
+  ];
+  return parts.every((n) => Number.isSafeInteger(n) && n >= 0) ? parts : null;
+}
+
+export function compareSemverCore(a: string, b: string): number {
+  const pa = parseSemverCore(a);
+  const pb = parseSemverCore(b);
+  if (!pa || !pb) return 0;
+  for (let i = 0; i < 3; i += 1) {
+    if (pa[i] !== pb[i]) return pa[i] < pb[i] ? -1 : 1;
+  }
+  return 0;
+}
+
+export function isAppVersionSupported(currentVersion: string, minAppVersion: string): boolean {
+  const minText = (minAppVersion || "").trim();
+  if (!minText || minText === "0.0.0") return true;
+  const currentText = (currentVersion || "").trim();
+  if (!currentText) return true;
+  const current = parseSemverCore(currentText);
+  const min = parseSemverCore(minText);
+  if (!current || !min) return true;
+  return compareSemverCore(currentText, minText) >= 0;
+}
 
 export function isValidPetStoreSlug(value: unknown): value is string {
   return typeof value === "string" && SLUG_PATTERN.test(value);

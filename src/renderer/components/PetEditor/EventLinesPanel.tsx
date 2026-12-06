@@ -205,7 +205,7 @@ export function EventLinesPanel({
       if (!saveResult) {
         setResult({
           ok: false,
-          message: "保存没有返回结果，请重试。"
+          message: "保存无响应，请重试。"
         });
         return;
       }
@@ -260,7 +260,7 @@ export function EventLinesPanel({
       {!hasExpressionSources ? (
         <div className="settingsHint eventSettingsHint">
           <Smile size={15} aria-hidden="true" />
-          <span>当前还没有可绑定的动作 / 表情源。请先在 Live2D 导入页保存模型。</span>
+          <span>当前还没有可绑定的动作或表情，请先在 Live2D 页面导入并保存模型。</span>
         </div>
       ) : null}
       {previewMessage ? (

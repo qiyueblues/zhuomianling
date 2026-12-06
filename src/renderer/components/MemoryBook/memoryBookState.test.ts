@@ -7,6 +7,7 @@ import {
   getMemoryBookRequestPageSizes,
   getMemoryBookRestoreScrollTop,
   MEMORY_CHAPTER_META,
+  MEMORY_PROVIDER_STATE_LABELS,
   memoryErrorMessage,
   retreatMemoryBookPage,
   resetMemoryBookPagination
@@ -33,10 +34,15 @@ describe("memory book route state", () => {
     expect(getMemoryBookRequestPageSizes("list", false)).toEqual([5]);
   });
 
-  it("keeps chapter descriptions aligned with the automatic organizer rules", () => {
-    expect(MEMORY_CHAPTER_META.preferences_habits.description).toBe("偏好、习惯与稳定互动方式");
-    expect(MEMORY_CHAPTER_META.important_events.description).toBe("共同经历、具体承诺与重要行动");
-    expect(MEMORY_CHAPTER_META.relationships_goals.description).toBe("称呼、相处约定、边界与长期目标");
+  it("provides user-friendly Chinese chapter descriptions and provider state labels", () => {
+    expect(MEMORY_CHAPTER_META.preferences_habits.description).toBe("你的喜好、习惯与相处方式");
+    expect(MEMORY_CHAPTER_META.important_events.description).toBe("共同经历、约定与重要时刻");
+    expect(MEMORY_CHAPTER_META.relationships_goals.description).toBe("称呼、约定、在意的事与长期目标");
+    expect(MEMORY_PROVIDER_STATE_LABELS.ready).toBe("正常");
+    expect(MEMORY_PROVIDER_STATE_LABELS.disabled).toBe("未开启");
+    expect(MEMORY_PROVIDER_STATE_LABELS.unavailable).toBe("暂不可用");
+    expect(MEMORY_PROVIDER_STATE_LABELS["invalid-config"]).toBe("配置有误");
+    expect(MEMORY_PROVIDER_STATE_LABELS["index-dirty"]).toBe("需更新搜索");
   });
 
   it("resets cursor history whenever filters change", () => {

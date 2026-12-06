@@ -197,7 +197,7 @@ export function PetStage({
     if (!draft) {
       setVoiceNotice({
         title: "声音模型配置不完整",
-        message: "请前往“编辑 → 对话 → 声音模型”检查运行环境、模型文件、参考音频和参考文本。",
+        message: "请前往“编辑 → 语音系统 → 声音模型”检查运行环境、模型文件、参考音频和参考文本。",
         showSettingsAction: true
       });
       return;
@@ -263,7 +263,7 @@ export function PetStage({
     } catch {
       setVoiceNotice({
         title: "声音模型暂时不可用",
-        message: "声音功能运行时发生异常。请前往“编辑 → 对话 → 声音模型”检查配置后重试。",
+        message: "声音功能运行时发生异常。请前往“编辑 → 语音系统 → 声音模型”检查配置后重试。",
         showSettingsAction: true
       });
     } finally {

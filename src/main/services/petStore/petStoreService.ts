@@ -2,20 +2,26 @@ import { createHash, randomUUID } from "node:crypto";
 import fsSync from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
+import { app } from "electron";
 import type {
   PetStoreCoverResult,
   PetStoreDownloadProgress,
   PetStoreDownloadResult,
   PetStoreItemSummary,
   PetStoreListRequest,
-  PetStoreListResult
+  PetStoreListResult,
+  PetStoreModelTypeFilter
 } from "../../../shared/types/petStore";
 import { PET_PACKAGE_LIMITS } from "../../../shared/validation/petPackage";
 import {
   assertAllowedOssCoverUrl,
   assertAllowedOssPackageUrl,
+  isAppVersionSupported,
+  isValidPetStoreModelTypeFilter,
   isValidPetStoreSlug,
-  isValidSha256Hex
+  isValidSha256Hex,
+  normalizePetStoreModelFormat,
+  normalizePetStoreModelType
 } from "../../../shared/validation/petStore";
 import { writeJsonFileAtomically } from "../config/durableJsonFile";
 import { getLocalPetsRootPath } from "../config/petConfigPersistence";
@@ -52,12 +58,22 @@ interface ActiveDownload {
 }
 
 const verifiedCoverUrls = new Map<string, string>();
+const verifiedMinAppVersions = new Map<string, string>();
 const coverDataCache = new Map<string, string>();
 const staticCatalogEntries = new Map<string, StaticCatalogEntry>();
 const activeDownloads = new Map<number, ActiveDownload>();
 
+function getCurrentAppVersion(): string {
+  try {
+    return typeof app?.getVersion === "function" ? app.getVersion() : "";
+  } catch {
+    return "";
+  }
+}
+
 export function resetPetStoreServiceStateForTests(): void {
   verifiedCoverUrls.clear();
+  verifiedMinAppVersions.clear();
   coverDataCache.clear();
   staticCatalogEntries.clear();
   activeDownloads.clear();
@@ -114,6 +130,9 @@ function parseCatalogItem(raw: unknown): {
     fileSha256 = obj.fileSha256;
   }
 
+  const modelType = normalizePetStoreModelType(obj.modelType);
+  const modelFormat = normalizePetStoreModelFormat(obj.modelFormat, modelType);
+
   const summary: PetStoreItemSummary = {
     slug: obj.slug,
     name,
@@ -123,6 +142,8 @@ function parseCatalogItem(raw: unknown): {
     author: boundedString(obj.author, 64, "匿名"),
     licenseNote: boundedString(obj.licenseNote, 128),
     tags,
+    modelType,
+    ...(modelFormat ? { modelFormat } : {}),
     fileSize,
     requiresAi: Boolean(obj.requiresAi),
     requiresGptSoVits: Boolean(obj.requiresGptSoVits),
@@ -151,8 +172,11 @@ export async function listOnlinePets(
   options?: { fetchImpl?: typeof fetch; nowMs?: () => number }
 ): Promise<PetStoreListResult> {
   const fetchImpl = options?.fetchImpl ?? fetch;
+  const appVersion = getCurrentAppVersion();
   const q = boundedString(request.q, 64);
   const tag = boundedString(request.tag, 32);
+  const rawModelType = typeof request.modelType === "string" ? request.modelType.trim().toLowerCase() : "";
+  const modelType: PetStoreModelTypeFilter = isValidPetStoreModelTypeFilter(rawModelType) ? rawModelType : "";
   const sort = request.sort === "latest" ? "latest" : "popular";
   const page = Number.isInteger(request.page) ? Math.max(1, Math.min(100, request.page!)) : 1;
   const pageSize = Number.isInteger(request.pageSize) ? Math.max(1, Math.min(50, request.pageSize!)) : 20;
@@ -168,6 +192,7 @@ export async function listOnlinePets(
       return {
         ok: true,
         mode: "disabled",
+        appVersion,
         notice: endpoint.notice ?? "在线桌宠库暂时维护中。",
         total: 0,
         page: 1,
@@ -185,6 +210,9 @@ export async function listOnlinePets(
         page: String(page),
         pageSize: String(pageSize)
       });
+      if (modelType) {
+        params.set("modelType", modelType);
+      }
       const response = await fetchImpl(`${apiBase}/api/v1/pet-store/items?${params.toString()}`, {
         method: "GET",
         redirect: "error",
@@ -208,7 +236,7 @@ export async function listOnlinePets(
       });
 
       const parsed = JSON.parse(rawBody.toString("utf8")) as {
-        query?: { q?: unknown; tag?: unknown; sort?: unknown; page?: unknown; pageSize?: unknown };
+        query?: { q?: unknown; tag?: unknown; modelType?: unknown; sort?: unknown; page?: unknown; pageSize?: unknown };
         total?: unknown;
         items?: unknown[];
       };
@@ -218,6 +246,7 @@ export async function listOnlinePets(
           typeof parsed.query !== "object" ||
           parsed.query.q !== q ||
           parsed.query.tag !== tag ||
+          (parsed.query.modelType !== undefined && parsed.query.modelType !== modelType) ||
           parsed.query.sort !== sort ||
           parsed.query.page !== page ||
           parsed.query.pageSize !== pageSize
@@ -229,6 +258,7 @@ export async function listOnlinePets(
       const items: PetStoreItemSummary[] = [];
       for (const rawItem of rawItems) {
         const item = parseCatalogItem(rawItem);
+        verifiedMinAppVersions.set(item.summary.slug, item.summary.minAppVersion);
         if (item.coverUrl) {
           verifiedCoverUrls.set(item.summary.slug, item.coverUrl);
         } else {
@@ -239,7 +269,7 @@ export async function listOnlinePets(
       const total = Number.isSafeInteger(parsed.total) && (parsed.total as number) >= 0
         ? (parsed.total as number)
         : items.length;
-      return { ok: true, mode: "server", total, page, pageSize, items };
+      return { ok: true, mode: "server", appVersion, total, page, pageSize, items };
     }
 
     // Fallback static-oss mode (zero-server fallback)
@@ -278,6 +308,7 @@ export async function listOnlinePets(
         coverUrl: parsedItem.coverUrl
       };
       staticCatalogEntries.set(entry.summary.slug, entry);
+      verifiedMinAppVersions.set(entry.summary.slug, entry.summary.minAppVersion);
       if (entry.coverUrl) {
         verifiedCoverUrls.set(entry.summary.slug, entry.coverUrl);
       } else {
@@ -292,10 +323,15 @@ export async function listOnlinePets(
       .map((entry) => entry.summary)
       .filter((item) => {
         if (qLower) {
-          const hay = `${item.name}\n${item.summary}\n${item.author}\n${item.tags.join("\n")}`.toLowerCase();
+          const hay = `${item.name}\n${item.summary}\n${item.author}\n${item.modelType}\n${item.modelFormat ?? ""}\n${item.tags.join("\n")}`.toLowerCase();
           if (!hay.includes(qLower)) return false;
         }
         if (tagLower && !item.tags.some((t) => t.toLowerCase() === tagLower)) return false;
+        if (modelType === "3d") {
+          if (item.modelType !== "vrm" && item.modelType !== "glb") return false;
+        } else if (modelType && item.modelType !== modelType) {
+          return false;
+        }
         return true;
       })
       .sort((a, b) =>
@@ -307,6 +343,7 @@ export async function listOnlinePets(
     return {
       ok: true,
       mode: "static-oss",
+      appVersion,
       total: filtered.length,
       page,
       pageSize,
@@ -376,6 +413,14 @@ export async function downloadAndBeginOnlinePetImport(
 ): Promise<PetStoreDownloadResult> {
   if (!isValidPetStoreSlug(slug)) {
     return { ok: false, message: "无效的桌宠标识。" };
+  }
+  const currentAppVersion = getCurrentAppVersion();
+  const knownMinVersion = verifiedMinAppVersions.get(slug);
+  if (knownMinVersion && !isAppVersionSupported(currentAppVersion, knownMinVersion)) {
+    return {
+      ok: false,
+      message: `该桌宠需要桌面灵 v${knownMinVersion} 及以上版本，请先更新应用。`
+    };
   }
   if (activeDownloads.has(ownerWebContentsId)) {
     return { ok: false, message: "当前已有在线桌宠正在下载，请先完成或取消。" };
@@ -458,6 +503,9 @@ export async function downloadAndBeginOnlinePetImport(
       const staticEntry = staticCatalogEntries.get(slug);
       if (!staticEntry) {
         throw new Error("未在静态桌宠清单中找到该桌宠，请刷新列表后重试。");
+      }
+      if (!isAppVersionSupported(currentAppVersion, staticEntry.summary.minAppVersion)) {
+        throw new Error(`该桌宠需要桌面灵 v${staticEntry.summary.minAppVersion} 及以上版本，请先更新应用。`);
       }
       downloadUrl = assertAllowedOssPackageUrl(staticEntry.packageUrl, true);
       expectedSize = staticEntry.summary.fileSize;

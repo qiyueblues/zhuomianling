@@ -25,7 +25,7 @@ export function PetPackageExportDialog({ pet, onClose }: { pet: PetDefinition; o
       if (activeOperationIdRef.current !== next.operationId) return;
       setProgress(next);
       if (next.status === "success") {
-        setResult((current) => current ?? { ok: true, message: "桌宠包已安全保存。" });
+        setResult((current) => current ?? { ok: true, message: "桌宠包已保存。" });
         setBusy(false);
       } else if (next.status === "failed") {
         setResult((current) => current ?? { ok: false, message: "导出失败。" });
@@ -103,7 +103,7 @@ export function PetPackageExportDialog({ pet, onClose }: { pet: PetDefinition; o
               {(inspection.estimatedBytes ?? 0) > 500 * 1024 ** 2 ? (
                 <p className="packagePrivacyNote">
                   <AlertTriangle size={15} aria-hidden="true" />
-                  <span>声音权重较大，导出可能需要数分钟。</span>
+                  <span>声音模型文件较大，导出可能需要数分钟。</span>
                 </p>
               ) : null}
             </div>
@@ -116,7 +116,7 @@ export function PetPackageExportDialog({ pet, onClose }: { pet: PetDefinition; o
           {progress?.status === "running" && busy ? (
             <div className="packageProgress" role="status">
               <div>
-                <strong>{progress.stage === "archive" ? "正在计算校验并压缩资源" : "正在安全保存桌宠包"}</strong>
+                <strong>{progress.stage === "archive" ? "正在打包压缩资源" : "正在保存桌宠包"}</strong>
                 {progress.percent !== undefined ? <span>{Math.round(progress.percent * 100)}%</span> : null}
               </div>
               {progress.percent !== undefined ? <progress max={1} value={progress.percent} /> : null}

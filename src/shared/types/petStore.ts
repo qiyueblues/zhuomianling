@@ -2,6 +2,9 @@ import type { PetPackageImportBeginResult } from "./petPackage";
 
 export type PetStoreMode = "server" | "static-oss" | "disabled";
 export type PetStoreSort = "popular" | "latest";
+export type PetStoreModelType = "live2d" | "vrm" | "glb";
+export type PetStoreModelFormat = "" | "cubism2" | "cubism4" | "vrm" | "glb";
+export type PetStoreModelTypeFilter = "" | PetStoreModelType | "3d";
 
 export interface PetStoreEndpointConfig {
   schemaVersion: 1;
@@ -27,6 +30,8 @@ export interface PetStoreItemSummary {
   author: string;
   licenseNote: string;
   tags: string[];
+  modelType: PetStoreModelType;
+  modelFormat?: PetStoreModelFormat;
   fileSize: number;
   requiresAi: boolean;
   requiresGptSoVits: boolean;
@@ -40,6 +45,7 @@ export interface PetStoreItemSummary {
 export interface PetStoreListRequest {
   q?: string;
   tag?: string;
+  modelType?: PetStoreModelTypeFilter;
   sort?: PetStoreSort;
   page?: number;
   pageSize?: number;
@@ -49,6 +55,7 @@ export interface PetStoreListRequest {
 export interface PetStoreListResult {
   ok: boolean;
   mode?: PetStoreMode;
+  appVersion?: string;
   notice?: string;
   message?: string;
   total: number;

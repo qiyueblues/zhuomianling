@@ -1,7 +1,7 @@
 import { assertValidPetId } from "../shared/validation/petId";
 import { MEMORY_LIMITS } from "../shared/types/memory";
 import { assertMemoryBackupConfirmRequest } from "../shared/validation/memoryBackup";
-import { isValidPetStoreSlug } from "../shared/validation/petStore";
+import { isValidPetStoreModelTypeFilter, isValidPetStoreSlug } from "../shared/validation/petStore";
 import {
   petChatDecorationIcons,
   petChatDecorationSlots,
@@ -1080,9 +1080,12 @@ export function validateIpcArguments(channel: string, args: unknown[]): void {
       return;
     }
     const request = assertRecord(channel, args[0]);
-    assertAllowedKeys(channel, request, ["q", "tag", "sort", "page", "pageSize", "refresh"]);
+    assertAllowedKeys(channel, request, ["q", "tag", "modelType", "sort", "page", "pageSize", "refresh"]);
     assertOptionalString(channel, request.q, "q", 64);
     assertOptionalString(channel, request.tag, "tag", 32);
+    if (request.modelType !== undefined && !isValidPetStoreModelTypeFilter(request.modelType)) {
+      fail(channel, "modelType 必须是 live2d、vrm、glb、3d 或空字符串。");
+    }
     if (request.sort !== undefined && request.sort !== "popular" && request.sort !== "latest") {
       fail(channel, "sort 必须是 popular 或 latest。");
     }

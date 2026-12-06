@@ -923,7 +923,7 @@ export async function generateLive2DEntry(folderPath: string): Promise<Live2DGen
 
   return {
     ok: true,
-    message: "已生成补完入口，动作和表情已自动声明。",
+    message: "已自动补全配置文件，动作和表情已就绪。",
     generatedEntryPath,
     scan: nextScan
   };
@@ -1477,7 +1477,7 @@ export async function importLive2DModel(
       if (!await ensurePetDirectoryIsContained(paths.petDirectoryPath)) {
         return {
           ok: false,
-          message: "只能给本地创建的桌宠导入 Live2D 模型。",
+          message: "当前桌宠不支持导入 Live2D 模型。",
           petId
         };
       }
@@ -1492,7 +1492,7 @@ export async function importLive2DModel(
       if (!pet) {
         return {
           ok: false,
-          message: "只能给本地创建的桌宠导入 Live2D 模型。",
+          message: "当前桌宠不支持导入 Live2D 模型。",
           petId
         };
       }

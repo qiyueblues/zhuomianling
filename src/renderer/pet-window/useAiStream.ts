@@ -489,7 +489,7 @@ export function useAiStream(options: UseAiStreamOptions): UseAiStreamResult {
           setMessages((current) =>
             current.map((message) =>
               message.id === context.pendingMessageId
-                ? { ...message, text: "首句语音生成中..." }
+                ? { ...message, text: "正在准备语音…" }
                 : message
             )
           );
@@ -785,7 +785,7 @@ export function useAiStream(options: UseAiStreamOptions): UseAiStreamResult {
     setMessages((current) => [
       ...current,
       { id: userMessageId, role: "user", text: nextText },
-      { id: pendingMessageId, role: "pet", text: "思考中...", status: "thinking" }
+      { id: pendingMessageId, role: "pet", text: "思考中…", status: "thinking" }
     ]);
     currentOptions.draftRef.current = "";
     currentOptions.setDraft("");
@@ -831,7 +831,7 @@ export function useAiStream(options: UseAiStreamOptions): UseAiStreamResult {
             streamId: streamResult.streamId
           })
           .catch(() => undefined);
-        failReply(context, "AI 请求标识不一致，请稍后再试。");
+        failReply(context, "本次回复状态异常，请稍后再试。");
       } else {
         streamIdRef.current = streamResult.streamId;
       }

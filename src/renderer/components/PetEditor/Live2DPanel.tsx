@@ -46,8 +46,8 @@ export function Live2DPanel({
   const resourceReady = shouldShowImportFlow ? Boolean(scanResult?.ok) : scanResult ? scanResult.ok : hasModel;
   const shouldShowDetailedChecks = Boolean(scanResult);
   const resourceChecks = [
-    { label: "模型入口", value: hasModel ? modelFileName : "待选择", ready: hasModel },
-    { label: "Moc 文件", value: hasModel ? "已找到" : "待检查", ready: hasModel },
+    { label: "主配置文件", value: hasModel ? modelFileName : "待选择", ready: hasModel },
+    { label: "核心模型文件", value: hasModel ? "已找到" : "待检查", ready: hasModel },
     { label: "贴图", value: hasModel ? formatLive2DCount(summaryTextureCount) : "待检查", ready: hasModel },
     { label: "动作", value: hasModel ? formatLive2DCount(summaryMotionCount) : "待检查", ready: hasModel },
     { label: "表情", value: hasModel ? formatLive2DCount(summaryExpressionCount) : "待检查", ready: hasModel }
@@ -260,7 +260,7 @@ export function Live2DPanel({
         const result = await window.desktopPet?.live2dImport.scanPreviewSources(options.folderPath);
 
         setPreviewSources(result?.sources ?? []);
-        setPreviewMessage(result?.message ?? "候选模型扫描完成。");
+        setPreviewMessage(result?.message ?? "模型扫描完成。");
         return;
       }
 
@@ -271,7 +271,7 @@ export function Live2DPanel({
       setPreviewMessage(result?.message ?? "扫描完成。");
     } catch {
       setPreviewSources([]);
-      setPreviewMessage("扫描动作和表情失败，请确认模型入口声明完整。");
+      setPreviewMessage("扫描动作和表情失败，请检查模型配置文件是否完整。");
     } finally {
       setPreviewLoading(false);
     }
@@ -371,7 +371,6 @@ export function Live2DPanel({
             </span>
             <div className="live2dReadyCopy">
               <h3>Live2D 模型已导入</h3>
-              <p>当前桌宠会使用这个模型入口加载 Live2D。</p>
             </div>
             <div className="live2dReadyActions">
               <button className="secondaryAction compact" type="button" onClick={startSelectingLive2DFolder}>
@@ -386,7 +385,7 @@ export function Live2DPanel({
           </div>
           <div className="live2dSummaryGrid">
             <span>
-              <strong>模型入口</strong>
+              <strong>主配置文件</strong>
               <em title={summaryEntryName}>{summaryEntryName}</em>
             </span>
             <span>
@@ -466,21 +465,6 @@ export function Live2DPanel({
                 选择文件夹
               </button>
             </div>
-
-            <div className="importDropzoneMeta" aria-label="Live2D 导入要求">
-              <span>
-                <FileJson size={15} />
-                模型入口
-              </span>
-              <span>
-                <CheckCircle2 size={15} />
-                本地复制
-              </span>
-              <span>
-                <CheckCircle2 size={15} />
-                自动检查资源
-              </span>
-            </div>
           </div>
 
           <PanelSaveActions
@@ -492,7 +476,7 @@ export function Live2DPanel({
                 ? "请先保存基础信息"
                 : scanResult && !scanResult.ok
                   ? "请先选择资源完整的 Live2D 文件夹"
-                  : "请先选择包含 Live2D 入口文件的模型文件夹"
+                  : "请先选择包含 .model3.json 或 model.json 的模型文件夹"
             }
             result={saveResultMessage}
             saved={Boolean(saveResultMessage?.ok)}
@@ -504,7 +488,7 @@ export function Live2DPanel({
         <div className="live2dImportSection">
           <div className="sectionMiniHeader">
             <strong>资源检查</strong>
-            <span>{scanResult?.message ?? (hasModel ? "模型入口已就绪" : "选择文件夹后自动检查")}</span>
+            <span>{scanResult?.message ?? (hasModel ? "模型文件已就绪" : "选择文件夹后自动检查")}</span>
             {scanResult?.ok && selectedFolderPath ? (
               <button
                 className="secondaryAction compact"
@@ -532,7 +516,7 @@ export function Live2DPanel({
                     disabled={generatingEntry}
                     onClick={() => void generateLive2DEntry()}
                   >
-                    {generatingEntry ? "声明中" : "自动声明"}
+                    {generatingEntry ? "补全中…" : "自动补全"}
                   </button>
                 ) : null}
               </div>
@@ -550,7 +534,7 @@ export function Live2DPanel({
               <p>
                 {previewMode === "candidate"
                   ? "保存前确认模型显示、动作和表情是否正常。"
-                  : "确认模型自带动作和表情是否正常，后续可用于事件绑定和 AI 表现映射。"}
+                  : "确认模型自带动作和表情是否正常，后续可用于事件配置和表情与动作触发。"}
               </p>
             </div>
             <div className="live2dPreviewActions">

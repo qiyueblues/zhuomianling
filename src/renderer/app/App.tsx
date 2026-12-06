@@ -175,8 +175,8 @@ function ConfigRecoveryDialog({
             {unsupportedVersion
               ? "请使用创建这份配置的版本或更新版本打开。其它桌宠仍可正常使用。"
               : corruption.backupAvailable
-              ? "程序没有覆盖损坏文件。你可以明确选择恢复最近一次有效备份。"
-              : "程序没有覆盖损坏文件。当前没有可用备份，请从外部备份恢复后再重试。"}
+              ? "原文件未被覆盖，你可以恢复最近一次正常备份。"
+              : "原文件未被覆盖。当前没有可用备份，请从之前导出的桌宠包或外部备份恢复。"}
           </p>
         </div>
         <div className="unsavedActions">
@@ -738,7 +738,7 @@ export function App(): JSX.Element {
 
   const deletePet = async (pet: PetDefinition): Promise<void> => {
     if (!pet.isLocal) {
-      setToastText("只能删除本地桌宠");
+      setToastText("无法删除该桌宠");
       return;
     }
 
@@ -762,7 +762,7 @@ export function App(): JSX.Element {
       const result = await window.desktopPet?.petConfig.delete(pet.id);
 
       if (!result) {
-        throw new Error("删除请求没有返回结果，请重试。");
+        throw new Error("删除无响应，请重试。");
       }
 
       setToastText(result.message);
@@ -795,7 +795,7 @@ export function App(): JSX.Element {
       const result = await window.desktopPet?.petConfig.restoreBackup(corruption.petId);
 
       if (!result) {
-        throw new Error("配置恢复请求没有返回结果，请重试。");
+        throw new Error("恢复无响应，请重试。");
       }
 
       setToastText(result.message);

@@ -407,7 +407,7 @@ export function PetPackageImportDialog({ onClose, onImported }: { onClose: () =>
               </dl>
               <p className="packagePrivacyNote">
                 <ShieldCheck size={15} aria-hidden="true" />
-                <span>隐私保护：不会导入原作者的聊天记忆、语音服务凭据或任何 AI 密钥。</span>
+                <span>隐私保护：不会导入原作者的聊天记忆、语音识别密钥或任何 AI 密钥。</span>
               </p>
             </section>
           ) : null}

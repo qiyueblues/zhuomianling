@@ -194,7 +194,7 @@ export function VisionPanel({ pet, onSavedPet, onDirtyChange }: VisionPanelProps
     if (!draft.baseUrl.trim() || !hasUsableIndependentApiKey) {
       setMessage(canReuseSavedIndependentApiKey
         ? "请填写独立视觉服务的 Base URL。"
-        : "请填写独立视觉服务的 Base URL 和 API Key。 ");
+        : "请填写独立视觉服务的 Base URL 和 API Key。");
       return;
     }
     setLoadingModels(true);
@@ -238,7 +238,7 @@ export function VisionPanel({ pet, onSavedPet, onDirtyChange }: VisionPanelProps
     if (!draft.baseUrl.trim() || !draft.model.trim() || !hasUsableIndependentApiKey) {
       setMessage(canReuseSavedIndependentApiKey
         ? "请填写 Base URL、选择模型后再检测。"
-        : "请填写 Base URL、API Key 并选择模型。 ");
+        : "请填写 Base URL、API Key 并选择模型。");
       return;
     }
     setTestingTarget("independent");
@@ -323,7 +323,7 @@ export function VisionPanel({ pet, onSavedPet, onDirtyChange }: VisionPanelProps
             <Lock size={22} />
           </span>
           <h2>视觉功能已锁定</h2>
-          <p>请先在“LLM配置”中保存并应用有效的聊天 AI 连接。</p>
+          <p>请先在“AI 服务”中保存并应用有效的聊天连接。</p>
         </div>
       </section>
     );
@@ -362,7 +362,7 @@ export function VisionPanel({ pet, onSavedPet, onDirtyChange }: VisionPanelProps
         ? "模型连接已变更，请重新测试图片理解能力。"
         : chatCapabilityState === "transient-error"
           ? "上次检测暂时不可用，请稍后重试。"
-          : "完成测试后，页面会根据结果决定下一步。";
+          : "点击右侧按钮，检测该模型是否能看懂图片。";
   const independentApiKeyChanged = Boolean(
     independentModel?.hasApiKey &&
     normalizedDraftBaseUrl &&
@@ -417,7 +417,7 @@ export function VisionPanel({ pet, onSavedPet, onDirtyChange }: VisionPanelProps
             <div className="visionModelSummaryCopy">
               <span className="visionModelMetaLabel">当前聊天模型</span>
               <strong className="visionModelName">{chatModel?.model || "未配置"}</strong>
-              <small>{chatModel?.providerName || "请先完成 LLM 配置"}</small>
+              <small>{chatModel?.providerName || "请先配置 AI 服务"}</small>
             </div>
             <span className={`visionStatusPill ${chatStatusTone}`}>
               {chatModelTested ? (
@@ -465,7 +465,7 @@ export function VisionPanel({ pet, onSavedPet, onDirtyChange }: VisionPanelProps
                   <h3 id="vision-step-independent-title">
                     {chatModelUnsupported ? "配置独立视觉模型" : "使用独立视觉模型"}
                   </h3>
-                  <p>当前为两模型模式：视觉模型分析画面，聊天模型负责回复。若该模型也适合角色对话，请将它配置到“聊天 AI”。</p>
+                  <p>由视觉模型看图、聊天模型回复。如果这个模型也适合日常对话，可直接填到“AI 服务”里。</p>
                 </div>
               </div>
               <span className={`visionStatusPill ${independentStatusTone}`}>
@@ -606,11 +606,7 @@ export function VisionPanel({ pet, onSavedPet, onDirtyChange }: VisionPanelProps
                 <span className="editorStepBadge" aria-hidden="true">{independentRouteActive ? "3" : "2"}</span>
                 <div className="visionCardHeadingCopy">
                   <h3 id="vision-step-enable-title">开启视觉功能</h3>
-                  <p>
-                    {canEnable
-                      ? "测试通过不会自动开启视觉功能，请按需在下方手动启用。"
-                      : "请先完成独立视觉模型检测后再开启。"}
-                  </p>
+                  {!canEnable ? <p>请先完成独立视觉模型检测后再开启。</p> : null}
                 </div>
               </div>
             </div>
@@ -639,8 +635,8 @@ export function VisionPanel({ pet, onSavedPet, onDirtyChange }: VisionPanelProps
               <div className="visionCaptureRow">
                 <div className="visionCaptureCopy">
                   <strong>持续开启屏幕捕获</strong>
-                  <span>开启后，桌宠打开期间会保持屏幕捕获，让识屏回复更快。</span>
-                  <small>优点：大幅加快识屏速度。缺点：会持续占用少量 CPU/GPU、内存和电量。</small>
+                  <span>开启后，桌宠运行期间会保持截屏就绪，大幅加快识屏回复速度。</span>
+                  <small>提示：会持续占用少量 CPU/GPU、内存和电量。</small>
                 </div>
                 <label className="settingsSwitch">
                   <input

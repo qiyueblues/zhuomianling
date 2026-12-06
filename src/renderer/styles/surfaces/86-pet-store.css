@@ -340,6 +340,21 @@
   font-weight: 680;
 }
 
+.petStoreBadge.model2d {
+  background: rgba(14, 165, 233, 0.11);
+  color: #0369a1;
+}
+
+.petStoreBadge.model3d {
+  background: rgba(16, 185, 129, 0.13);
+  color: #047857;
+}
+
+.petStoreBadge.warn {
+  background: rgba(245, 158, 11, 0.14);
+  color: #b45309;
+}
+
 .petStoreBadge.req {
   background: rgba(0, 122, 255, 0.1);
   color: #0055b8;

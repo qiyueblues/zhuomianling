@@ -152,7 +152,7 @@ function ThemeDeleteDialog({
           </span>
           <div>
             <h3 id="theme-delete-title">删除导入主题？</h3>
-            <p>“{theme.name}”会从当前桌宠的未保存配置中移除，并切换为软糖风。</p>
+            <p>“{theme.name}”移除后将切回软糖风，点击“保存”后生效。</p>
           </div>
           <button className="iconButton" type="button" title="关闭" aria-label="关闭" onClick={onClose}>
             <X size={17} />
@@ -266,7 +266,7 @@ export function ThemePanel({
     if (pet.id === "new-pet") {
       setResult({
         ok: false,
-        message: "请先保存基础信息，再保存交互面板。"
+        message: "请先保存基础信息，再保存主题风格。"
       });
       return;
     }
@@ -311,7 +311,6 @@ export function ThemePanel({
           <p>为右键快捷菜单、聊天框和字幕气泡选择整体外观；导入主题会一直保留，直到手动删除。</p>
         </div>
         <div className="themePanelTitleActions">
-          <span className="localBadge themeScopeBadge">按桌宠保存</span>
           <button className="secondaryAction" type="button" onClick={() => setImportDialogOpen(true)}>
             <Upload size={15} aria-hidden="true" />
             导入主题风格

@@ -526,7 +526,7 @@ export function VoicePanel({
                     ? "正在启动或检测本机 GPT-SoVITS 并执行合成测试。"
                     : connectionPopup === "connected"
                       ? "GPT-SoVITS 已就绪，可以生成和播放语音。"
-                      : "当前桌宠的语音服务已安全断开。"}
+                      : "当前桌宠的语音服务已断开。"}
                 </p>
               </div>
             </div>,
@@ -735,7 +735,7 @@ export function VoicePanel({
         <div className="voiceSectionHead">
           <div>
             <h3>模型与参考音频</h3>
-            <p>仅保存本地文件路径引用；若文件被移动或删除，会在此直接标出。</p>
+            <p>不会复制原文件；若文件被移动或删除，会在此直接标出。</p>
           </div>
           {brokenAssetCount > 0 ? (
             <span className="voiceSummaryChip broken">
@@ -855,7 +855,7 @@ export function VoicePanel({
         <div className="voiceSwitchRow borderedTop">
           <div className="voiceSwitchCopy">
             <strong>首句就绪后输出</strong>
-            <span>等待首句音频合成完成后再同步显示字幕并播放，同时流式预合成后续句子。</span>
+            <span>等第一句语音生成好后再同步显示字幕并播放，同时在后台提前生成后面的句子。</span>
           </div>
           <label className={optionsEditable ? "settingsSwitch" : "settingsSwitch disabled"}>
             <input

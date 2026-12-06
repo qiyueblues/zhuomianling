@@ -143,7 +143,7 @@ export function VoiceInputPanel({
       if (!saveResult) {
         setResult({
           ok: false,
-          message: "保存没有返回结果，请重试。"
+          message: "保存无响应，请重试。"
         });
         return;
       }
@@ -167,7 +167,7 @@ export function VoiceInputPanel({
       <div className="panelTitleRow">
         <div>
           <h2>语音输入</h2>
-          <p>配置腾讯云实时语音识别，用于用户主动说话转文字。</p>
+          <p>配置腾讯云实时语音识别，让你说话就能转成文字发送。</p>
         </div>
         <span className={connected ? "connectionBadge ok" : "connectionBadge wait"}>
           {connected ? "已连接" : "待连接"}
@@ -182,8 +182,8 @@ export function VoiceInputPanel({
           </div>
           <p className="voiceInputSectionNote">
             {hasSavedCredentials
-              ? "密钥已安全保存在本机，留空即可保留原配置；如需更换请同时填写三项。"
-              : "密钥仅保存在本机安全存储中，不会写入桌宠配置文件。"}
+              ? "密钥已保存在本机，留空即保留原配置；如需更换请同时填写三项。"
+              : "仅保存在本机，不会写入桌宠配置文件。"}
           </p>
         </div>
 
@@ -200,7 +200,7 @@ export function VoiceInputPanel({
                   connected: false
                 });
               }}
-              placeholder={hasSavedCredentials ? "已安全保存，留空不修改" : "请输入 AppID"}
+              placeholder={hasSavedCredentials ? "已保存，留空不修改" : "请输入 AppID"}
             />
           </label>
           <label className="formField">
@@ -215,7 +215,7 @@ export function VoiceInputPanel({
                   connected: false
                 });
               }}
-              placeholder={hasSavedCredentials ? "已安全保存，留空不修改" : "请输入 SecretId"}
+              placeholder={hasSavedCredentials ? "已保存，留空不修改" : "请输入 SecretId"}
             />
           </label>
           <label className="formField">
@@ -231,7 +231,7 @@ export function VoiceInputPanel({
                   connected: false
                 });
               }}
-              placeholder={hasSavedCredentials ? "已安全保存，留空不修改" : "请输入 SecretKey"}
+              placeholder={hasSavedCredentials ? "已保存，留空不修改" : "请输入 SecretKey"}
             />
           </label>
         </div>

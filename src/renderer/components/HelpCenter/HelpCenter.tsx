@@ -61,7 +61,7 @@ const faqItems = [
   {
     id: "ai-request-error",
     question: "AI 配置正确但仍然无法回复怎么办？",
-    answer: "先在 AI 设置中点击“测试 AI 回复”。测试失败时，请检查 API 地址、模型名称、API Key、网络或代理设置，以及服务商的额度和运行状态。账号验证失败、使用量超限或服务中断时，需要先处理服务商那边的问题；测试成功后，请确认当前桌宠使用的是刚保存的连接。"
+    answer: "先在“AI 服务”中点击“测试 AI 回复”。测试失败时，请检查 API 地址、模型名称、API Key、网络或代理设置，以及服务商的额度和运行状态。账号验证失败、使用量超限或服务中断时，需要先处理服务商那边的问题；测试成功后，请确认当前桌宠使用的是刚保存的连接。"
   },
   {
     id: "ai-key",
@@ -96,7 +96,7 @@ const faqItems = [
   {
     id: "memory-not-recalled",
     question: "记忆没有被召回或自动整理失败怎么办？",
-    answer: "记忆功能默认关闭，需要在记忆书中明确启用召回或自动整理。即使已经启用，也只有与当前对话高度相关的内容才会被参考。记忆功能暂时不可用时，聊天仍可继续；记忆书会提示正在准备或需要修复，已经保存的记忆不会因此被清空。"
+    answer: "记忆功能默认关闭，需要在记忆书中手动开启“聊天时参考记忆”或“自动整理新记忆”。即使已经启用，也只有与当前对话高度相关的内容才会被参考。记忆功能暂时不可用时，聊天仍可继续；记忆书会提示正在准备或需要更新，已经保存的记忆不会因此被清空。"
   },
   {
     id: "memory-delete",
@@ -266,7 +266,7 @@ function DeveloperStatement(): JSX.Element {
         <div className="helpDeveloperHeroCopy">
           <span className="helpContentEyebrow">开发者声明</span>
           <h2 id="developer-statement-heading">桌面灵 · 开发者声明</h2>
-          <p>“桌面灵”是一个开源、可配置的 Electron 桌宠框架，支持透明桌面窗口、Live2D 模型、字幕、事件、AI 聊天、视觉功能（屏幕捕获）及可选的语音功能。</p>
+          <p>“桌面灵”是一款开源、可自由定制的桌面宠物软件，支持透明桌面窗口、Live2D 模型、字幕、事件、AI 聊天、屏幕观察与识屏及可选的语音功能。</p>
         </div>
       </section>
 
@@ -323,7 +323,7 @@ function DeveloperStatement(): JSX.Element {
             </span>
             <h3>隐私与使用责任</h3>
           </div>
-          <p>本软件不会在未经用户明确操作的情况下录音、捕获屏幕或进行后台监听。用户应妥善保管自己的 API Key、账号信息和本地资源，并对使用本软件产生的内容和行为承担相应责任。</p>
+          <p>本软件不会在未经你主动操作的情况下录音、捕获屏幕或进行后台监听。请妥善保管自己的 API Key、账号信息和本地资源，并对使用本软件产生的内容和行为承担相应责任。</p>
         </section>
 
         <section className="helpDeveloperSection">
@@ -404,7 +404,7 @@ function TutorialOverview(): JSX.Element {
           <ul className="helpTutorialTopics" aria-label="详细功能教学内容">
             <li>主题与快捷操作</li>
             <li>视觉功能</li>
-            <li>人设、事件与表现</li>
+            <li>人设、事件与表情动作</li>
             <li>语音、心情与记忆书</li>
           </ul>
         </section>

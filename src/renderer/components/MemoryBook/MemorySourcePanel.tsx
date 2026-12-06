@@ -33,7 +33,7 @@ export function MemorySourcePanel({
     <div className="memorySourcePanel">
       <div className="memorySourceIntro">
         <MessageSquareQuote size={20} aria-hidden="true" />
-        <p>仅展示生成这条记忆所依据的一轮对话。</p>
+        <p>仅展示整理出这条记忆的那一轮对话。</p>
       </div>
 
       {loading ? (
@@ -81,7 +81,7 @@ export function MemorySourcePanel({
           {memoryWasEdited ? (
             <p className="memorySourceRevisionNote">
               <CircleAlert size={16} aria-hidden="true" />
-              这条记忆后来经过编辑；来源仅供追溯，不随记忆内容修改。
+              这条记忆后来修改过；这里保留的是当时的原话。
             </p>
           ) : null}
         </>

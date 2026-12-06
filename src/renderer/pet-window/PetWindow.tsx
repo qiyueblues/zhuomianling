@@ -70,11 +70,11 @@ const fallbackEventLines: Partial<Record<PetLineEvent, PetLine[]>> = {
   idle: ["我还在这里，别担心。", "我会安静陪着你。"],
   drag: ["慢一点，我跟着你走。", "好，我换个位置陪你。"],
   rapidClick: ["呜哇，点得有点快啦。", "我在我在，别急。"],
-  clickThroughOn: ["我先把自己挪到不打扰你的状态。", "我会安静一点，不挡住你操作。"],
+  clickThroughOn: ["我先退到一边，不挡你操作啦。", "我会安静一点，不挡住你操作。"],
   clickThroughOff: ["我又可以和你互动啦。", "我回来啦，可以继续叫我。"],
   closing: ["那我先回去休息啦。", "我先退下啦，下次再陪你。"],
   modelError: [
-    "我好像没能正确出现，可以帮我检查一下模型文件吗？",
+    "我好像没能正常加载出来，能帮我看看模型文件吗？",
     "我卡住了，可以帮我看看模型资源吗？"
   ]
 };
@@ -999,7 +999,7 @@ export function PetWindow(): JSX.Element {
         );
         speakLine(
           nextState.clickThrough ? "clickThroughOn" : "clickThroughOff",
-          nextState.clickThrough ? "我先把自己挪到不打扰你的状态。" : "我又可以和你互动啦。"
+          nextState.clickThrough ? "我先退到一边，不挡你操作啦。" : "我又可以和你互动啦。"
         );
         resetIdleTimer();
       }, 0);
@@ -1216,7 +1216,7 @@ export function PetWindow(): JSX.Element {
           }}
           onModelError={() => {
             triggerEventExpression("modelError", "high", "panic");
-            speakLine("modelError", "我好像没能正确出现，可以帮我检查一下模型文件吗？");
+            speakLine("modelError", "我好像没能正常加载出来，能帮我看看模型文件吗？");
           }}
           onModelHit={handleModelTouchHit}
           subscribeLookAtPoint={(callback) => {

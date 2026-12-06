@@ -40,18 +40,18 @@ describe("voice reply final-text reconciliation", () => {
     const decode = (value: string): string => value;
     expect(getVoiceAudioPayloadError("RIFF1234WAVEdata", "audio/wav", decode)).toBeUndefined();
     expect(getVoiceAudioPayloadError("<html>error</html>", "audio/wav", decode)).toContain(
-      "不是有效"
+      "不受支持"
     );
-    expect(getVoiceAudioPayloadError("ID3audio", "audio/wav", decode)).toContain("不一致");
+    expect(getVoiceAudioPayloadError("ID3audio", "audio/wav", decode)).toContain("格式异常");
     expect(getVoiceAudioPayloadError("RIFF1234WAVEdata", "application/octet-stream", decode))
       .toBeUndefined();
     expect(getVoiceAudioPayloadError("", "audio/wav", decode)).toContain("没有返回");
   });
 
   it("provides specific browser playback failure messages", () => {
-    expect(getVoicePlaybackErrorMessage(3)).toContain("无法解码");
+    expect(getVoicePlaybackErrorMessage(3)).toContain("音频损坏");
     expect(getVoicePlaybackErrorMessage(4)).toContain("不支持");
-    expect(getVoicePlaybackErrorMessage()).toContain("未能启动");
+    expect(getVoicePlaybackErrorMessage()).toContain("稍后重试");
   });
 
   it("does not report playback drained before the AI reply is finalized", () => {

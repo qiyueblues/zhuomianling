@@ -141,7 +141,7 @@ export function MoodPanel({ pet, onSavedPet, onDirtyChange }: { pet: PetDefiniti
         <span className="moodHeroIcon" aria-hidden="true"><Gauge size={22} /></span>
         <div>
           <h2>心情</h2>
-          <p>为七个心情区间分别设置进入表现与语音。区间边界、事件影响和时间回落由系统管理。</p>
+          <p>为七个心情区间分别设置切换时的动作、台词和专属参考语音。</p>
         </div>
       </div>
       <div className="moodCurrent" aria-live="polite">
@@ -188,8 +188,8 @@ export function MoodPanel({ pet, onSavedPet, onDirtyChange }: { pet: PetDefiniti
           <p>心情值 {selectedRange.min}～{selectedRange.max}</p>
         </div>
           <div className="moodRangeBadges" aria-label="当前区间配置状态">
-          <span className={source || enterLine ? "ready" : ""}>{source || enterLine ? "已设置进入触发" : "未设置进入触发"}</span>
-          <span className={voice ? "ready" : ""}>{voice ? "已设置区间语音" : isCalmRange ? "使用默认参考音频" : "使用语音降级"}</span>
+          <span className={source || enterLine ? "ready" : ""}>{source || enterLine ? "已设触发表现" : "未设触发表现"}</span>
+          <span className={voice ? "ready" : ""}>{voice ? "已设专属语音" : isCalmRange ? "使用默认语音" : "沿用相近语音"}</span>
         </div>
       </header>
 
@@ -247,13 +247,12 @@ export function MoodPanel({ pet, onSavedPet, onDirtyChange }: { pet: PetDefiniti
                   ? "资源无效，需重新生成"
                   : "未生成"}
           </p> : null}
-          {!source && !enterLine ? <p className="moodEmptyHint">未设置时，进入这个区间不会额外播放动作、表情或显示台词。</p> : null}
         </section>
 
         <section className="moodSettingBlock" aria-labelledby="mood-voice-title">
           <div className="moodSettingHeading">
             <span className="editorStepBadge" aria-hidden="true">02</span>
-            <div><h4 id="mood-voice-title">区间语音参考</h4><p>{isCalmRange ? "未设置时，使用声音模型中配置的默认参考音频。" : "为此心情提供独立参考音频，未设置时会向平静方向降级。"}</p></div>
+            <div><h4 id="mood-voice-title">区间语音参考</h4><p>{isCalmRange ? "未设置时，使用声音模型里的默认参考音频。" : "为此心情设置专属参考音频；未设置时自动沿用最接近平静的语音。"}</p></div>
           </div>
           <div className={voice ? "moodVoiceFile ready" : "moodVoiceFile"}>
             <span aria-hidden="true">{voice ? <Volume2 size={19} /> : <FileAudio size={19} />}</span>

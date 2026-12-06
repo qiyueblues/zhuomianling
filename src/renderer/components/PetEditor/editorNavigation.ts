@@ -44,11 +44,11 @@ export const editorTabs: Array<{
 ];
 
 export const aiSubTabs: Array<{ id: AiSubTab; label: string; icon: typeof Settings2 }> = [
-  { id: "aiConfig", label: "LLM配置", icon: Bot },
+  { id: "aiConfig", label: "AI 服务", icon: Bot },
   { id: "vision", label: "视觉功能", icon: ScanEye },
   { id: "persona", label: "角色人设", icon: BookOpen },
   { id: "events", label: "事件配置", icon: ListChecks },
-  { id: "expressions", label: "表现映射", icon: Smile }
+  { id: "expressions", label: "表情与动作", icon: Smile }
 ];
 
 export const dialogueSubTabs: Array<{ id: DialogueSubTab; label: string; icon: typeof Settings2 }> = [

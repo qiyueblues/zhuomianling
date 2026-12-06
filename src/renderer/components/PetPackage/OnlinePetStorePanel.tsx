@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  ArrowUpCircle,
   Bot,
+  Box,
   CloudOff,
   Download,
+  Layers,
   LoaderCircle,
   Palette,
   RefreshCw,
@@ -16,10 +19,18 @@ import type {
   PetStoreDownloadProgress,
   PetStoreItemSummary,
   PetStoreMode,
+  PetStoreModelType,
   PetStoreSort
 } from "../../../shared/types/petStore";
+import { isAppVersionSupported } from "../../../shared/validation/petStore";
 
 const PAGE_SIZE = 10;
+
+function getModelBadgeInfo(modelType?: PetStoreModelType): { label: string; is3d: boolean } {
+  if (modelType === "vrm") return { label: "3D · VRM", is3d: true };
+  if (modelType === "glb") return { label: "3D · GLB", is3d: true };
+  return { label: "Live2D", is3d: false };
+}
 
 function formatBytes(value = 0): string {
   if (value < 1024) return `${value} B`;
@@ -65,6 +76,7 @@ export function OnlinePetStorePanel({
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [mode, setMode] = useState<PetStoreMode | undefined>();
+  const [appVersion, setAppVersion] = useState("");
   const [notice, setNotice] = useState<string | undefined>();
   const [error, setError] = useState<string | undefined>();
   const [items, setItems] = useState<PetStoreItemSummary[]>([]);
@@ -111,6 +123,7 @@ export function OnlinePetStorePanel({
       });
       if (!aliveRef.current) return;
       setMode(result.mode);
+      if (result.appVersion) setAppVersion(result.appVersion);
       setNotice(result.notice);
       if (!result.ok) {
         setError(toFriendlyStoreError(result.message));
@@ -355,6 +368,8 @@ export function OnlinePetStorePanel({
             {items.map((item) => {
               const coverSrc = covers[item.slug];
               const isCurrent = downloadingSlug === item.slug;
+              const modelBadge = getModelBadgeInfo(item.modelType);
+              const supported = isAppVersionSupported(appVersion, item.minAppVersion);
               return (
                 <article key={item.slug} className="petStoreCard">
                   <div className="petStoreCover" aria-hidden="true">
@@ -372,6 +387,15 @@ export function OnlinePetStorePanel({
                     </div>
                     {item.summary ? <p className="petStoreSummary">{item.summary}</p> : null}
                     <div className="petStoreBadges">
+                      <span className={`petStoreBadge ${modelBadge.is3d ? "model3d" : "model2d"}`}>
+                        {modelBadge.is3d ? <Box size={12} /> : <Layers size={12} />}
+                        {modelBadge.label}
+                      </span>
+                      {!supported ? (
+                        <span className="petStoreBadge warn">
+                          <ArrowUpCircle size={12} /> 需 v{item.minAppVersion}+
+                        </span>
+                      ) : null}
                       {item.requiresAi ? (
                         <span className="petStoreBadge req"><Bot size={12} /> 支持 AI 聊天</span>
                       ) : null}
@@ -395,11 +419,22 @@ export function OnlinePetStorePanel({
                     <button
                       type="button"
                       className="primaryAction"
-                      disabled={disabled || Boolean(downloadingSlug)}
+                      disabled={disabled || Boolean(downloadingSlug) || !supported}
+                      title={
+                        !supported
+                          ? `当前版本 v${appVersion}，该桌宠需要 v${item.minAppVersion} 及以上版本，请先更新桌面灵`
+                          : undefined
+                      }
                       onClick={() => void handleDownload(item.slug)}
                     >
-                      {isCurrent ? <LoaderCircle size={15} className="spin" /> : <Download size={15} />}
-                      {isCurrent ? "下载中…" : "下载安装"}
+                      {!supported ? (
+                        <ArrowUpCircle size={15} />
+                      ) : isCurrent ? (
+                        <LoaderCircle size={15} className="spin" />
+                      ) : (
+                        <Download size={15} />
+                      )}
+                      {!supported ? "需更新版本" : isCurrent ? "下载中…" : "下载安装"}
                     </button>
                   </div>
                 </article>

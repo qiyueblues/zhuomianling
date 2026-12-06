@@ -140,9 +140,8 @@ export function QuickActionsPanel({
       <div className="panelTitleRow">
         <div>
           <h2>快捷操作</h2>
-          <p>调整桌宠常用交互在桌面上的显示方式。</p>
+          <p>调整桌宠在桌面上的大小、穿透效果和视线跟随。</p>
         </div>
-        <span className="localBadge">按模型保存</span>
       </div>
 
       <section className="quickActionsPanel" aria-label="快捷操作设置">
@@ -203,7 +202,7 @@ export function QuickActionsPanel({
             </strong>
           </div>
           <p className="settingsFieldNote" id="desktop-pet-scale-note">
-            可调范围 70%–150%，每档 5%；屏幕空间不足时会自动等比缩小。
+            屏幕空间不足时会自动等比缩小。
           </p>
         </fieldset>
         <fieldset className="settingsField quickActionOpacityField">

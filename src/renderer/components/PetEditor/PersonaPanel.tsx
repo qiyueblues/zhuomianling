@@ -121,7 +121,7 @@ export function PersonaPanel({
       <div className="panelTitleRow">
         <div>
           <h2>角色人设</h2>
-          <p className="panelSubtleNote">这段内容会作为角色提示词参与对话，用来决定桌宠的性格、说话方式和回应边界。</p>
+          <p className="panelSubtleNote">决定桌宠的性格、语气和互动方式，将在每次对话中生效。</p>
         </div>
       </div>
 
@@ -146,7 +146,7 @@ export function PersonaPanel({
             setPersonaPrompt(nextPersonaPrompt);
             updatePersonaDirty({ personaPrompt: nextPersonaPrompt });
           }}
-          placeholder="填写人物性格、说话方式、人生经历、和用户的关系、喜欢或讨厌的事物等等。"
+          placeholder="填写人物性格、说话方式、人生经历、和你的关系、喜欢或讨厌的事物等等。"
         />
         <div className="personaPromptFooter">
           <span className="personaPromptTip" id="persona-prompt-tip">
@@ -162,7 +162,6 @@ export function PersonaPanel({
         <fieldset className="editorSectionCard personaPreferenceCard personaLanguagePicker">
           <legend>文字输出语言</legend>
           <div className="personaPreferenceMetaRow">
-            <p className="personaPreferenceDesc">这是输出到聊天框的语言。</p>
             <span className="personaPreferenceBadge required">必选</span>
           </div>
           <div className="editorSegmented personaSegmented">
@@ -204,9 +203,9 @@ export function PersonaPanel({
         </fieldset>
 
         <fieldset className="editorSectionCard personaPreferenceCard personaLengthPicker">
-          <legend>你希望回复长度</legend>
+          <legend>回复长度</legend>
           <div className="personaPreferenceMetaRow">
-            <p className="personaPreferenceDesc">可不勾选，再次点击已选项可取消。</p>
+            <p className="personaPreferenceDesc">再次点击已选项可取消。</p>
             <span className={replyLength ? "personaPreferenceBadge active" : "personaPreferenceBadge"}>
               {replyLength ? "已限定" : "不限"}
             </span>

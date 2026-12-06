@@ -61,11 +61,11 @@ function validateMappingRows(rows: MappingRowDraft[]): MappingRowValidation {
     const row = filledRows.find((item) => item.id === rowId);
     return row ? !mappingKeyPattern.test(row.mappingKey.trim()) : false;
   })) {
-    invalidRowMessages.push("映射 key 只能填写英文开头的英文、数字、下划线或短横线。");
+    invalidRowMessages.push("触发标识需以英文字母开头，仅支持英文、数字、下划线或短横线。");
   }
 
   for (const key of duplicateKeys) {
-    invalidRowMessages.push(`映射 key「${key}」重复，请保持每一行唯一。`);
+    invalidRowMessages.push(`触发标识「${key}」重复，请保持每一行唯一。`);
   }
 
   return {
@@ -162,7 +162,7 @@ function MappingKeyInput({
       <input
         className="mappingKeySelect"
         value={value}
-        aria-label={`${id} 映射 key`}
+        aria-label={`${id} 触发标识`}
         aria-autocomplete="list"
         aria-expanded={open}
         disabled={disabled}
@@ -180,7 +180,7 @@ function MappingKeyInput({
       />
       <ChevronDown size={15} aria-hidden="true" />
       {open && !disabled ? (
-        <div className="mappingKeyMenu" role="listbox" aria-label={`${id} 可选映射 key`}>
+        <div className="mappingKeyMenu" role="listbox" aria-label={`${id} 可选触发标识`}>
           {options.map((key) => (
             <button
               className={key === value ? "mappingKeyOption selected" : "mappingKeyOption"}
@@ -485,7 +485,7 @@ export function ExpressionPanel({
     if (pet.id === "new-pet") {
       setSaveResult({
         ok: false,
-        message: "请先保存基础信息，再保存表现映射。"
+        message: "请先保存基础信息，再保存表情与动作设置。"
       });
       return;
     }
@@ -555,7 +555,7 @@ export function ExpressionPanel({
     setExpressionRandomScope(draftRandomScope);
     setRandomDialogOpen(false);
     setSaveResult(undefined);
-    setPreviewMessage("随机表现已开启：AI 回复时会随机播放表情。");
+    setPreviewMessage("随机播放已开启：AI 回复时会随机切换表情。");
     onDirtyChange(true);
   };
 
@@ -563,7 +563,7 @@ export function ExpressionPanel({
     setExpressionSelectionMode("semantic");
     setRandomDialogOpen(false);
     setSaveResult(undefined);
-    setPreviewMessage("随机表现已关闭：AI 回复时会按映射描述选择表情。");
+    setPreviewMessage("随机播放已关闭：AI 回复时会根据描述自动匹配表情。");
     onDirtyChange(true);
   };
 
@@ -598,13 +598,13 @@ export function ExpressionPanel({
     <div className="editorPanel expressionMappingPanel">
       <div className="panelTitleRow">
         <div>
-          <h2>表现映射</h2>
-          <p>为已导入的 Live2D 动作 / 表情绑定映射 key 和描述；配置后 AI 可分析聊天语境并触发对应表情。</p>
+          <h2>表情与动作</h2>
+          <p>为模型的动作和表情填好触发标识与描述，AI 就能根据聊天语境自动配合演出。</p>
         </div>
         <button
           className={randomMode ? "mappingRandomToggle active" : "mappingRandomToggle"}
           type="button"
-          title="随机表现"
+          title="随机播放"
           aria-pressed={randomMode}
           onClick={openRandomDialog}
         >
@@ -620,9 +620,9 @@ export function ExpressionPanel({
             <Lock size={15} />
           </span>
           <div className="mappingRandomBannerCopy">
-            <strong>随机表现已开启，映射编辑已锁定</strong>
+            <strong>随机播放已开启，当前已锁定编辑</strong>
             <span>
-              当前范围：{randomScopeLabel}（{selectedRandomScopeCount} 个）。AI 回复时将随机播放，仍可点击「预览」测试源文件。
+              当前范围：{randomScopeLabel}（{selectedRandomScopeCount} 个）。AI 回复时将随机播放，仍可点击「预览」查看效果。
             </span>
           </div>
           <div className="mappingRandomBannerActions">
@@ -673,7 +673,7 @@ export function ExpressionPanel({
               type="search"
               className="mappingSearchInput"
               value={searchQuery}
-              placeholder="搜索文件名、key 或描述"
+              placeholder="搜索文件名、标识或描述"
               aria-label="筛选动作或表情"
               onChange={(event) => setSearchQuery(event.target.value)}
             />
@@ -720,7 +720,7 @@ export function ExpressionPanel({
         </div>
         {hiddenInvalidCount > 0 ? (
           <p className="mappingHiddenErrorHint" role="alert">
-            另有 {hiddenInvalidCount} 项映射 key 有误
+            另有 {hiddenInvalidCount} 项触发标识有误
             <button type="button" className="mappingInlineLink danger" onClick={revealHiddenInvalidRows}>
               定位查看
             </button>
@@ -732,9 +732,9 @@ export function ExpressionPanel({
 
       <div className={randomMode ? "mappingEditArea randomLocked" : "mappingEditArea"}>
         <div className="mappingHeaderRow" aria-hidden="true">
-          <span>源文件</span>
+          <span>文件名</span>
           <span className="mappingHeaderCenter">预览</span>
-          <span>映射 key</span>
+          <span>触发标识</span>
           <span>{activeSourceLabel}描述</span>
         </div>
 
@@ -756,8 +756,8 @@ export function ExpressionPanel({
               title={row.sourceFileName}
               readOnly
               disabled={randomMode}
-              placeholder="导入后显示源文件"
-              aria-label={`${row.id} 源文件名`}
+              placeholder="导入后显示文件"
+              aria-label={`${row.id} 文件名`}
             />
             <button
               className={activePreviewRowId === row.id ? "mappingPreviewButton active" : "mappingPreviewButton"}
@@ -783,7 +783,7 @@ export function ExpressionPanel({
               onChange={(value) => updateMappingRow(row.id, { description: value })}
             />
             {invalid ? (
-              <span className="mappingRowErrorIcon" title="映射 key 只能填写英文且不能重复" aria-label="映射 key 错误">
+              <span className="mappingRowErrorIcon" title="需以英文字母开头，仅支持英文、数字、下划线或短横线，且不能重复" aria-label="触发标识格式错误">
                 <X size={13} aria-hidden="true" />
               </span>
             ) : null}
@@ -798,21 +798,21 @@ export function ExpressionPanel({
           </div>
         ) : (
           <div className="mappingEmptyState">
-            {pet.modelPath ? `没有识别到${activeSourceLabel}源文件。` : "导入模型后显示源文件。"}
+            {pet.modelPath ? `没有识别到${activeSourceLabel}文件。` : "导入模型后显示文件。"}
           </div>
         )}
         </div>
       </div>
 
       {randomDialogOpen ? (
-        <div className="mappingRandomOverlay" role="dialog" aria-modal="true" aria-label="随机表现">
+        <div className="mappingRandomOverlay" role="dialog" aria-modal="true" aria-label="随机播放">
           <div className="mappingRandomDialog">
             <div className="mappingRandomDialogHeader">
               <span className="mappingRandomIcon" aria-hidden="true">
                 <Shuffle size={18} />
               </span>
               <div>
-                <h3>随机表现</h3>
+                <h3>随机播放</h3>
                 <p>开启后，AI 回复时会随机播放所选范围内的表情或动作。</p>
               </div>
             </div>

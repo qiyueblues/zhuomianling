@@ -189,11 +189,10 @@ export function PetEditor({
           ) : null}
           <span className="editorHeaderCopy">
             <strong>桌宠设置</strong>
-            <small>当前栏目：{activePanelLabel}</small>
           </span>
         </div>
 
-        <div className="editorPetIdentity" aria-label="当前编辑模型">
+        <div className="editorPetIdentity" aria-label="当前编辑桌宠">
           <span className="editorPetAvatar" aria-hidden="true">
             {selectedPet.avatarImage ? (
               <img src={selectedPet.avatarImage} alt="" />
@@ -288,7 +287,7 @@ export function PetEditor({
                     key={tab.id}
                     disabled={locked}
                     aria-disabled={locked}
-                    title={locked ? "请先保存并应用有效的 LLM 配置" : undefined}
+                    title={locked ? "请先在“AI 服务”中保存有效连接" : undefined}
                     onClick={() => changePanel(tab.id)}
                   >
                     <Icon size={16} />

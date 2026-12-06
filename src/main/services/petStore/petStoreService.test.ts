@@ -166,7 +166,9 @@ describe("petStoreService", () => {
 
     const listRes = await listOnlinePets({}, { fetchImpl: fakeFetch, nowMs: () => nowMs });
     expect(listRes.ok).toBe(true);
+    expect(listRes.appVersion).toBe("1.6.1");
     expect(listRes.items[0]?.slug).toBe("demo-cat");
+    expect(listRes.items[0]?.modelType).toBe("live2d");
 
     const cover1 = await getOnlinePetCover("demo-cat", { fetchImpl: fakeFetch });
     const cover2 = await getOnlinePetCover("demo-cat", { fetchImpl: fakeFetch });
@@ -302,5 +304,93 @@ describe("petStoreService", () => {
 
     // Verify cancel on nonexistent download returns false
     expect(cancelOnlinePetDownload(999)).toEqual({ ok: false });
+  });
+
+  it("filters by modelType and blocks downloads requiring a newer appVersion", async () => {
+    const pkgBytes = Buffer.from("PK\x03\x04vrm-package", "utf8");
+    const fakeSha = crypto.createHash("sha256").update(pkgBytes).digest("hex");
+    let pkgFetched = false;
+    const fakeFetch = (async (input: string | URL) => {
+      const url = String(input);
+      if (url === PET_STORE_ENDPOINT_URL) {
+        return new Response(
+          JSON.stringify({
+            schemaVersion: 1,
+            updatedAt: new Date().toISOString(),
+            mode: "static-oss",
+            staticCatalog: {
+              url: "https://zhuomianling.oss-cn-beijing.aliyuncs.com/pet-store/static-catalog.json"
+            }
+          }),
+          { status: 200 }
+        );
+      }
+      if (url.endsWith("/static-catalog.json")) {
+        return new Response(
+          JSON.stringify({
+            items: [
+              {
+                slug: "live2d-pet",
+                name: "Live2D Pet",
+                version: "1.0.0",
+                summary: "2D",
+                description: "",
+                author: "A",
+                licenseNote: "CC0",
+                tags: [],
+                modelType: "live2d",
+                modelFormat: "cubism2",
+                fileSize: pkgBytes.length,
+                fileSha256: fakeSha,
+                packageUrl: "https://zhuomianling.oss-cn-beijing.aliyuncs.com/pet-store/packages/live2d-pet.zmling",
+                requiresAi: false,
+                requiresGptSoVits: false,
+                hasCustomTheme: false,
+                minAppVersion: "1.6.1",
+                downloadCount: 2,
+                updatedAt: new Date().toISOString()
+              },
+              {
+                slug: "future-vrm-pet",
+                name: "Future VRM",
+                version: "1.0.0",
+                summary: "3D",
+                description: "",
+                author: "A",
+                licenseNote: "CC0",
+                tags: ["二次元"],
+                modelType: "vrm",
+                modelFormat: "vrm",
+                fileSize: pkgBytes.length,
+                fileSha256: fakeSha,
+                packageUrl: "https://zhuomianling.oss-cn-beijing.aliyuncs.com/pet-store/packages/future-vrm-pet.zmling",
+                requiresAi: false,
+                requiresGptSoVits: false,
+                hasCustomTheme: false,
+                minAppVersion: "2.0.0",
+                downloadCount: 5,
+                updatedAt: new Date().toISOString()
+              }
+            ]
+          }),
+          { status: 200 }
+        );
+      }
+      pkgFetched = true;
+      return new Response(pkgBytes, { status: 200 });
+    }) as typeof fetch;
+
+    const list3d = await listOnlinePets({ modelType: "3d" }, { fetchImpl: fakeFetch });
+    expect(list3d.ok).toBe(true);
+    expect(list3d.items.map((item) => item.slug)).toEqual(["future-vrm-pet"]);
+    expect(list3d.items[0]?.modelType).toBe("vrm");
+    expect(list3d.items[0]?.modelFormat).toBe("vrm");
+
+    const blocked = await downloadAndBeginOnlinePetImport("future-vrm-pet", 7, () => undefined, {
+      fetchImpl: fakeFetch
+    });
+    expect(blocked.ok).toBe(false);
+    expect(blocked.message).toContain("v2.0.0");
+    expect(pkgFetched).toBe(false);
   });
 });

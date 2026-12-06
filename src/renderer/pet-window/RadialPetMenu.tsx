@@ -118,7 +118,7 @@ export function RadialPetMenu({
         ...(visionAvailable ? [{
           id: "vision",
           label: "视觉",
-          title: visionActive ? "停止视觉监测" : "打开屏幕观察",
+          title: visionActive ? "停止屏幕观察" : "打开屏幕观察",
           Icon: Eye,
           tone: "vision" as const,
           active: visionActive,

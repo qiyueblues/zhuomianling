@@ -58,7 +58,7 @@ export const DEFAULT_MEMORY_SETTINGS: Readonly<MemorySettings> = Object.freeze({
 });
 
 export const MEMORY_AUTO_CAPTURE_CONSENT_NOTICE =
-  "开启后，仅在 AI 完整成功回复时，本机会保存当前用户消息和用户可见回复，并调用已配置的整理服务生成长期记忆；失败或取消的回复不会保存。你可以随时关闭并在记忆管理中删除记录。";
+  "每次完整对话后，自动提炼值得记住的内容保存在本机；未完成的回复不会记录，可随时在记忆书中关闭或删除。";
 export const MEMORY_AUTO_CAPTURE_CONSENT = "memory-auto-capture-v1" as const;
 export const MEMORY_SOURCE_RETENTION_CONSENT = "memory-source-retention-v1" as const;
 export const MEMORY_SOURCE_EXPORT_CONSENT = "memory-source-export-v1" as const;

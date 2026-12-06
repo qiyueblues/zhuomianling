@@ -276,7 +276,7 @@ export function BasicPanel({
                 rows={2}
                 value={draft.personality}
                 onChange={(event) => updateDraft("personality", event.target.value)}
-                placeholder="写下它的说话风格、情绪特点和互动方式，例如：温柔、容易害羞、会小声鼓励用户。"
+                placeholder="写下它的说话风格、情绪特点和互动方式，例如：温柔、容易害羞、会小声鼓励你。"
               />
             </label>
           </div>
@@ -287,7 +287,6 @@ export function BasicPanel({
         <div className="basicSceneHeader">
           <div>
             <h3 id="basic-scene-heading">适合场景</h3>
-            <p>选择或添加标签，帮助在桌宠详情区展示适用场景。</p>
           </div>
           <span
             className={draft.scenes.length > 0 ? "basicSceneCount active" : "basicSceneCount"}
@@ -580,8 +579,6 @@ function AvatarCropModal({
             />
           </div>
         </div>
-
-        <p className="cropHint">拖动蓝色方框调整位置，滚动鼠标滚轮调整方框大小。</p>
 
         <div className="settingsActions">
           <button className="secondaryAction" type="button" onClick={onCancel}>

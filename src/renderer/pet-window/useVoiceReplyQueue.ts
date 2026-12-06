@@ -141,7 +141,7 @@ export function getVoiceAudioPayloadError(
 ): string | undefined {
   const normalizedBase64 = audioBase64.trim();
   if (!normalizedBase64) {
-    return "语音未播放：声音模型没有返回音频数据。";
+    return "语音播放失败：没有返回音频。";
   }
 
   let binary: string;
@@ -150,7 +150,7 @@ export function getVoiceAudioPayloadError(
     // potentially large reply twice before it is converted to a Blob.
     binary = decodeBase64(normalizedBase64.slice(0, 24));
   } catch {
-    return "语音未播放：声音模型返回了无法读取的音频数据。";
+    return "语音播放失败：音频数据损坏。";
   }
 
   const bytes = Uint8Array.from(binary.slice(0, 16), (character) => character.charCodeAt(0));
@@ -181,22 +181,22 @@ export function getVoiceAudioPayloadError(
   }
 
   if (hasKnownDeclaredFormat && (isWav || isMp3 || isOgg || isAac)) {
-    return "语音未播放：声音模型返回的音频格式与声明格式不一致。";
+    return "语音播放失败：音频格式异常。";
   }
 
   if (isWav || isMp3 || isOgg || isAac) return undefined;
 
-  return "语音未播放：声音模型返回的不是有效的受支持音频。";
+  return "语音播放失败：音频格式不受支持。";
 }
 
 export function getVoicePlaybackErrorMessage(mediaErrorCode?: number): string {
   if (mediaErrorCode === 3) {
-    return "语音未播放：当前环境无法解码生成的音频。";
+    return "语音播放失败：音频损坏，无法播放。";
   }
   if (mediaErrorCode === 4) {
-    return "语音未播放：当前环境不支持生成的音频格式。";
+    return "语音播放失败：不支持当前的音频格式。";
   }
-  return "语音未播放：当前环境未能启动音频播放。";
+  return "语音播放失败，请稍后重试。";
 }
 
 function waitForRetry(delayMs: number): Promise<void> {
@@ -332,7 +332,7 @@ export function useVoiceReplyQueue(
         if (requestId !== requestIdRef.current) {
           return undefined;
         }
-        failureMessage = "请求 GPT-SoVITS 时发生通信错误，请稍后重试。";
+        failureMessage = "无法连接本地语音服务，请稍后重试。";
         if (attempt < segmentMaxAttempts) {
           await waitForRetry(segmentRetryBaseMs * attempt);
         }
@@ -359,7 +359,7 @@ export function useVoiceReplyQueue(
           pendingUrlsRef.current.add(audio.audioUrl);
           return audio;
         }
-        failureMessage = "语音未播放：生成的音频数据无法加载。";
+        failureMessage = "语音播放失败：音频未能加载。";
       }
 
       if (response?.code === "CANCELED") {

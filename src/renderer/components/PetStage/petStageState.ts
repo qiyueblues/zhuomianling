@@ -27,7 +27,7 @@ export function getVoiceReadiness(
     const issue: VoiceConfigurationIssue = {
       code: "root-path",
       summary: "未配置 GPT-SoVITS 本地路径",
-      guidance: "请前往“编辑 → 对话 → 声音模型 → 运行环境”设置。"
+      guidance: "请前往“编辑 → 语音系统 → 声音模型 → 运行环境”设置。"
     };
     return { ready: false, text: issue.summary, issue };
   }
@@ -36,7 +36,7 @@ export function getVoiceReadiness(
     const issue: VoiceConfigurationIssue = {
       code: "model-files",
       summary: "未完整选择 GPT / SoVITS 模型文件",
-      guidance: "请前往“编辑 → 对话 → 声音模型 → 模型文件”补充。"
+      guidance: "请前往“编辑 → 语音系统 → 声音模型 → 模型文件”补充。"
     };
     return { ready: false, text: issue.summary, issue };
   }
@@ -45,7 +45,7 @@ export function getVoiceReadiness(
     const issue: VoiceConfigurationIssue = {
       code: "reference-audio",
       summary: "未配置参考音频",
-      guidance: "请前往“编辑 → 对话 → 声音模型 → 参考音频”选择文件。"
+      guidance: "请前往“编辑 → 语音系统 → 声音模型 → 参考音频”选择文件。"
     };
     return { ready: false, text: issue.summary, issue };
   }
@@ -54,7 +54,7 @@ export function getVoiceReadiness(
     const issue: VoiceConfigurationIssue = {
       code: "reference-text",
       summary: "参考文本缺失",
-      guidance: "请前往“编辑 → 对话 → 声音模型 → 参考文本”补充音频对应文字。"
+      guidance: "请前往“编辑 → 语音系统 → 声音模型 → 参考文本”补充音频对应文字。"
     };
     return { ready: false, text: issue.summary, issue };
   }

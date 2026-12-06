@@ -47,6 +47,7 @@ import type { PetDefinition } from "../../../shared/types/pet";
 import {
   MEMORY_CHAPTER_META,
   MEMORY_ORIGIN_LABELS,
+  MEMORY_PROVIDER_STATE_LABELS,
   advanceMemoryBookPage,
   createMemoryBookRouteState,
   formatMemoryDate,
@@ -238,7 +239,7 @@ function MemoryOnboardingDialog({
             <div className="memoryOnboardingPageInner">
               <span className="memoryOnboardingPageHeader">
                 <MoonStar size={14} />
-                <span>CHAPTER I</span>
+                <span>序章</span>
               </span>
               <span className="memoryOnboardingPageMark"><BookOpen size={34} /></span>
               <strong className="memoryOnboardingPageTitle">{petName} 的记忆书</strong>
@@ -254,7 +255,7 @@ function MemoryOnboardingDialog({
           <div className="memoryOnboardingTurnSheet" aria-hidden="true">
             <div className="memoryOnboardingSheetFront">
               <span className="memoryOnboardingSheetEmblem"><MoonStar size={24} /></span>
-              <span className="memoryOnboardingSheetCaption">MEMORY BOOK</span>
+              <span className="memoryOnboardingSheetCaption">记忆书</span>
             </div>
             <div className="memoryOnboardingSheetBack">
               <span className="memoryOnboardingSheetRule" />
@@ -274,9 +275,9 @@ function MemoryOnboardingDialog({
                 {isOnboardingPrompt ? (
                   <>
                     <div className="memoryOnboardingSigil" aria-hidden="true"><MoonStar size={26} /><Sparkles size={16} /></div>
-                    <p className="memoryOnboardingKicker">MEMORY BOOK · 首次启用</p>
+                    <p className="memoryOnboardingKicker">首次启用</p>
                     <h2 id="memory-onboarding-title">让记忆书开始回应你</h2>
-                    <p id="memory-onboarding-description">开启后，{petName} 会在对话中回想与你有关的记忆，并在完整回复后整理值得长期保存的内容。</p>
+                    <p id="memory-onboarding-description">开启后，{petName} 会在对话中回想与你有关的记忆，并在聊天后自动整理值得记住的内容。</p>
                     {error ? <div className="memoryOnboardingError" role="alert"><AlertTriangle size={17} />{error}</div> : null}
                     <div className="memoryOnboardingActions">
                       <button className="secondaryAction" type="button" disabled={busy} onClick={onDecline}>暂不启用</button>
@@ -288,14 +289,14 @@ function MemoryOnboardingDialog({
                     <div className="memoryOnboardingEntranceAvatar" aria-hidden="true">
                       {petAvatarImage ? <img src={petAvatarImage} alt="" /> : petAvatarFallback}
                     </div>
-                    <p className="memoryOnboardingKicker">MEMORY BOOK</p>
+                    <p className="memoryOnboardingKicker">记忆书</p>
                     <h2 className="memoryOnboardingEntranceTitle">{petName}</h2>
                     <p className="memoryOnboardingEntranceCount">
                       {memoryCount !== undefined ? `收录 ${memoryCount} 条记忆` : "正在唤醒记忆书…"}
                     </p>
                     <span className="memoryOnboardingEntranceHint">
                       <Sparkles size={14} />
-                      {isLoadingCover ? "读取记忆中" : "星光缓缓展开"}
+                      {isLoadingCover ? "读取记忆中…" : "正在翻开…"}
                     </span>
                   </>
                 )}
@@ -498,7 +499,7 @@ function MemoryCard({
         {memory.tags.length ? <span className="memoryTags">{memory.tags.map((tag) => <em key={tag}>#{tag}</em>)}</span> : null}
       </button>
       <footer>
-        <span title={`更新于 ${formatMemoryDate(memory.updatedAt)}`}>修订 {memory.revision}</span>
+        {memory.revision > 1 ? <span title={`更新于 ${formatMemoryDate(memory.updatedAt)}`}>已编辑</span> : <span />}
         <div>
           <button className="memoryIconButton" type="button" aria-label={memory.important ? "取消重要" : "标记重要"} onClick={onToggleImportant}>
             <Star size={16} fill={memory.important ? "currentColor" : "none"} />
@@ -545,16 +546,16 @@ function MemorySettingsPanel({
           <div className="memoryRetentionConsentLead">
             <span aria-hidden="true"><MessageSquareQuote size={25} /></span>
             <div>
-              <p className="eyebrow">来源追溯</p>
-              <h3>保存生成记忆所依据的一轮对话</h3>
-              <p>开启后，新记忆可以在详情中查看当时的用户消息和桌宠回复，帮助你判断这条记忆是怎样整理出来的。开启对话召回后，相关原文也会随记忆发送给当前配置的 AI。</p>
+              <p className="eyebrow">来源对话</p>
+              <h3>保存这条记忆对应的原对话</h3>
+              <p>开启后，新记忆可在详情里回看当时你说的话和桌宠的回复。开启对话记忆后，相关原对话也会随记忆一起发给 AI。</p>
             </div>
           </div>
           <div className="memoryRetentionConsentPoints">
-            <p><HardDrive size={19} aria-hidden="true" /><span><strong>会增加本机存储占用</strong>来源文本会随对话逐渐积累；此选项本身不会让记忆模型额外常驻运行内存。</span></p>
-            <p><BookOpen size={19} aria-hidden="true" /><span><strong>可从记忆详情追溯</strong>打开一条已保留来源的记忆，点击“查看来源对话”即可查看。</span></p>
+            <p><HardDrive size={19} aria-hidden="true" /><span><strong>会占用少量硬盘空间</strong>对话原文会随聊天逐渐增多，不会额外占用运行内存。</span></p>
+            <p><BookOpen size={19} aria-hidden="true" /><span><strong>可在记忆详情中回看</strong>点开记忆详情里的“查看来源对话”即可查看。</span></p>
           </div>
-          <p className="memoryRetentionConsentFootnote"><CircleAlert size={17} aria-hidden="true" />之后关闭只会停止保存新的来源对话；已有来源仍跟随对应记忆一起管理和删除。</p>
+          <p className="memoryRetentionConsentFootnote"><CircleAlert size={17} aria-hidden="true" />之后关闭只会停止保存新的原对话，已有记录会随对应记忆一起保留或删除。</p>
           <div className="memoryDialogActions">
             <button className="secondaryAction" type="button" onClick={() => finishSourceRetentionConfirmation(false)}>暂不开启</button>
             <button className="primaryAction" type="button" onClick={() => finishSourceRetentionConfirmation(true)}>我知道了，开启</button>
@@ -569,9 +570,9 @@ function MemorySettingsPanel({
       <div className="memorySettingsPanel">
         <section>
           <h3>对话记忆</h3>
-          <label className="memoryToggleRow"><span><strong>在对话中召回</strong><small>用相关记忆及已保留的来源对话帮助桌宠理解上下文</small></span><input type="checkbox" checked={draft.recallEnabled} onChange={(event) => setDraft({ ...draft, recallEnabled: event.target.checked })} /></label>
+          <label className="memoryToggleRow"><span><strong>聊天时参考记忆</strong><small>结合相关记忆和原对话，让桌宠更懂上下文</small></span><input type="checkbox" checked={draft.recallEnabled} onChange={(event) => setDraft({ ...draft, recallEnabled: event.target.checked })} /></label>
           <label className="memoryToggleRow"><span><strong>自动整理新记忆</strong><small>{MEMORY_AUTO_CAPTURE_CONSENT_NOTICE}</small></span><input type="checkbox" checked={draft.autoCaptureEnabled} onChange={(event) => setDraft({ ...draft, autoCaptureEnabled: event.target.checked })} /></label>
-          <label className="memoryToggleRow"><span><strong>保留来源对话</strong><small id={sourceRetentionHelpId}>生成记忆所依据的一轮对话会保存在当前桌宠的本机记忆目录中</small></span><input ref={sourceRetentionToggleRef} type="checkbox" checked={draft.retainSources} aria-describedby={sourceRetentionHelpId} onChange={(event) => {
+          <label className="memoryToggleRow"><span><strong>保留来源对话</strong><small id={sourceRetentionHelpId}>将整理记忆时的那轮原对话保存在本机</small></span><input ref={sourceRetentionToggleRef} type="checkbox" checked={draft.retainSources} aria-describedby={sourceRetentionHelpId} onChange={(event) => {
             if (event.target.checked) {
               setConfirmSourceRetention(true);
             } else {
@@ -579,20 +580,20 @@ function MemorySettingsPanel({
             }
           }} /></label>
           <div className="memorySettingsGrid">
-            <label>每次召回条数<input type="number" min={1} max={10} value={draft.recallLimit} onChange={(event) => setDraft({ ...draft, recallLimit: Number(event.target.value) })} /></label>
-            <label>上下文字符预算<input type="number" min={512} max={4096} step={128} value={draft.contextBudgetChars} onChange={(event) => setDraft({ ...draft, contextBudgetChars: Number(event.target.value) })} /></label>
+            <label>每次最多参考条数<input type="number" min={1} max={10} value={draft.recallLimit} onChange={(event) => setDraft({ ...draft, recallLimit: Number(event.target.value) })} /></label>
+            <label>记忆参考字数上限<input type="number" min={512} max={4096} step={128} value={draft.contextBudgetChars} onChange={(event) => setDraft({ ...draft, contextBudgetChars: Number(event.target.value) })} /></label>
           </div>
         </section>
         <section className="memoryServiceStatus">
           <h3>服务状态</h3>
-          <p><span>整理服务</span><strong>{status?.provider.state ?? "未知"}</strong></p>
-          <p><span>派生索引</span><strong>{status?.indexState === "pending" ? "待同步" : "已同步"}</strong></p>
-          <p><span>待整理回合</span><strong>{status?.pendingCaptures ?? 0}</strong></p>
-          <p><span>失败队列</span><strong>{status?.deadLetters ?? 0}</strong></p>
+          <p><span>整理服务</span><strong>{status ? (MEMORY_PROVIDER_STATE_LABELS[status.provider.state] ?? "未知") : "未知"}</strong></p>
+          <p><span>搜索索引</span><strong>{status?.indexState === "pending" ? "待更新" : "正常"}</strong></p>
+          <p><span>待整理对话</span><strong>{status?.pendingCaptures ?? 0}</strong></p>
+          <p><span>整理失败</span><strong>{status?.deadLetters ?? 0}</strong></p>
           {status?.provider.message ? <small>{status.provider.message}</small> : null}
           <div className="memoryInlineActions">
             <button className="secondaryAction" type="button" disabled={busy} onClick={onTestProvider}><RefreshCw size={16} />测试服务</button>
-            <button className="secondaryAction" type="button" disabled={busy} onClick={onRebuild}><RotateCcw size={16} />重建索引</button>
+            <button className="secondaryAction" type="button" disabled={busy} onClick={onRebuild}><RotateCcw size={16} />更新索引</button>
           </div>
         </section>
         <div className="memoryDialogActions">
@@ -744,7 +745,7 @@ export function MemoryBook({ pet, initialState, onStateChange, onBack }: MemoryB
 
   const refreshOverview = useCallback(async (): Promise<void> => {
     if (!api) {
-      setError("当前页面未获得主窗口记忆管理能力。请从桌面灵主窗口打开记忆书。");
+      setError("请从桌面灵主窗口打开记忆书。");
       curtainResolvedRef.current = true;
       setCurtainPhase("done");
       setLoading(false);
@@ -976,7 +977,7 @@ export function MemoryBook({ pet, initialState, onStateChange, onBack }: MemoryB
       setSourceConversation({
         memory,
         loading: false,
-        error: "这条记忆标记为已保留来源，但对应的一轮对话没有找到。原记忆仍然可以正常使用。"
+        error: "未找到对应的原对话记录，不影响查看这条记忆。"
       });
       return;
     }
@@ -1078,7 +1079,7 @@ export function MemoryBook({ pet, initialState, onStateChange, onBack }: MemoryB
     const result = await api.rebuildIndex(pet.id);
     setBusy(false);
     if (!result.ok) { setError(memoryErrorMessage(result.error)); return; }
-    refreshAfterMutation(`索引已重建，共处理 ${result.value.indexedCount} 条记忆`);
+    refreshAfterMutation(`搜索索引已更新，共处理 ${result.value.indexedCount} 条记忆`);
   };
 
   const exportMemories = async (): Promise<void> => {
@@ -1148,9 +1149,9 @@ export function MemoryBook({ pet, initialState, onStateChange, onBack }: MemoryB
       setUndo(undefined);
       setDateFilterOpen(false);
       updateRoute({ ...createMemoryBookRouteState(), animationsEnabled: route.animationsEnabled });
-      refreshAfterMutation(`已恢复 ${result.value.importedCount} 条记忆，跳过 ${result.value.skippedCount} 条已有记录${result.value.indexState === "pending" ? "；索引待同步" : ""}`);
+      refreshAfterMutation(`已恢复 ${result.value.importedCount} 条记忆，跳过 ${result.value.skippedCount} 条已有记录${result.value.indexState === "pending" ? "；搜索索引将在稍后更新" : ""}`);
     } catch {
-      if (sequence === importSequenceRef.current) setImportError("恢复结果未能返回，请刷新记忆书确认后重试。");
+      if (sequence === importSequenceRef.current) setImportError("未能获取恢复结果，请刷新记忆书确认后重试。");
     } finally {
       if (sequence === importSequenceRef.current) setBusy(false);
     }
@@ -1211,7 +1212,7 @@ export function MemoryBook({ pet, initialState, onStateChange, onBack }: MemoryB
         cursor = result.value.nextCursor;
         cursors.push(cursor);
       }
-      setError("这条记忆已不在当前账本中，请刷新后重试。");
+      setError("找不到这条记忆，可能已被删除，请刷新后重试。");
     } finally {
       setBusy(false);
     }
@@ -1280,7 +1281,7 @@ export function MemoryBook({ pet, initialState, onStateChange, onBack }: MemoryB
         <div className="memoryBookIdentity"><BookOpen size={18} /><span>{pet.name} 的记忆书</span></div>
         <div className="memoryBookTopActions">
           <span className={`memoryStatusPill ${statusTone}`} title={status?.provider.message ?? "记忆服务状态"}>
-            <span />{statusTone === "ready" ? "已同步" : statusTone === "warning" ? "待维护" : "本机账本"}
+            <span />{statusTone === "ready" ? "已同步" : statusTone === "warning" ? "需更新" : "仅本机"}
           </span>
           <button className="memoryIconButton" type="button" aria-label="记忆设置" onClick={() => setSettingsOpen(true)}><Settings size={18} /></button>
         </div>
@@ -1354,7 +1355,7 @@ export function MemoryBook({ pet, initialState, onStateChange, onBack }: MemoryB
         </div>
       ) : null}
 
-      {loading && curtainPhase === "done" ? <div className="memoryCenteredState memoryLoadingState" role="status"><div className="memoryLoadingBook" aria-hidden="true"><span /><span /><MoonStar size={24} /></div><h2>正在唤醒记忆书</h2><p>读取当前桌宠的本机账本与状态…</p></div> : null}
+      {loading && curtainPhase === "done" ? <div className="memoryCenteredState memoryLoadingState" role="status"><div className="memoryLoadingBook" aria-hidden="true"><span /><span /><MoonStar size={24} /></div><h2>正在打开记忆书</h2><p>正在读取记忆…</p></div> : null}
 
       {!loading && route.section === "cover" ? (
         <div className="memoryCoverScene">
@@ -1362,13 +1363,13 @@ export function MemoryBook({ pet, initialState, onStateChange, onBack }: MemoryB
             <span className="memoryCoverBinding" />
             <span className="memoryCoverOrbit" aria-hidden="true"><MoonStar size={28} /><Sparkles size={15} /></span>
             <span className="memoryCoverAvatar">{pet.avatarImage ? <img src={pet.avatarImage} alt="" /> : avatarFallback(pet)}</span>
-            <span className="memoryCoverKicker">MEMORY BOOK</span>
+            <span className="memoryCoverKicker">记忆书</span>
             <strong>{pet.name}</strong>
             <span className="memoryCoverCount">收录 {summary?.total ?? 0} 条记忆</span>
-            <span className="memoryCoverOpen"><BookOpen size={17} />点击或按 Enter 翻开</span>
+            <span className="memoryCoverOpen"><BookOpen size={17} />点击翻开</span>
           </button>
           <div className="memoryContents" aria-label="章节目录">
-            <p className="eyebrow">Contents</p><h2>四个章节，记录相伴点滴</h2>
+            <p className="eyebrow">目录</p><h2>四个章节，记录相伴点滴</h2>
             {MEMORY_CHAPTERS.map((chapter, index) => <button key={chapter} type="button" onClick={() => selectChapter(chapter)}><span>{String(index + 1).padStart(2, "0")}</span><span><strong>{MEMORY_CHAPTER_META[chapter].label}</strong><small>{MEMORY_CHAPTER_META[chapter].description}</small></span><em>{summary?.byChapter[chapter] ?? 0}</em></button>)}
             {summary?.total === 0 ? <div className="memoryCoverEmpty"><CircleAlert size={18} /><span>这本书还是空白。可以先手动写下一条记忆。</span></div> : null}
           </div>
@@ -1380,7 +1381,7 @@ export function MemoryBook({ pet, initialState, onStateChange, onBack }: MemoryB
           <header className="memoryReadingHeader">
             <div className="memoryReadingTitle">
               {(route.displayMode !== "book" || !records.length) ? <button className="memoryHeaderReturnButton" type="button" title="回到封面" aria-label="回到封面" onClick={returnToCover}><ChevronLeft size={21} strokeWidth={2.2} /></button> : null}
-              <div><p className="eyebrow">Chapter</p><h1 ref={pageHeadingRef} tabIndex={-1}>{chapterTitle}</h1><p aria-live="polite">第 {pageNumber} 页 · 本页 {records.length} 条</p></div>
+              <div><p className="eyebrow">章节</p><h1 ref={pageHeadingRef} tabIndex={-1}>{chapterTitle}</h1><p aria-live="polite">第 {pageNumber} 页 · 本页 {records.length} 条</p></div>
             </div>
             <div className="memoryViewControls" aria-label="阅读显示">
               <button className={route.displayMode === "book" ? "active" : ""} type="button" aria-pressed={route.displayMode === "book"} onClick={() => updateRoute({ displayMode: "book" }, true)}><BookOpen size={16} />书页</button>
@@ -1390,8 +1391,8 @@ export function MemoryBook({ pet, initialState, onStateChange, onBack }: MemoryB
           </header>
 
           {error ? <div className="memoryInlineError" role="alert"><AlertTriangle size={20} /><span><strong>无法完成读取</strong>{error}</span><button type="button" onClick={() => setRefreshSequence((value) => value + 1)}>重试</button></div> : null}
-          {status?.provider.state !== "ready" ? <div className="memoryProviderNotice"><CircleAlert size={18} /><span><strong>{status?.provider.state === "disabled" ? "整理服务未启用" : "整理服务暂不可用"}</strong>手动记忆与本机账本仍可使用。{status?.provider.message ? ` ${status.provider.message}` : ""}</span><button type="button" onClick={() => setSettingsOpen(true)}>查看设置</button></div> : null}
-          {(status?.indexState === "pending" || status?.provider.state === "index-dirty") ? <div className="memoryProviderNotice warning"><RefreshCw size={18} /><span><strong>派生索引需要维护</strong>账本内容仍可读；重建只会从账本生成索引。</span><button type="button" onClick={() => void runStatusAction("rebuild")}>重建索引</button></div> : null}
+          {status?.provider.state !== "ready" ? <div className="memoryProviderNotice"><CircleAlert size={18} /><span><strong>{status?.provider.state === "disabled" ? "自动整理未开启" : "自动整理暂不可用"}</strong>手动记录和已保存的记忆仍可正常使用。{status?.provider.message ? ` ${status.provider.message}` : ""}</span><button type="button" onClick={() => setSettingsOpen(true)}>查看设置</button></div> : null}
+          {(status?.indexState === "pending" || status?.provider.state === "index-dirty") ? <div className="memoryProviderNotice warning"><RefreshCw size={18} /><span><strong>搜索索引需要更新</strong>现有记忆仍可查看，更新不会修改记忆内容。</span><button type="button" onClick={() => void runStatusAction("rebuild")}>更新索引</button></div> : null}
 
           {showPageLoading && !records.length && !hasResolvedPage ? <div className="memoryCenteredState compact memoryDelayedLoading" role="status"><BookOpen size={25} /><span>正在翻页…</span></div> : null}
           {!records.length && !error && (hasResolvedPage || !pageLoading) ? (
@@ -1448,7 +1449,7 @@ export function MemoryBook({ pet, initialState, onStateChange, onBack }: MemoryB
         />
       ) : null}
       {editor ? <MemoryEditor state={editor} busy={busy} onClose={() => setEditor(undefined)} onSubmit={(value) => void saveEditor(value)} /> : null}
-      {readingMemory ? <MemoryDialog title={MEMORY_CHAPTER_META[readingMemory.chapter].label} onClose={() => setReadingMemory(undefined)} wide><article className="memoryDetail"><p>{readingMemory.content}</p>{readingMemory.tags.length ? <div className="memoryTags">{readingMemory.tags.map((tag) => <em key={tag}>#{tag}</em>)}</div> : null}<dl><div><dt>来源</dt><dd>{MEMORY_ORIGIN_LABELS[readingMemory.origin]}</dd></div><div><dt>来源时间</dt><dd>{formatMemoryDate(readingMemory.sourceTime)}</dd></div><div><dt>最后更新</dt><dd>{formatMemoryDate(readingMemory.updatedAt)}</dd></div><div><dt>来源对话</dt><dd>{readingMemory.sourceAvailable ? <button className="memorySourceLink" type="button" onClick={() => void openSourceConversation(readingMemory)}><MessageSquareQuote size={16} aria-hidden="true" />查看来源对话</button> : "未保存"}</dd></div><div><dt>版本</dt><dd>{readingMemory.revision}</dd></div></dl><div className="memoryDialogActions">{route.query ? <button className="secondaryAction" type="button" disabled={busy} onClick={() => void locateInChapter(readingMemory)}><BookOpen size={16} />在章节中定位</button> : null}<button className="secondaryAction dangerText" type="button" onClick={() => void forgetMemory(readingMemory)}><Trash2 size={16} />忘记</button><button className="primaryAction" type="button" onClick={() => { setEditor({ mode: "edit", memory: readingMemory }); setReadingMemory(undefined); }}><Pencil size={16} />编辑</button></div></article></MemoryDialog> : null}
+      {readingMemory ? <MemoryDialog title={MEMORY_CHAPTER_META[readingMemory.chapter].label} onClose={() => setReadingMemory(undefined)} wide><article className="memoryDetail"><p>{readingMemory.content}</p>{readingMemory.tags.length ? <div className="memoryTags">{readingMemory.tags.map((tag) => <em key={tag}>#{tag}</em>)}</div> : null}<dl><div><dt>来源</dt><dd>{MEMORY_ORIGIN_LABELS[readingMemory.origin]}</dd></div><div><dt>来源时间</dt><dd>{formatMemoryDate(readingMemory.sourceTime)}</dd></div><div><dt>最后更新</dt><dd>{formatMemoryDate(readingMemory.updatedAt)}</dd></div><div><dt>来源对话</dt><dd>{readingMemory.sourceAvailable ? <button className="memorySourceLink" type="button" onClick={() => void openSourceConversation(readingMemory)}><MessageSquareQuote size={16} aria-hidden="true" />查看来源对话</button> : "未保存"}</dd></div></dl><div className="memoryDialogActions">{route.query ? <button className="secondaryAction" type="button" disabled={busy} onClick={() => void locateInChapter(readingMemory)}><BookOpen size={16} />在章节中定位</button> : null}<button className="secondaryAction dangerText" type="button" onClick={() => void forgetMemory(readingMemory)}><Trash2 size={16} />忘记</button><button className="primaryAction" type="button" onClick={() => { setEditor({ mode: "edit", memory: readingMemory }); setReadingMemory(undefined); }}><Pencil size={16} />编辑</button></div></article></MemoryDialog> : null}
       {sourceConversation ? <MemoryDialog title="来源对话" onClose={closeSourceConversation} wide><MemorySourcePanel petName={pet.name} source={sourceConversation.source} loading={sourceConversation.loading} error={sourceConversation.error} memoryWasEdited={sourceConversation.memory.revision > 1} onRetry={() => void openSourceConversation(sourceConversation.memory)} onBack={closeSourceConversation} /></MemoryDialog> : null}
       {settingsOpen && status ? <MemorySettingsPanel settings={status.settings} status={status} busy={busy} onClose={() => setSettingsOpen(false)} onSave={(value) => void saveSettings(value)} onTestProvider={() => void runStatusAction("test")} onRebuild={() => void runStatusAction("rebuild")} /> : null}
       {exportOpen ? <MemoryDialog title="导出记忆备份" onClose={() => { if (!busy) setExportOpen(false); }}><MemoryBackupExportPanel includeSources={includeSources} busy={busy} error={exportError} onIncludeSources={setIncludeSources} onExport={() => void exportMemories()} /></MemoryDialog> : null}

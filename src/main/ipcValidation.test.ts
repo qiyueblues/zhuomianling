@@ -45,7 +45,9 @@ describe("validateIpcArguments", () => {
 
   it("validates main-window pet-store requests and rejects arbitrary URLs or paths", () => {
     expect(() => validateIpcArguments("pet-store:list", [])).not.toThrow();
-    expect(() => validateIpcArguments("pet-store:list", [{ q: "cat", sort: "latest", page: 2, pageSize: 10 }])).not.toThrow();
+    expect(() => validateIpcArguments("pet-store:list", [{ q: "cat", modelType: "live2d", sort: "latest", page: 2, pageSize: 10 }])).not.toThrow();
+    expect(() => validateIpcArguments("pet-store:list", [{ modelType: "3d" }])).not.toThrow();
+    expect(() => validateIpcArguments("pet-store:list", [{ modelType: "mmd" }])).toThrow(/modelType/);
     expect(() => validateIpcArguments("pet-store:list", [{ sort: "invalid" }])).toThrow(/sort/);
     expect(() => validateIpcArguments("pet-store:get-cover", ["demo-cat"])).not.toThrow();
     expect(() => validateIpcArguments("pet-store:get-cover", ["../demo-cat"])).toThrow(/slug/);
