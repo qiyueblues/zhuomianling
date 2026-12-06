@@ -304,17 +304,19 @@ export function ThemePanel({
   };
 
   return (
-    <div className="editorPanel">
-      <div className="panelTitleRow">
+    <div className="editorPanel themePanel">
+      <div className="panelTitleRow themePanelTitleRow">
         <div>
           <h2>主题风格</h2>
           <p>为右键快捷菜单、聊天框和字幕气泡选择整体外观；导入主题会一直保留，直到手动删除。</p>
         </div>
-        <button className="secondaryAction" type="button" onClick={() => setImportDialogOpen(true)}>
-          <Upload size={17} />
-          导入主题风格
-        </button>
-        <span className="localBadge">按桌宠保存</span>
+        <div className="themePanelTitleActions">
+          <span className="localBadge themeScopeBadge">按桌宠保存</span>
+          <button className="secondaryAction" type="button" onClick={() => setImportDialogOpen(true)}>
+            <Upload size={15} aria-hidden="true" />
+            导入主题风格
+          </button>
+        </div>
       </div>
 
       <section className="uiThemeSection" aria-label="主题风格">

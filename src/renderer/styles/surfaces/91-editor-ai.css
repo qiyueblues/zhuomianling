@@ -1,0 +1,1026 @@
+/*
+ * Apple-Material surface polish for AI, Vision, and Voice Input editor panels.
+ * Strictly scoped to .llmConfigPanel, .visionPanel, and .voiceInputPanel.
+ * Reuses shared tokens and primitives (.editorSectionCard, .editorStepBadge,
+ * .editorSlider) defined in 89-editor-foundation.css without overriding them.
+ */
+
+/* --------------------------------------------------------------------------
+ * Shared scoped rhythm (headers, alerts, secret inputs, dropdown stacking)
+ * -------------------------------------------------------------------------- */
+.editorShell .llmConfigPanel,
+.editorShell .visionPanel,
+.editorShell .voiceInputPanel {
+  align-content: start;
+  gap: 16px;
+}
+
+.editorShell .llmConfigPanel .panelTitleRow,
+.editorShell .visionPanel .panelTitleRow,
+.editorShell .voiceInputPanel .panelTitleRow {
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.editorShell .llmConfigPanel .panelTitleRow > div,
+.editorShell .visionPanel .panelTitleRow > div,
+.editorShell .voiceInputPanel .panelTitleRow > div {
+  min-width: 0;
+}
+
+.editorShell .llmConfigPanel .panelTitleRow .connectionBadge,
+.editorShell .visionPanel .panelTitleRow .connectionBadge,
+.editorShell .voiceInputPanel .panelTitleRow .connectionBadge {
+  flex: 0 0 auto;
+  margin-top: 2px;
+}
+
+/* Keep inline feedback alerts crisply tinted over legacy 65-apple-material white wash */
+.editorShell .llmConfigPanel .settingsResult,
+.editorShell .visionPanel .settingsResult,
+.editorShell .voiceInputPanel .settingsResult {
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 13px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  font-size: 12.5px;
+  font-weight: var(--ui-weight-medium);
+  line-height: 1.48;
+  box-shadow: none;
+}
+
+.editorShell .llmConfigPanel .settingsResult > svg,
+.editorShell .visionPanel .settingsResult > svg,
+.editorShell .voiceInputPanel .settingsResult > svg {
+  flex: 0 0 auto;
+  margin-top: 1px;
+}
+
+.editorShell .llmConfigPanel .settingsResult.ok,
+.editorShell .visionPanel .settingsResult.ok,
+.editorShell .voiceInputPanel .settingsResult.ok {
+  border-color: rgba(36, 138, 61, 0.2);
+  background: rgba(235, 249, 240, 0.94);
+  color: var(--ui-success);
+}
+
+.editorShell .llmConfigPanel .settingsResult.error,
+.editorShell .visionPanel .settingsResult.error,
+.editorShell .voiceInputPanel .settingsResult.error {
+  border-color: rgba(215, 0, 21, 0.2);
+  background: rgba(255, 243, 242, 0.95);
+  color: #b42318;
+}
+
+.editorShell .llmConfigPanel .compactResult,
+.editorShell .visionPanel .compactResult,
+.editorShell .voiceInputPanel .compactResult {
+  padding: 7px 11px;
+  font-size: 12px;
+}
+
+/* Ensure open AppleSelect popovers float above sibling cards and sticky footer */
+.editorShell .llmConfigPanel .llmSection:has(.appleSelect.open),
+.editorShell .visionPanel .visionStepCard:has(.appleSelect.open) {
+  position: relative;
+  z-index: 40;
+}
+
+/* Shared AppleSelect text weight calibration (replaces legacy 760 / 15px values) */
+.editorShell .llmConfigPanel .appleSelectButton,
+.editorShell .visionPanel .appleSelectButton {
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: var(--ui-radius-control);
+}
+
+.editorShell .llmConfigPanel .appleSelectValue,
+.editorShell .visionPanel .appleSelectValue {
+  font-size: 13.5px;
+  font-weight: var(--ui-weight-control);
+  line-height: 1.35;
+}
+
+.editorShell .llmConfigPanel .appleSelectValue.placeholder,
+.editorShell .visionPanel .appleSelectValue.placeholder {
+  color: #8c99a8;
+  font-weight: var(--ui-weight-body);
+}
+
+/* Shared secret input icon & reveal toggle refinement */
+.editorShell .llmConfigPanel .secretInputWrap > svg,
+.editorShell .visionPanel .secretInputWrap > svg {
+  left: 12px;
+  color: var(--ui-soft);
+}
+
+.editorShell .llmConfigPanel .secretInputToggle,
+.editorShell .visionPanel .secretInputToggle {
+  right: 5px;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  color: var(--ui-soft);
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.editorShell .llmConfigPanel .secretInputToggle:hover:not(:disabled),
+.editorShell .visionPanel .secretInputToggle:hover:not(:disabled) {
+  background: var(--ui-surface-hover);
+  color: var(--ui-accent-ink);
+}
+
+.editorShell .llmConfigPanel .secretInputToggle:focus-visible,
+.editorShell .visionPanel .secretInputToggle:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 1px;
+}
+
+/* Scoped switch calibration & keyboard focus visibility */
+.editorShell .visionPanel .settingsSwitch input:checked + span,
+.editorShell .voiceInputPanel .settingsSwitch input:checked + span {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.editorShell .visionPanel .settingsSwitch input:focus-visible + span,
+.editorShell .voiceInputPanel .settingsSwitch input:focus-visible + span {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 2px;
+  box-shadow: var(--ui-focus-ring);
+}
+
+.editorShell .visionPanel .settingsSwitch.disabled,
+.editorShell .voiceInputPanel .settingsSwitch.disabled,
+.editorShell .visionPanel .settingsSwitch input:disabled + span,
+.editorShell .voiceInputPanel .settingsSwitch input:disabled + span {
+  cursor: not-allowed;
+}
+
+/* --------------------------------------------------------------------------
+ * 1. AiPanel (.llmConfigPanel)
+ * -------------------------------------------------------------------------- */
+.editorShell .llmConfigPanel .connectionBadge.dirty {
+  border-color: rgba(0, 122, 255, 0.22);
+  background: rgba(0, 122, 255, 0.1);
+  color: var(--ui-accent-ink);
+}
+
+.editorShell .llmConfigPanel .llmConfigFlow {
+  display: grid;
+  max-width: none;
+  gap: 14px;
+}
+
+.editorShell .llmConfigPanel .llmSection {
+  gap: 15px;
+  padding: 17px 19px;
+}
+
+.editorShell .llmConfigPanel .llmSectionHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.editorShell .llmConfigPanel .llmSectionHeading {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.editorShell .llmConfigPanel .llmSectionHeadingCopy {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.editorShell .llmConfigPanel .llmSectionHeading h3 {
+  margin: 2px 0 0;
+  color: var(--ui-ink);
+  font-size: 14.5px;
+  font-weight: var(--ui-weight-heading);
+  letter-spacing: -0.01em;
+  line-height: 1.35;
+}
+
+.editorShell .llmConfigPanel .llmSectionHeading p {
+  margin: 1px 0 0;
+  color: var(--ui-muted);
+  font-size: 12.5px;
+  font-weight: var(--ui-weight-body);
+  line-height: 1.48;
+}
+
+/* Comfortable readable form measure on wide windows */
+.editorShell .llmConfigPanel .llmSettingsForm,
+.editorShell .llmConfigPanel .llmModelField {
+  width: 100%;
+  max-width: 600px;
+}
+
+.editorShell .llmConfigPanel .llmSettingsForm {
+  display: grid;
+  gap: 14px;
+}
+
+.editorShell .llmConfigPanel .settingsField {
+  gap: 6px;
+}
+
+.editorShell .llmConfigPanel .llmSettingsForm .settingsField input:not([type="range"]):not([type="checkbox"]):not([type="radio"]) {
+  min-height: 40px;
+  padding: 0 12px;
+  font-size: 13.5px;
+  font-weight: var(--ui-weight-control);
+  line-height: 1.45;
+}
+
+.editorShell .llmConfigPanel .llmSettingsForm .settingsField .secretInputWrap input:not([type="range"]):not([type="checkbox"]):not([type="radio"]) {
+  padding: 0 42px 0 36px;
+}
+
+.editorShell .llmConfigPanel .llmFieldHint {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 2px 0 0;
+  color: var(--ui-muted);
+  font-size: 12px;
+  font-weight: var(--ui-weight-body);
+  line-height: 1.48;
+}
+
+.editorShell .llmConfigPanel .llmFieldHint svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  color: var(--ui-soft);
+}
+
+.editorShell .llmConfigPanel .llmFieldHint.warning {
+  color: var(--ui-warning);
+  font-weight: var(--ui-weight-medium);
+}
+
+.editorShell .llmConfigPanel .llmFieldHint.warning svg {
+  color: var(--ui-warning);
+}
+
+.editorShell .llmConfigPanel .llmInlineAction {
+  flex: 0 0 auto;
+  min-height: 34px;
+  padding: 0 13px;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: var(--ui-weight-label);
+  white-space: nowrap;
+}
+
+.editorShell .llmConfigPanel .llmCapabilityCard {
+  display: grid;
+  gap: 11px;
+  padding: 13px 15px;
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: 12px;
+  background: var(--ui-surface-subtle);
+  box-shadow: none;
+}
+
+.editorShell .llmConfigPanel .llmCapabilityCard.verified {
+  border-color: rgba(36, 138, 61, 0.18);
+  background: rgba(242, 251, 245, 0.86);
+}
+
+.editorShell .llmConfigPanel .llmCapabilityCard.compat {
+  border-color: rgba(0, 122, 255, 0.16);
+  background: rgba(242, 247, 255, 0.86);
+}
+
+.editorShell .llmConfigPanel .llmCapabilitySummary {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+}
+
+.editorShell .llmConfigPanel .llmCapabilityIcon {
+  display: inline-grid;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 9px;
+  background: rgba(36, 138, 61, 0.12);
+  color: var(--ui-success);
+}
+
+.editorShell .llmConfigPanel .llmCapabilityCard.compat .llmCapabilityIcon {
+  background: rgba(0, 122, 255, 0.11);
+  color: var(--ui-accent-ink);
+}
+
+.editorShell .llmConfigPanel .llmCapabilitySummary.pending .llmCapabilityIcon {
+  background: rgba(178, 106, 0, 0.11);
+  color: var(--ui-warning);
+}
+
+.editorShell .llmConfigPanel .llmCapabilityCopy {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.editorShell .llmConfigPanel .llmCapabilityCopy strong {
+  color: var(--ui-ink);
+  font-size: 13.5px;
+  font-weight: var(--ui-weight-label);
+  line-height: 1.38;
+}
+
+.editorShell .llmConfigPanel .llmCapabilityCopy span {
+  color: var(--ui-muted);
+  font-size: 12.5px;
+  font-weight: var(--ui-weight-body);
+  line-height: 1.48;
+}
+
+.editorShell .llmConfigPanel .llmCapabilityTags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-left: 43px;
+}
+
+.editorShell .llmConfigPanel .llmCapabilityTags span {
+  display: inline-flex;
+  min-height: 24px;
+  align-items: center;
+  padding: 0 9px;
+  border: 1px solid rgba(0, 122, 255, 0.16);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.88);
+  color: var(--ui-accent-ink);
+  font-size: 11.5px;
+  font-weight: var(--ui-weight-medium);
+}
+
+.editorShell .llmConfigPanel .llmCapabilityCard.verified .llmCapabilityTags span {
+  border-color: rgba(36, 138, 61, 0.18);
+  color: #1f6f34;
+}
+
+.editorShell .llmConfigPanel .llmSettingsActions {
+  max-width: none;
+}
+
+.editorShell .llmConfigPanel .llmSettingsActions .primaryAction {
+  min-width: 124px;
+}
+
+/* --------------------------------------------------------------------------
+ * 2. VisionPanel (.visionPanel)
+ * -------------------------------------------------------------------------- */
+.editorShell .visionPanel .visionBadgeOff {
+  border-color: var(--ui-border-subtle);
+  background: rgba(15, 23, 42, 0.055);
+  color: var(--ui-muted);
+}
+
+.editorShell .visionPanel .visionLockedState {
+  display: grid;
+  min-height: 260px;
+  place-items: center;
+  align-content: center;
+  gap: 10px;
+  padding: 32px 24px;
+  text-align: center;
+}
+
+.editorShell .visionPanel .visionLockedIcon {
+  display: inline-grid;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: 14px;
+  background: var(--ui-surface-subtle);
+  color: var(--ui-soft);
+}
+
+.editorShell .visionPanel .visionLockedIcon svg {
+  color: inherit;
+}
+
+.editorShell .visionPanel .visionLockedState h2 {
+  margin: 2px 0 0;
+  color: var(--ui-ink);
+  font-size: 16px;
+  font-weight: var(--ui-weight-heading);
+  letter-spacing: -0.015em;
+}
+
+.editorShell .visionPanel .visionLockedState p {
+  max-width: 360px;
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: 13px;
+  font-weight: var(--ui-weight-body);
+  line-height: 1.55;
+}
+
+.editorShell .visionPanel .visionLoading {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: 10px;
+  background: var(--ui-surface-subtle);
+  color: var(--ui-muted);
+  font-size: 12.5px;
+  font-weight: var(--ui-weight-medium);
+  justify-self: start;
+}
+
+.editorShell .visionPanel .visionSteps {
+  display: grid;
+  gap: 14px;
+}
+
+.editorShell .visionPanel .visionStepCard {
+  gap: 14px;
+  padding: 17px 19px;
+}
+
+.editorShell .visionPanel .visionCardHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.editorShell .visionPanel .visionCardHeading {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.editorShell .visionPanel .visionCardHeadingCopy {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.editorShell .visionPanel .visionCardHeadingCopy h3 {
+  margin: 2px 0 0;
+  color: var(--ui-ink);
+  font-size: 14.5px;
+  font-weight: var(--ui-weight-heading);
+  letter-spacing: -0.01em;
+  line-height: 1.35;
+}
+
+.editorShell .visionPanel .visionCardHeadingCopy p {
+  margin: 1px 0 0;
+  color: var(--ui-muted);
+  font-size: 12.5px;
+  font-weight: var(--ui-weight-body);
+  line-height: 1.48;
+}
+
+.editorShell .visionPanel .visionHeaderAction {
+  flex: 0 0 auto;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.editorShell .visionPanel .visionModelSummaryRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: 12px;
+  background: var(--ui-surface-subtle);
+}
+
+.editorShell .visionPanel .visionModelSummaryCopy {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.editorShell .visionPanel .visionModelMetaLabel {
+  color: var(--ui-soft);
+  font-size: 11.5px;
+  font-weight: var(--ui-weight-medium);
+}
+
+.editorShell .visionPanel .visionModelName {
+  overflow: hidden;
+  color: var(--ui-ink);
+  font-size: 13.5px;
+  font-weight: var(--ui-weight-label);
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.editorShell .visionPanel .visionModelSummaryCopy small {
+  color: var(--ui-muted);
+  font-size: 12px;
+  font-weight: var(--ui-weight-body);
+}
+
+.editorShell .visionPanel .visionStatusPill {
+  display: inline-flex;
+  min-height: 25px;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 5px;
+  padding: 0 10px;
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.05);
+  color: var(--ui-muted);
+  font-size: 11.5px;
+  font-weight: var(--ui-weight-label);
+  white-space: nowrap;
+}
+
+.editorShell .visionPanel .visionStatusPill.ok {
+  border-color: rgba(36, 138, 61, 0.2);
+  background: rgba(232, 248, 238, 0.96);
+  color: var(--ui-success);
+}
+
+.editorShell .visionPanel .visionStatusPill.warning {
+  border-color: rgba(178, 106, 0, 0.22);
+  background: rgba(255, 247, 228, 0.96);
+  color: var(--ui-warning);
+}
+
+.editorShell .visionPanel .visionRouteNotice {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  padding: 11px 13px;
+  border: 1px solid rgba(178, 106, 0, 0.2);
+  border-radius: 12px;
+  background: rgba(255, 249, 235, 0.92);
+  color: var(--ui-warning);
+}
+
+.editorShell .visionPanel .visionRouteNotice strong {
+  color: #854d0e;
+  font-size: 13px;
+  font-weight: var(--ui-weight-label);
+}
+
+.editorShell .visionPanel .visionRouteNotice span {
+  color: var(--ui-muted);
+  font-size: 12px;
+  font-weight: var(--ui-weight-body);
+  line-height: 1.48;
+}
+
+/* Independent vision provider config: matched comfortable form measure */
+.editorShell .visionPanel .visionFormStack {
+  display: grid;
+  width: 100%;
+  max-width: 600px;
+  gap: 13px;
+}
+
+.editorShell .visionPanel .visionFormStack .settingsField {
+  gap: 6px;
+}
+
+.editorShell .visionPanel .visionFormStack .settingsField input:not([type="range"]):not([type="checkbox"]):not([type="radio"]) {
+  min-height: 40px;
+  padding: 0 12px;
+  font-size: 13.5px;
+  font-weight: var(--ui-weight-control);
+  line-height: 1.45;
+}
+
+.editorShell .visionPanel .visionFormStack .settingsField .secretInputWrap input:not([type="range"]):not([type="checkbox"]):not([type="radio"]) {
+  padding: 0 42px 0 36px;
+}
+
+.editorShell .visionPanel .visionModelPickerRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+}
+
+.editorShell .visionPanel .visionFetchButton {
+  min-height: 40px;
+  padding: 0 13px;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.editorShell .visionPanel .visionFieldHint {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  margin: 2px 0 0;
+  color: var(--ui-muted);
+  font-size: 12px;
+  font-weight: var(--ui-weight-body);
+  line-height: 1.45;
+}
+
+.editorShell .visionPanel .visionFieldHint svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  color: var(--ui-soft);
+}
+
+.editorShell .visionPanel .visionFieldHint.warning {
+  color: var(--ui-warning);
+  font-weight: var(--ui-weight-medium);
+}
+
+.editorShell .visionPanel .visionFieldHint.warning svg {
+  color: var(--ui-warning);
+}
+
+.editorShell .visionPanel .visionIndependentActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  max-width: 600px;
+  padding-top: 2px;
+}
+
+.editorShell .visionPanel .visionIndependentActions .secondaryAction {
+  gap: 6px;
+}
+
+/* Final enable step */
+.editorShell .visionPanel .visionSourceStrip {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 12px 14px;
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: 12px;
+  background: var(--ui-surface-subtle);
+}
+
+.editorShell .visionPanel .visionSourceStrip.ready {
+  border-color: rgba(0, 122, 255, 0.15);
+  background: rgba(242, 247, 255, 0.78);
+}
+
+.editorShell .visionPanel .visionSourceIcon {
+  display: inline-grid;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.06);
+  color: var(--ui-muted);
+}
+
+.editorShell .visionPanel .visionSourceIcon.ready {
+  background: rgba(0, 122, 255, 0.11);
+  color: var(--ui-accent-ink);
+}
+
+.editorShell .visionPanel .visionSourceCopy {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.editorShell .visionPanel .visionSourceCopy strong {
+  color: var(--ui-ink);
+  font-size: 13.5px;
+  font-weight: var(--ui-weight-label);
+  line-height: 1.35;
+}
+
+.editorShell .visionPanel .visionSourceCopy p {
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: 12.5px;
+  font-weight: var(--ui-weight-body);
+  line-height: 1.48;
+  overflow-wrap: anywhere;
+}
+
+.editorShell .visionPanel .visionCaptureRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 13px 14px;
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.86);
+}
+
+.editorShell .visionPanel .visionCaptureCopy {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+
+.editorShell .visionPanel .visionCaptureCopy strong {
+  color: var(--ui-ink);
+  font-size: 13.5px;
+  font-weight: var(--ui-weight-label);
+  line-height: 1.35;
+}
+
+.editorShell .visionPanel .visionCaptureCopy span {
+  color: var(--ui-muted);
+  font-size: 12.5px;
+  font-weight: var(--ui-weight-body);
+  line-height: 1.48;
+}
+
+.editorShell .visionPanel .visionCaptureCopy small {
+  color: var(--ui-soft);
+  font-size: 11.5px;
+  font-weight: var(--ui-weight-body);
+  line-height: 1.45;
+}
+
+.editorShell .visionPanel .visionEnabledHint {
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: 12px;
+  font-weight: var(--ui-weight-body);
+  line-height: 1.5;
+}
+
+/* --------------------------------------------------------------------------
+ * 3. VoiceInputPanel (.voiceInputPanel)
+ * -------------------------------------------------------------------------- */
+.editorShell .voiceInputPanel .voiceInputCredentials {
+  gap: 15px;
+  padding: 17px 19px;
+}
+
+.editorShell .voiceInputPanel .voiceInputSectionHead {
+  display: grid;
+  gap: 3px;
+}
+
+.editorShell .voiceInputPanel .voiceInputSectionNote {
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: 12.5px;
+  font-weight: var(--ui-weight-body);
+  line-height: 1.48;
+}
+
+.editorShell .voiceInputPanel .voiceInputCredentialGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+
+.editorShell .voiceInputPanel .voiceInputCredentialGrid .formField {
+  gap: 6px;
+}
+
+.editorShell .voiceInputPanel .voiceInputCredentialGrid .formField input:not([type="range"]):not([type="checkbox"]):not([type="radio"]) {
+  min-height: 40px;
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: var(--ui-weight-control);
+  line-height: 1.45;
+}
+
+.editorShell .voiceInputPanel .voiceInputConnectRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--ui-border-subtle);
+}
+
+.editorShell .voiceInputPanel .voiceInputConnectFeedback {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.editorShell .voiceInputPanel .voiceInputConnectHint {
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: 12px;
+  font-weight: var(--ui-weight-body);
+  line-height: 1.48;
+}
+
+.editorShell .voiceInputPanel .voiceInputConnectAction {
+  flex: 0 0 auto;
+  margin: 0;
+}
+
+.editorShell .voiceInputPanel .voiceInputConnectAction .secondaryAction {
+  min-width: 86px;
+  gap: 6px;
+}
+
+/* Remove double-card frame so each toggle card is a single clean surface */
+.editorShell .voiceInputPanel .dialogueSettings.voiceInputParams {
+  display: grid;
+  gap: 14px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  transition: opacity 0.16s ease;
+}
+
+.editorShell .voiceInputPanel .dialogueSettings.voiceInputParams.disabled {
+  opacity: 0.58;
+}
+
+.editorShell .voiceInputPanel .voiceInputToggleCard {
+  gap: 14px;
+  padding: 16px 19px;
+}
+
+.editorShell .voiceInputPanel .voiceInputToggleCardCompact {
+  gap: 0;
+}
+
+.editorShell .voiceInputPanel .voiceInputToggleHeader {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  gap: 16px;
+}
+
+.editorShell .voiceInputPanel .voiceInputToggleHeader p {
+  margin: 3px 0 0;
+}
+
+.editorShell .voiceInputPanel .voiceInputSliderBody {
+  display: grid;
+  gap: 13px;
+  padding-top: 14px;
+  border-top: 1px solid var(--ui-border-subtle);
+  transition: opacity 0.16s ease;
+}
+
+.editorShell .voiceInputPanel .voiceInputSliderBody.inactive {
+  opacity: 0.54;
+}
+
+.editorShell .voiceInputPanel .voiceInputSliderGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 24px;
+  align-items: start;
+}
+
+.editorShell .voiceInputPanel .voiceInputSliderField {
+  min-width: 0;
+  gap: 6px;
+}
+
+.editorShell .voiceInputPanel .voiceInputSliderField > legend,
+.editorShell .voiceInputPanel .voiceInputSliderField > span {
+  color: #334155;
+  font-size: 12.5px;
+  font-weight: var(--ui-weight-label);
+  line-height: 1.4;
+}
+
+.editorShell .voiceInputPanel .rangeControl {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+}
+
+.editorShell .voiceInputPanel .rangeControl strong {
+  display: inline-flex;
+  min-width: 56px;
+  min-height: 26px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 8px;
+  border: 1px solid rgba(0, 122, 255, 0.14);
+  border-radius: 8px;
+  background: rgba(0, 122, 255, 0.07);
+  color: var(--ui-accent-ink);
+  font-size: 12px;
+  font-weight: var(--ui-weight-label);
+  font-variant-numeric: tabular-nums;
+}
+
+.editorShell .voiceInputPanel .voiceInputTip {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 9px 12px;
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: 10px;
+  background: var(--ui-surface-subtle);
+  color: var(--ui-muted);
+  font-size: 12px;
+  font-weight: var(--ui-weight-body);
+  line-height: 1.5;
+  box-shadow: none;
+}
+
+.editorShell .voiceInputPanel .voiceInputTip > svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  color: var(--ui-soft);
+}
+
+/* --------------------------------------------------------------------------
+ * Responsive adjustments
+ * -------------------------------------------------------------------------- */
+@media (max-width: 780px) {
+  .editorShell .voiceInputPanel .voiceInputCredentialGrid,
+  .editorShell .voiceInputPanel .voiceInputSliderGrid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .editorShell .voiceInputPanel .voiceInputConnectRow {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .editorShell .voiceInputPanel .voiceInputConnectAction {
+    justify-content: flex-end;
+  }
+}
+
+@media (max-width: 720px) {
+  .editorShell .llmConfigPanel .llmSectionHeader,
+  .editorShell .visionPanel .visionCardHeader {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .editorShell .llmConfigPanel .llmInlineAction,
+  .editorShell .llmConfigPanel .llmCapabilityHeaderAction,
+  .editorShell .visionPanel .visionHeaderAction,
+  .editorShell .visionPanel .visionCardHeader > .visionStatusPill {
+    align-self: flex-start;
+  }
+
+  .editorShell .llmConfigPanel .llmCapabilityTags {
+    padding-left: 0;
+  }
+
+  .editorShell .visionPanel .visionModelSummaryRow {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .editorShell .visionPanel .visionModelPickerRow {
+    grid-template-columns: 1fr;
+  }
+
+  .editorShell .visionPanel .visionFetchButton {
+    justify-self: start;
+  }
+}
+
+/* --------------------------------------------------------------------------
+ * Reduced motion support
+ * -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .editorShell .visionPanel .spin {
+    animation: none;
+  }
+
+  .editorShell .llmConfigPanel .secretInputToggle,
+  .editorShell .visionPanel .secretInputToggle,
+  .editorShell .visionPanel .settingsSwitch span,
+  .editorShell .visionPanel .settingsSwitch span::after,
+  .editorShell .voiceInputPanel .settingsSwitch span,
+  .editorShell .voiceInputPanel .settingsSwitch span::after,
+  .editorShell .voiceInputPanel .dialogueSettings.voiceInputParams,
+  .editorShell .voiceInputPanel .voiceInputSliderBody {
+    transition: none;
+  }
+}

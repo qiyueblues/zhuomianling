@@ -460,7 +460,11 @@ export class CubismLive2DModel {
     this.loadPhysicsAfterFirstDraw();
   }
 
-  resize(overrideSize?: { width: number; height: number }): void {
+  resize(): void {
+    this.resizeWithOverride();
+  }
+
+  private resizeWithOverride(overrideSize?: { width: number; height: number }): void {
     const parent = this.canvas.parentElement;
     const cssWidth = Math.max(1, parent?.clientWidth ?? this.canvas.clientWidth ?? 1);
     const cssHeight = Math.max(1, parent?.clientHeight ?? this.canvas.clientHeight ?? 1);
@@ -495,7 +499,7 @@ export class CubismLive2DModel {
       this.resetToNeutralFace();
       this.pose?.updateParameters(this.model, 0);
       this.model.update();
-      this.resize(captureSize);
+      this.resizeWithOverride(captureSize);
       this.draw();
       return captureWebGLCanvasPng(this.canvas, this.gl);
     } finally {

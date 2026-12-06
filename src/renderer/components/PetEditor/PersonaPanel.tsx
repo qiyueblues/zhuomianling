@@ -107,6 +107,15 @@ export function PersonaPanel({
     }
   };
 
+  const personaCharCount = personaPrompt.length;
+  const personaCharLimit = AI_PROMPT_LIMITS.personaCharacters;
+  const counterClassName =
+    personaCharCount >= personaCharLimit
+      ? "personaCharCounter atLimit"
+      : personaCharCount >= Math.floor(personaCharLimit * 0.9)
+        ? "personaCharCounter nearLimit"
+        : "personaCharCounter";
+
   return (
     <div className="editorPanel personaEditorPanel">
       <div className="panelTitleRow">
@@ -116,13 +125,20 @@ export function PersonaPanel({
         </div>
       </div>
 
-      <label className="formField personaPromptField">
-        <span>我是谁</span>
+      <section className="editorSectionCard personaPromptCard" aria-labelledby="persona-prompt-label">
+        <div className="personaPromptHeader">
+          <label className="personaPromptLabel" id="persona-prompt-label" htmlFor="persona-prompt-input">
+            我是谁
+          </label>
+          <span className="personaPromptHint">性格 · 语气 · 背景 · 关系</span>
+        </div>
         <textarea
+          id="persona-prompt-input"
           className="personaTextArea"
-          rows={16}
-          maxLength={AI_PROMPT_LIMITS.personaCharacters}
+          rows={14}
+          maxLength={personaCharLimit}
           value={personaPrompt}
+          aria-describedby="persona-prompt-tip persona-prompt-counter"
           onChange={(event) => {
             const nextPersonaPrompt = event.target.value;
 
@@ -132,73 +148,107 @@ export function PersonaPanel({
           }}
           placeholder="填写人物性格、说话方式、人生经历、和用户的关系、喜欢或讨厌的事物等等。"
         />
-        <span className="panelSubtleNote">
-          {personaPrompt.length}/{AI_PROMPT_LIMITS.personaCharacters}
-        </span>
-      </label>
+        <div className="personaPromptFooter">
+          <span className="personaPromptTip" id="persona-prompt-tip">
+            建议用第一人称或分点描述，对话风格会更稳定。
+          </span>
+          <span className={counterClassName} id="persona-prompt-counter" aria-live="polite">
+            {personaCharCount} / {personaCharLimit}
+          </span>
+        </div>
+      </section>
 
       <div className="personaPreferenceGrid">
-        <fieldset className="personaLanguagePicker">
+        <fieldset className="editorSectionCard personaPreferenceCard personaLanguagePicker">
           <legend>文字输出语言</legend>
-          <div className="personaLanguageOptions">
+          <div className="personaPreferenceMetaRow">
+            <p className="personaPreferenceDesc">这是输出到聊天框的语言。</p>
+            <span className="personaPreferenceBadge required">必选</span>
+          </div>
+          <div className="editorSegmented personaSegmented">
             {[
               { id: "zh", label: "中文" },
               { id: "ja", label: "日语" },
               { id: "en", label: "英语" }
-            ].map((option) => (
-              <label className="personaLanguageOption" key={option.id}>
-                <input
-                  type="radio"
-                  name="persona-chat-language"
-                  value={option.id}
-                  checked={chatLanguage === option.id}
-                  onChange={() => {
-                    const nextLanguage = option.id as PersonaChatLanguage;
+            ].map((option) => {
+              const active = chatLanguage === option.id;
 
-                    setResult(undefined);
-                    setChatLanguage(nextLanguage);
-                    updatePersonaDirty({ chatLanguage: nextLanguage });
-                  }}
-                />
-                <span>{option.label}</span>
-              </label>
-            ))}
+              return (
+                <label
+                  className={
+                    active
+                      ? "editorSegmentOption personaSegmentOption active"
+                      : "editorSegmentOption personaSegmentOption"
+                  }
+                  key={option.id}
+                >
+                  <input
+                    className="personaSegmentInput"
+                    type="radio"
+                    name="persona-chat-language"
+                    value={option.id}
+                    checked={active}
+                    onChange={() => {
+                      const nextLanguage = option.id as PersonaChatLanguage;
+
+                      setResult(undefined);
+                      setChatLanguage(nextLanguage);
+                      updatePersonaDirty({ chatLanguage: nextLanguage });
+                    }}
+                  />
+                  <span>{option.label}</span>
+                </label>
+              );
+            })}
           </div>
-          <p>必选，这是输出到聊天框的语言。</p>
         </fieldset>
 
-        <fieldset className="personaLengthPicker">
+        <fieldset className="editorSectionCard personaPreferenceCard personaLengthPicker">
           <legend>你希望回复长度</legend>
-          <div className="personaLengthOptions">
+          <div className="personaPreferenceMetaRow">
+            <p className="personaPreferenceDesc">可不勾选，再次点击已选项可取消。</p>
+            <span className={replyLength ? "personaPreferenceBadge active" : "personaPreferenceBadge"}>
+              {replyLength ? "已限定" : "不限"}
+            </span>
+          </div>
+          <div className="editorSegmented personaSegmented">
             {[
               { id: "short", label: "短" },
               { id: "medium", label: "中" },
               { id: "long", label: "长" }
-            ].map((option) => (
-              <label
-                className={replyLength === option.id ? "personaLengthOption active" : "personaLengthOption"}
-                key={option.id}
-              >
-                <input
-                  type="checkbox"
-                  checked={replyLength === option.id}
-                  onChange={() => {
-                    setReplyLength((currentLength) => {
-                      const nextReplyLength =
-                        currentLength === option.id ? undefined : (option.id as PersonaReplyLength);
+            ].map((option) => {
+              const active = replyLength === option.id;
 
-                      setResult(undefined);
-                      updatePersonaDirty({ replyLength: nextReplyLength });
+              return (
+                <label
+                  className={
+                    active
+                      ? "editorSegmentOption personaSegmentOption active"
+                      : "editorSegmentOption personaSegmentOption"
+                  }
+                  key={option.id}
+                >
+                  <input
+                    className="personaSegmentInput"
+                    type="checkbox"
+                    checked={active}
+                    onChange={() => {
+                      setReplyLength((currentLength) => {
+                        const nextReplyLength =
+                          currentLength === option.id ? undefined : (option.id as PersonaReplyLength);
 
-                      return nextReplyLength;
-                    });
-                  }}
-                />
-                {option.label}
-              </label>
-            ))}
+                        setResult(undefined);
+                        updatePersonaDirty({ replyLength: nextReplyLength });
+
+                        return nextReplyLength;
+                      });
+                    }}
+                  />
+                  <span>{option.label}</span>
+                </label>
+              );
+            })}
           </div>
-          <p>可不勾选。</p>
         </fieldset>
       </div>
 

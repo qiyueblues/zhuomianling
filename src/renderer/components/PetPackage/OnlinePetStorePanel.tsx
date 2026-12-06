@@ -322,7 +322,7 @@ export function OnlinePetStorePanel({
             <CloudOff size={24} />
           </span>
           <strong>在线桌宠库正在维护</strong>
-          <p>{notice ?? "请稍后再来逛逛，你也可以切换到上方「本地文件」导入电脑里的桌宠。"}</p>
+          <p>{notice ?? "请稍后再来逛逛，你也可以切换到上方「本地导入」安装电脑里的桌宠。"}</p>
         </div>
       ) : !items.length ? (
         <div className="petStoreStateCard">
@@ -333,7 +333,7 @@ export function OnlinePetStorePanel({
           <p>
             {appliedQuery
               ? "换个关键词试试，或清空搜索看看全部桌宠。"
-              : "稍后再来看看，也可以切换到上方「本地文件」导入电脑里的桌宠。"}
+              : "稍后再来看看，也可以切换到上方「本地导入」安装电脑里的桌宠。"}
           </p>
           {appliedQuery ? (
             <button

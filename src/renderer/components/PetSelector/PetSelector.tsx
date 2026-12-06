@@ -86,8 +86,8 @@ export function PetSelector({
 
         {!pets.length ? (
           <div className="emptyPets">
-            <strong>还没有桌宠</strong>
-            <span>点右上角「导入桌宠」或下方新建。</span>
+            <strong>暂无桌宠</strong>
+            <span>获取或新建即可开始</span>
           </div>
         ) : null}
       </div>

@@ -163,7 +163,7 @@ export function VoiceInputPanel({
   };
 
   return (
-    <div className="editorPanel">
+    <div className="editorPanel voiceInputPanel">
       <div className="panelTitleRow">
         <div>
           <h2>语音输入</h2>
@@ -174,12 +174,20 @@ export function VoiceInputPanel({
         </span>
       </div>
 
-      <section className="voiceSection" aria-label="腾讯云连接">
-        <div className="voiceSectionHeader">
-          <KeyRound size={19} />
-          <h2>腾讯云实时语音识别</h2>
+      <section className="editorSectionCard voiceSection voiceInputCredentials" aria-label="腾讯云连接">
+        <div className="voiceInputSectionHead">
+          <div className="voiceSectionHeader">
+            <KeyRound size={17} aria-hidden="true" />
+            <h2>腾讯云实时语音识别</h2>
+          </div>
+          <p className="voiceInputSectionNote">
+            {hasSavedCredentials
+              ? "密钥已安全保存在本机，留空即可保留原配置；如需更换请同时填写三项。"
+              : "密钥仅保存在本机安全存储中，不会写入桌宠配置文件。"}
+          </p>
         </div>
-        <div className="formGrid threeColumns">
+
+        <div className="formGrid threeColumns voiceInputCredentialGrid">
           <label className="formField">
             <span>AppID</span>
             <input
@@ -227,111 +235,148 @@ export function VoiceInputPanel({
             />
           </label>
         </div>
-        <div className="settingsActions">
-          <button className="secondaryAction" type="button" onClick={connectTencentAsr}>
-            <PlugZap size={17} />
-            连接
-          </button>
-        </div>
-        {connectionMessage ? (
-          <div className={connected ? "settingsResult ok" : "settingsResult error"}>
-            {connected ? <CheckCircle2 size={17} /> : <XCircle size={17} />}
-            <span>{connectionMessage}</span>
+
+        <div className="voiceInputConnectRow">
+          <div className="voiceInputConnectFeedback">
+            {connectionMessage ? (
+              <div
+                className={connected ? "settingsResult ok" : "settingsResult error"}
+                role={connected ? "status" : "alert"}
+              >
+                {connected ? (
+                  <CheckCircle2 size={16} aria-hidden="true" />
+                ) : (
+                  <XCircle size={16} aria-hidden="true" />
+                )}
+                <span>{connectionMessage}</span>
+              </div>
+            ) : (
+              <p className="voiceInputConnectHint">
+                {connected
+                  ? "连接信息就绪，修改凭证后需重新点击“连接”。"
+                  : "填写三项凭证后点击“连接”，即可调整下方识别参数。"}
+              </p>
+            )}
           </div>
-        ) : null}
+          <div className="settingsActions voiceInputConnectAction">
+            <button className="secondaryAction" type="button" onClick={connectTencentAsr}>
+              <PlugZap size={15} aria-hidden="true" />
+              连接
+            </button>
+          </div>
+        </div>
       </section>
 
-      <section className={connected ? "dialogueSettings" : "dialogueSettings disabled"} aria-label="语音输入参数">
-        <div className="settingsRowHeader">
-          <div>
-            <h3>自动识别说话结束</h3>
-            <p>开启后，录音中检测到持续静音会自动结束并发送识别文本。</p>
+      <section
+        className={connected ? "dialogueSettings voiceInputParams" : "dialogueSettings voiceInputParams disabled"}
+        aria-label="语音输入参数"
+      >
+        <div className="editorSectionCard voiceInputToggleCard">
+          <div className="settingsRowHeader voiceInputToggleHeader">
+            <div>
+              <h3>自动识别说话结束</h3>
+              <p>开启后，录音中检测到持续静音会自动结束并发送识别文本。</p>
+            </div>
+            <label className={connected ? "settingsSwitch" : "settingsSwitch disabled"}>
+              <input
+                type="checkbox"
+                aria-label="自动识别说话结束"
+                checked={draft.autoEndEnabled}
+                disabled={!connected}
+                onChange={(event) => {
+                  updateDraft({ autoEndEnabled: event.target.checked });
+                }}
+              />
+              <span />
+            </label>
           </div>
-          <label className="settingsSwitch">
-            <input
-              type="checkbox"
-              checked={draft.autoEndEnabled}
-              disabled={!connected}
-              onChange={(event) => {
-                updateDraft({ autoEndEnabled: event.target.checked });
-              }}
-            />
-            <span />
-          </label>
+
+          <div
+            className={
+              draft.autoEndEnabled
+                ? "voiceInputSliderBody"
+                : "voiceInputSliderBody inactive"
+            }
+          >
+            <div className="voiceInputSliderGrid">
+              <fieldset className="settingsField voiceInputSliderField">
+                <legend>静音超过多少时间自动结束</legend>
+                <div className="rangeControl">
+                  <input
+                    className="editorSlider"
+                    type="range"
+                    min={minSilenceSeconds}
+                    max={maxSilenceSeconds}
+                    step="0.1"
+                    value={draft.silenceSeconds}
+                    style={{
+                      "--attr-min": minSilenceSeconds,
+                      "--attr-max": maxSilenceSeconds,
+                      "--control-value": draft.silenceSeconds
+                    } as CSSProperties}
+                    aria-label="静音超过多少时间自动结束"
+                    aria-valuetext={`${formatSeconds(draft.silenceSeconds)} 秒`}
+                    disabled={!connected || !draft.autoEndEnabled}
+                    onChange={(event) => {
+                      updateDraft({ silenceSeconds: normalizeSilenceSeconds(event.target.value) });
+                    }}
+                  />
+                  <strong>{formatSeconds(draft.silenceSeconds)} 秒</strong>
+                </div>
+              </fieldset>
+
+              <label className="settingsField voiceInputSliderField">
+                <span>音量阈值</span>
+                <div className="rangeControl">
+                  <input
+                    className="editorSlider"
+                    type="range"
+                    min="4"
+                    max="45"
+                    step="1"
+                    value={Math.round(draft.volumeThreshold * 100)}
+                    style={{
+                      "--attr-min": 4,
+                      "--attr-max": 45,
+                      "--control-value": Math.round(draft.volumeThreshold * 100)
+                    } as CSSProperties}
+                    aria-valuetext={`${Math.round(draft.volumeThreshold * 100)}%`}
+                    disabled={!connected || !draft.autoEndEnabled}
+                    onChange={(event) => {
+                      updateDraft({ volumeThreshold: Number(event.target.value) / 100 });
+                    }}
+                  />
+                  <strong>{Math.round(draft.volumeThreshold * 100)}%</strong>
+                </div>
+              </label>
+            </div>
+
+            <div className="settingsHint voiceInputTip">
+              <Mic2 size={15} aria-hidden="true" />
+              <span>建议普通房间使用 18% 左右。环境越吵，阈值越高；说话越轻，阈值越低。</span>
+            </div>
+          </div>
         </div>
 
-        <fieldset className="settingsField">
-          <legend>静音超过多少时间自动结束</legend>
-          <div className="rangeControl">
-            <input
-              className="editorSlider"
-              type="range"
-              min={minSilenceSeconds}
-              max={maxSilenceSeconds}
-              step="0.1"
-              value={draft.silenceSeconds}
-              style={{
-                "--attr-min": minSilenceSeconds,
-                "--attr-max": maxSilenceSeconds,
-                "--control-value": draft.silenceSeconds
-              } as CSSProperties}
-              aria-label="静音超过多少时间自动结束"
-              aria-valuetext={`${formatSeconds(draft.silenceSeconds)} 秒`}
-              disabled={!connected || !draft.autoEndEnabled}
-              onChange={(event) => {
-                updateDraft({ silenceSeconds: normalizeSilenceSeconds(event.target.value) });
-              }}
-            />
-            <strong>{formatSeconds(draft.silenceSeconds)} 秒</strong>
+        <div className="editorSectionCard voiceInputToggleCard voiceInputToggleCardCompact">
+          <div className="settingsRowHeader voiceInputToggleHeader">
+            <div>
+              <h3>回复后继续录音</h3>
+              <p>开启后，语音发送并收到 AI 回复后，会自动重新打开录音。</p>
+            </div>
+            <label className={connected ? "settingsSwitch" : "settingsSwitch disabled"}>
+              <input
+                type="checkbox"
+                aria-label="回复后继续录音"
+                checked={draft.continuousConversationEnabled}
+                disabled={!connected}
+                onChange={(event) => {
+                  updateDraft({ continuousConversationEnabled: event.target.checked });
+                }}
+              />
+              <span />
+            </label>
           </div>
-        </fieldset>
-
-        <label className="settingsField">
-          <span>音量阈值</span>
-          <div className="rangeControl">
-            <input
-              className="editorSlider"
-              type="range"
-              min="4"
-              max="45"
-              step="1"
-              value={Math.round(draft.volumeThreshold * 100)}
-              style={{
-                "--attr-min": 4,
-                "--attr-max": 45,
-                "--control-value": Math.round(draft.volumeThreshold * 100)
-              } as CSSProperties}
-              aria-valuetext={`${Math.round(draft.volumeThreshold * 100)}%`}
-              disabled={!connected || !draft.autoEndEnabled}
-              onChange={(event) => {
-                updateDraft({ volumeThreshold: Number(event.target.value) / 100 });
-              }}
-            />
-            <strong>{Math.round(draft.volumeThreshold * 100)}%</strong>
-          </div>
-        </label>
-
-        <div className="settingsHint">
-          <Mic2 size={16} />
-          <span>建议普通房间使用 18% 左右。环境越吵，阈值越高；说话越轻，阈值越低。</span>
-        </div>
-
-        <div className="settingsRowHeader">
-          <div>
-            <h3>回复后继续录音</h3>
-            <p>开启后，语音发送并收到 AI 回复后，会自动重新打开录音。</p>
-          </div>
-          <label className="settingsSwitch">
-            <input
-              type="checkbox"
-              checked={draft.continuousConversationEnabled}
-              disabled={!connected}
-              onChange={(event) => {
-                updateDraft({ continuousConversationEnabled: event.target.checked });
-              }}
-            />
-            <span />
-          </label>
         </div>
       </section>
 

@@ -1,5 +1,6 @@
 import { Eye, LoaderCircle, Monitor, RefreshCw, X } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { CSSProperties } from "react";
 import type { PetUiTheme } from "../../shared/types/pet";
 import type { ScreenAwarenessMode, ScreenSourceKind, ScreenSourceSummary } from "../../shared/types/screen";
 import type { ScreenAwarenessPhase } from "./useScreenAwareness";
@@ -99,6 +100,35 @@ interface ScreenMonitorPopoverProps {
   onClose: () => void;
 }
 
+const mutedBorderStyle: CSSProperties = {
+  borderColor: "color-mix(in srgb, var(--screen-monitor-border) 56%, transparent)"
+};
+
+const sectionLabelStyle: CSSProperties = {
+  fontWeight: 600,
+  letterSpacing: "0.02em"
+};
+
+const modeButtonBaseStyle: CSSProperties = {
+  alignContent: "start",
+  gap: "3px",
+  minHeight: "52px",
+  padding: "7px 8px"
+};
+
+const modeTitleStyle: CSSProperties = {
+  fontSize: "11.5px",
+  fontWeight: 650,
+  lineHeight: 1.25
+};
+
+const modeDescriptionStyle: CSSProperties = {
+  fontSize: "10px",
+  fontWeight: 450,
+  lineHeight: 1.38,
+  textWrap: "balance"
+};
+
 function sourceLabel(kind: ScreenSourceKind): string {
   return kind === "screen" ? "屏幕" : "窗口";
 }
@@ -177,20 +207,21 @@ export function ScreenMonitorPopover({
       aria-label="屏幕观察"
       role="dialog"
     >
-      <header className="screenMonitorPopoverHeader">
-        <span><Eye size={16} />屏幕观察</span>
-        <button type="button" title="取消" onClick={onClose}><X size={15} /></button>
+      <header className="screenMonitorPopoverHeader" style={{ padding: "2px 2px 8px", fontWeight: 700 }}>
+        <span><Eye size={15} aria-hidden="true" />屏幕观察</span>
+        <button type="button" title="取消" aria-label="关闭屏幕观察" onClick={onClose}><X size={15} aria-hidden="true" /></button>
       </header>
-      <div className="screenMonitorPopoverBody">
-        <div className="screenMonitorSourceHeading">
+      <div className="screenMonitorPopoverBody" style={{ gap: "10px", paddingTop: "10px" }}>
+        <div className="screenMonitorSourceHeading" style={sectionLabelStyle}>
           <span>当前来源</span>
-          <button type="button" className="screenMonitorRefreshButton" title="刷新来源" onClick={onRefreshSources} disabled={busy}>
-            <RefreshCw size={13} />
+          <button type="button" className="screenMonitorRefreshButton" title="刷新来源" aria-label="刷新来源" onClick={onRefreshSources} disabled={busy}>
+            <RefreshCw size={13} aria-hidden="true" />
           </button>
         </div>
         <div className="screenMonitorSourceFilters" role="group" aria-label="来源类型">
           <button
             className={sourceKindFilter === "screen" ? "selected" : ""}
+            style={{ fontWeight: sourceKindFilter === "screen" ? 600 : 500 }}
             type="button"
             aria-pressed={sourceKindFilter === "screen"}
             onClick={() => setSourceKindFilter("screen")}
@@ -200,6 +231,7 @@ export function ScreenMonitorPopover({
           </button>
           <button
             className={sourceKindFilter === "window" ? "selected" : ""}
+            style={{ fontWeight: sourceKindFilter === "window" ? 600 : 500 }}
             type="button"
             aria-pressed={sourceKindFilter === "window"}
             onClick={() => setSourceKindFilter("window")}
@@ -208,21 +240,24 @@ export function ScreenMonitorPopover({
             选择窗口
           </button>
         </div>
-        <div className="screenMonitorSourceList" aria-label="屏幕来源">
-          {visibleSources.length ? visibleSources.map((source) => (
-            <button
-              className={selectedSource?.id === source.id ? "screenMonitorSource selected" : "screenMonitorSource"}
-              type="button"
-              key={source.id}
-              onClick={() => onSelectSource(source)}
-              disabled={busy}
-            >
-              <Monitor size={14} />
-              <span>{source.name || "未命名来源"}</span>
-              <small>{sourceLabel(source.kind)}</small>
-            </button>
-          )) : (
-            <p className="screenMonitorEmpty">
+        <div className="screenMonitorSourceList" aria-label="屏幕来源" style={{ ...mutedBorderStyle, gap: "3px", padding: "4px" }}>
+          {visibleSources.length ? visibleSources.map((source) => {
+            const isSelected = selectedSource?.id === source.id;
+            return (
+              <button
+                className={isSelected ? "screenMonitorSource selected" : "screenMonitorSource"}
+                type="button"
+                key={source.id}
+                onClick={() => onSelectSource(source)}
+                disabled={busy}
+              >
+                <Monitor size={14} aria-hidden="true" />
+                <span style={{ fontWeight: isSelected ? 600 : 500 }}>{source.name || "未命名来源"}</span>
+                <small style={{ fontWeight: 450 }}>{sourceLabel(source.kind)}</small>
+              </button>
+            );
+          }) : (
+            <p className="screenMonitorEmpty" style={{ fontWeight: 450 }}>
               {busy
                 ? `正在抓取${sourceLabel(sourceKindFilter)}…`
                 : sourcesLoading
@@ -232,20 +267,42 @@ export function ScreenMonitorPopover({
           )}
         </div>
         <div className="screenMonitorModeBlock">
-          <span>监测模式</span>
+          <span style={sectionLabelStyle}>监测模式</span>
           <div className="screenMonitorModeButtons" role="group" aria-label="监测模式">
-            <button className={mode === "quiet" ? "selected" : ""} type="button" onClick={() => onSetMode("quiet")} disabled={busy}>
-              <strong>安静</strong><small>少打扰，只回应重要变化</small>
+            <button
+              className={mode === "quiet" ? "selected" : ""}
+              style={modeButtonBaseStyle}
+              type="button"
+              aria-pressed={mode === "quiet"}
+              onClick={() => onSetMode("quiet")}
+              disabled={busy}
+            >
+              <strong style={modeTitleStyle}>安静</strong>
+              <small style={modeDescriptionStyle}>少打扰，只回应重要变化</small>
             </button>
-            <button className={mode === "companion" ? "selected" : ""} type="button" onClick={() => onSetMode("companion")} disabled={busy}>
-              <strong>陪伴</strong><small>更有回应，有意义的变化更容易接话</small>
+            <button
+              className={mode === "companion" ? "selected" : ""}
+              style={modeButtonBaseStyle}
+              type="button"
+              aria-pressed={mode === "companion"}
+              onClick={() => onSetMode("companion")}
+              disabled={busy}
+            >
+              <strong style={modeTitleStyle}>陪伴</strong>
+              <small style={modeDescriptionStyle}>更有回应，常聊有意义的变化</small>
             </button>
           </div>
         </div>
-        {error ? <p className="screenMonitorError" role="alert">{error}</p> : null}
-        <div className="screenMonitorPopoverActions">
-          <button className="screenMonitorPrimaryAction" type="button" onClick={onStart} disabled={busy || !selectedSource}>
-            {busy ? <LoaderCircle size={15} className="screenMonitorSpinner" /> : <Eye size={15} />}
+        {error ? <p className="screenMonitorError" role="alert" style={{ fontWeight: 500 }}>{error}</p> : null}
+        <div className="screenMonitorPopoverActions" style={{ paddingTop: "2px" }}>
+          <button
+            className="screenMonitorPrimaryAction"
+            style={{ width: "100%", minHeight: "34px", fontSize: "12px", fontWeight: 600 }}
+            type="button"
+            onClick={onStart}
+            disabled={busy || !selectedSource}
+          >
+            {busy ? <LoaderCircle size={15} className="screenMonitorSpinner" aria-hidden="true" /> : <Eye size={15} aria-hidden="true" />}
             {busy ? "开始中" : "开始观察"}
           </button>
         </div>

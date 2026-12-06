@@ -1,0 +1,2206 @@
+/*
+ * Refined Apple-Material styles for high-density editor panels:
+ *   1. ExpressionPanel (.expressionMappingPanel)
+ *   2. EventLinesPanel (.eventSettingsPanel)
+ *   3. Live2DPanel (.live2dEditorPanel)
+ *
+ * Strictly scoped to these 3 panels. Reuses tokens and primitives from
+ * 89-editor-foundation.css via cascade specificity alone.
+ */
+
+/* ==========================================================================
+ * 1. ExpressionPanel — compact hairline-divided table & view filter bar
+ * ========================================================================== */
+
+.editorShell .expressionMappingPanel {
+  height: auto;
+  min-height: auto;
+  max-height: none;
+  overflow: visible;
+  grid-template-rows: none;
+  align-content: start;
+  gap: 12px;
+}
+
+.editorShell .expressionMappingPanel .panelTitleRow {
+  align-items: center;
+  gap: 14px;
+}
+
+.editorShell .expressionMappingPanel .panelTitleRow p {
+  margin-top: 4px;
+  color: var(--ui-muted);
+  font-size: 12.5px;
+  font-weight: var(--ui-weight-body);
+  line-height: 1.48;
+}
+
+.editorShell .expressionMappingPanel .mappingRandomToggle {
+  display: inline-flex;
+  min-width: auto;
+  min-height: 34px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 12px;
+  border: 1px solid var(--ui-border-control);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-surface-control);
+  color: #2f3c4d;
+  font-size: 12.5px;
+  font-weight: var(--ui-weight-label);
+  box-shadow: var(--ui-shadow-control);
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.editorShell .expressionMappingPanel .mappingRandomToggle:hover {
+  border-color: rgba(0, 122, 255, 0.34);
+  background: var(--ui-surface-hover);
+  color: var(--ui-accent-ink);
+}
+
+.editorShell .expressionMappingPanel .mappingRandomToggle.active {
+  border-color: rgba(0, 122, 255, 0.28);
+  background: rgba(0, 122, 255, 0.1);
+  color: var(--ui-accent-ink);
+}
+
+.editorShell .expressionMappingPanel .mappingRandomDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ui-accent);
+}
+
+/* Crisp informative banner when random-expression mode locks editing */
+.editorShell .expressionMappingPanel .mappingRandomBanner {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 1px solid rgba(0, 122, 255, 0.2);
+  border-radius: 12px;
+  background: rgba(239, 246, 255, 0.88);
+  color: #163b6d;
+}
+
+.editorShell .expressionMappingPanel .mappingRandomBannerIcon {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border-radius: 8px;
+  background: rgba(0, 122, 255, 0.12);
+  color: var(--ui-accent-ink);
+}
+
+.editorShell .expressionMappingPanel .mappingRandomBannerCopy {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.editorShell .expressionMappingPanel .mappingRandomBannerCopy strong {
+  color: var(--ui-ink);
+  font-size: 12.5px;
+  font-weight: var(--ui-weight-label);
+  line-height: 1.35;
+}
+
+.editorShell .expressionMappingPanel .mappingRandomBannerCopy span {
+  color: #3f5571;
+  font-size: 12px;
+  font-weight: var(--ui-weight-body);
+  line-height: 1.42;
+  font-variant-numeric: tabular-nums;
+}
+
+.editorShell .expressionMappingPanel .mappingRandomBannerActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.editorShell .expressionMappingPanel .mappingRandomBannerActions .secondaryAction.compact {
+  min-height: 30px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+
+/* Toolbar: segmented motion/expression switcher + search & bound-only filter */
+.editorShell .expressionMappingPanel .mappingToolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 12px;
+}
+
+.editorShell .expressionMappingPanel .editorSegmented.mappingSourceSwitch {
+  display: inline-flex;
+  grid-template-columns: none;
+  flex: 0 0 auto;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: 11px;
+  background: rgba(235, 241, 249, 0.88);
+  box-shadow: none;
+}
+
+.editorShell .expressionMappingPanel .mappingSourceSwitch .mappingSourceButton {
+  min-height: 30px;
+  padding: 0 12px;
+  gap: 6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ui-muted);
+  font-size: 12.5px;
+  font-weight: var(--ui-weight-medium);
+  box-shadow: none;
+  white-space: nowrap;
+}
+
+.editorShell .expressionMappingPanel .mappingSourceSwitch .mappingSourceButton:hover {
+  border-color: transparent;
+  background: rgba(255, 255, 255, 0.45);
+  color: var(--ui-ink);
+}
+
+.editorShell .expressionMappingPanel .mappingSourceSwitch .mappingSourceButton.active {
+  border-color: transparent;
+  background: #ffffff;
+  color: var(--ui-accent-ink);
+  font-weight: var(--ui-weight-label);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+
+.editorShell .expressionMappingPanel .mappingCountBadge {
+  display: inline-flex;
+  min-width: 20px;
+  height: 18px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.065);
+  color: var(--ui-muted);
+  font-size: 11px;
+  font-weight: var(--ui-weight-medium);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.editorShell .expressionMappingPanel .mappingSourceButton.active .mappingCountBadge,
+.editorShell .expressionMappingPanel .mappingBoundToggle.active .mappingCountBadge {
+  background: rgba(0, 122, 255, 0.13);
+  color: var(--ui-accent-ink);
+}
+
+.editorShell .expressionMappingPanel .mappingFilterControls {
+  display: flex;
+  flex: 1 1 280px;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
+}
+
+.editorShell .expressionMappingPanel .mappingSearchField {
+  position: relative;
+  flex: 1 1 200px;
+  max-width: 290px;
+  min-width: 150px;
+}
+
+.editorShell .expressionMappingPanel .mappingSearchIcon {
+  position: absolute;
+  top: 50%;
+  left: 10px;
+  color: var(--ui-soft);
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
+/* Specificity >= (0,4,1) to cleanly refine 89-editor-foundation input baseline */
+.editorShell .expressionMappingPanel .mappingToolbar .mappingSearchField input.mappingSearchInput {
+  width: 100%;
+  height: 34px;
+  min-height: 34px;
+  padding: 0 28px 0 30px;
+  border: 1px solid var(--ui-border-control);
+  border-radius: 9px;
+  background: var(--ui-surface-control);
+  color: var(--ui-ink);
+  font-size: 12.5px;
+  font-weight: var(--ui-weight-control);
+  line-height: 1.4;
+  box-shadow: var(--ui-shadow-control);
+  transition: border-color 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
+}
+
+.editorShell .expressionMappingPanel .mappingToolbar .mappingSearchField input.mappingSearchInput::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.editorShell .expressionMappingPanel .mappingToolbar .mappingSearchField input.mappingSearchInput:focus {
+  border-color: var(--ui-border-focus);
+  background: #ffffff;
+  box-shadow: var(--ui-focus-ring);
+  outline: none;
+}
+
+.editorShell .expressionMappingPanel .mappingSearchClear {
+  position: absolute;
+  top: 50%;
+  right: 5px;
+  display: inline-grid;
+  width: 22px;
+  height: 22px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ui-soft);
+  cursor: pointer;
+  transform: translateY(-50%);
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.editorShell .expressionMappingPanel .mappingSearchClear:hover {
+  background: rgba(15, 23, 42, 0.06);
+  color: var(--ui-ink);
+}
+
+.editorShell .expressionMappingPanel .mappingBoundToggle {
+  display: inline-flex;
+  height: 34px;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  border: 1px solid var(--ui-border-control);
+  border-radius: 9px;
+  background: var(--ui-surface-control);
+  color: #3f4d5e;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: var(--ui-weight-medium);
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: var(--ui-shadow-control);
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.editorShell .expressionMappingPanel .mappingBoundToggle:hover {
+  border-color: rgba(0, 122, 255, 0.3);
+  background: var(--ui-surface-hover);
+  color: var(--ui-accent-ink);
+}
+
+.editorShell .expressionMappingPanel .mappingBoundToggle.active {
+  border-color: rgba(0, 122, 255, 0.34);
+  background: rgba(0, 122, 255, 0.09);
+  color: var(--ui-accent-ink);
+  font-weight: var(--ui-weight-label);
+}
+
+/* Lightweight inline summary row (replaces boxed blue card) */
+.editorShell .expressionMappingPanel .mappingMetaRow {
+  display: flex;
+  flex-wrap: wrap;
+  min-height: 20px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.editorShell .expressionMappingPanel .mappingMetaLead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.editorShell .expressionMappingPanel .mappingSourceSummary {
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: 12px;
+  font-weight: var(--ui-weight-body);
+  font-variant-numeric: tabular-nums;
+}
+
+.editorShell .expressionMappingPanel .mappingFilterStat {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgba(0, 122, 255, 0.08);
+  color: var(--ui-accent-ink);
+  font-size: 11.5px;
+  font-weight: var(--ui-weight-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+.editorShell .expressionMappingPanel .mappingPreviewMessage {
+  margin: 0;
+  color: var(--ui-accent-ink);
+  font-size: 12px;
+  font-weight: var(--ui-weight-medium);
+}
+
+.editorShell .expressionMappingPanel .mappingHiddenErrorHint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--ui-danger);
+  font-size: 12px;
+  font-weight: var(--ui-weight-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+.editorShell .expressionMappingPanel .mappingInlineLink {
+  padding: 0 2px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ui-accent-ink);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: var(--ui-weight-label);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.editorShell .expressionMappingPanel .mappingInlineLink.danger {
+  color: var(--ui-danger);
+}
+
+/* Single unified hairline-divided table container (no nested scrolling) */
+.editorShell .expressionMappingPanel .mappingEditArea {
+  display: grid;
+  gap: 0;
+  min-height: auto;
+  overflow: visible;
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: var(--ui-radius-section);
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: var(--ui-shadow-section);
+}
+
+/* Random mode stays sharp & readable (no washed-out low opacity or grayscale) */
+.editorShell .expressionMappingPanel .mappingEditArea.randomLocked,
+.editorShell .expressionMappingPanel .mappingEditArea.randomLocked .mappingRow,
+.editorShell .expressionMappingPanel .mappingEditArea.randomLocked .mappingHeaderRow {
+  opacity: 1;
+  filter: none;
+}
+
+.editorShell .expressionMappingPanel .mappingEditArea.randomLocked .mappingHeaderRow {
+  background: #f2f5fa;
+}
+
+.editorShell .expressionMappingPanel .mappingHeaderRow {
+  position: sticky;
+  top: 0;
+  z-index: 12;
+  display: grid;
+  grid-template-columns: minmax(150px, 0.92fr) 68px minmax(126px, 0.66fr) minmax(180px, 1.42fr);
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border: 0;
+  border-bottom: 1px solid var(--ui-border-subtle);
+  border-radius: calc(var(--ui-radius-section) - 1px) calc(var(--ui-radius-section) - 1px) 0 0;
+  background: #f4f7fb;
+  color: var(--ui-muted);
+  font-size: 11.5px;
+  font-weight: var(--ui-weight-label);
+  line-height: 1.3;
+  box-shadow: none;
+}
+
+.editorShell .expressionMappingPanel .mappingHeaderRow span {
+  text-align: left;
+  padding-left: 2px;
+}
+
+.editorShell .expressionMappingPanel .mappingHeaderRow .mappingHeaderCenter {
+  padding-left: 0;
+  text-align: center;
+}
+
+.editorShell .expressionMappingPanel .mappingList {
+  display: grid;
+  gap: 0;
+  min-height: auto;
+  overflow: visible;
+  padding: 0;
+}
+
+.editorShell .expressionMappingPanel .mappingList .mappingRow {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(150px, 0.92fr) 68px minmax(126px, 0.66fr) minmax(180px, 1.42fr);
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  transition: background 0.12s ease;
+}
+
+.editorShell .expressionMappingPanel .mappingList .mappingRow + .mappingRow {
+  border-top: 1px solid rgba(30, 41, 59, 0.065);
+}
+
+.editorShell .expressionMappingPanel .mappingList .mappingRow:last-child {
+  border-radius: 0 0 calc(var(--ui-radius-section) - 1px) calc(var(--ui-radius-section) - 1px);
+}
+
+.editorShell .expressionMappingPanel .mappingList .mappingRow:hover {
+  background: rgba(240, 246, 255, 0.52);
+}
+
+.editorShell .expressionMappingPanel .mappingList .mappingRow.bound {
+  box-shadow: inset 2.5px 0 0 rgba(0, 122, 255, 0.55);
+}
+
+.editorShell .expressionMappingPanel .mappingList .mappingRow.invalid {
+  padding-right: 34px;
+  background: rgba(255, 242, 241, 0.72);
+  box-shadow: inset 2.5px 0 0 rgba(215, 0, 21, 0.68);
+}
+
+.editorShell .expressionMappingPanel .mappingList .mappingRow:has(.mappingKeyCombobox.open) {
+  z-index: 130;
+  background: rgba(240, 246, 255, 0.68);
+}
+
+/* Source file cell: borderless native-table feel while staying selectable */
+.editorShell .expressionMappingPanel .mappingList .mappingRow input.expressionSourceInput {
+  width: 100%;
+  min-height: 28px;
+  padding: 0 2px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ui-ink);
+  font-size: 12.5px;
+  font-weight: var(--ui-weight-medium);
+  line-height: 1.35;
+  box-shadow: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.editorShell .expressionMappingPanel .mappingList .mappingRow input.expressionSourceInput:disabled {
+  color: #334155;
+  opacity: 1;
+  cursor: default;
+}
+
+.editorShell .expressionMappingPanel .mappingList .mappingRow input.expressionSourceInput:focus {
+  border-color: rgba(0, 122, 255, 0.28);
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: 0 0 0 2px rgba(0, 122, 255, 0.14);
+  outline: none;
+}
+
+/* Compact inline preview button */
+.editorShell .expressionMappingPanel .mappingPreviewButton {
+  display: inline-flex;
+  width: 100%;
+  min-height: 28px;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 0 8px;
+  border: 1px solid rgba(30, 41, 59, 0.09);
+  border-radius: 7px;
+  background: rgba(246, 249, 253, 0.92);
+  color: #3f4d5e;
+  font-size: 11.5px;
+  font-weight: var(--ui-weight-medium);
+  box-shadow: none;
+  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.editorShell .expressionMappingPanel .mappingPreviewButton:hover:not(:disabled) {
+  border-color: rgba(0, 122, 255, 0.34);
+  background: var(--ui-surface-hover);
+  color: var(--ui-accent-ink);
+}
+
+.editorShell .expressionMappingPanel .mappingPreviewButton.active {
+  border-color: rgba(0, 122, 255, 0.38);
+  background: rgba(0, 122, 255, 0.12);
+  color: var(--ui-accent-ink);
+  font-weight: var(--ui-weight-label);
+}
+
+.editorShell .expressionMappingPanel .mappingPreviewButton:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* Mapping key combobox inside compact table row */
+.editorShell .expressionMappingPanel .mappingKeyCombobox svg {
+  right: 8px;
+  width: 14px;
+  height: 14px;
+}
+
+.editorShell .expressionMappingPanel .mappingList .mappingRow input.mappingKeySelect {
+  width: 100%;
+  height: 30px;
+  min-height: 30px;
+  padding: 0 26px 0 8px;
+  border: 1px solid rgba(30, 41, 59, 0.1);
+  border-radius: 7px;
+  background: rgba(248, 250, 253, 0.72);
+  color: var(--ui-ink);
+  font-size: 12.5px;
+  font-weight: var(--ui-weight-control);
+  line-height: 1.35;
+  box-shadow: none;
+  cursor: text;
+  transition: border-color 0.12s ease, background 0.12s ease, box-shadow 0.12s ease;
+}
+
+.editorShell .expressionMappingPanel .mappingList .mappingRow.bound input.mappingKeySelect {
+  background: #ffffff;
+  font-weight: var(--ui-weight-medium);
+}
+
+.editorShell .expressionMappingPanel .mappingList .mappingRow input.mappingKeySelect:hover:not(:disabled) {
+  border-color: rgba(30, 41, 59, 0.2);
+  background: #ffffff;
+}
+
+.editorShell .expressionMappingPanel .mappingList .mappingRow input.mappingKeySelect:focus {
+  border-color: var(--ui-border-focus);
+  background: #ffffff;
+  box-shadow: var(--ui-focus-ring);
+  outline: none;
+}
+
+.editorShell .expressionMappingPanel .mappingList .mappingRow.invalid input.mappingKeySelect {
+  border-color: rgba(215, 0, 21, 0.56);
+  background: #ffffff;
+  box-shadow: 0 0 0 2px rgba(215, 0, 21, 0.12);
+}
+
+.editorShell .expressionMappingPanel .mappingList .mappingRow.invalid input.mappingKeySelect:focus {
+  border-color: rgba(215, 0, 21, 0.72);
+  box-shadow: 0 0 0 3px rgba(215, 0, 21, 0.18);
+}
+
+.editorShell .expressionMappingPanel .mappingList .mappingRow input.mappingKeySelect:disabled {
+  border-color: rgba(30, 41, 59, 0.07);
+  background: rgba(244, 247, 251, 0.9);
+  color: var(--ui-muted);
+  cursor: not-allowed;
+}
+
+.editorShell .expressionMappingPanel .mappingKeyMenu {
+  top: calc(100% + 5px);
+  padding: 5px;
+  gap: 2px;
+  border: 1px solid rgba(30, 41, 59, 0.12);
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+}
+
+.editorShell .expressionMappingPanel .mappingKeyOption {
+  min-height: 29px;
+  padding: 0 9px;
+  border-radius: 7px;
+  color: var(--ui-ink);
+  font-size: 12.5px;
+  font-weight: var(--ui-weight-control);
+}
+
+.editorShell .expressionMappingPanel .mappingKeyOption:hover {
+  background: rgba(0, 122, 255, 0.09);
+  color: var(--ui-accent-ink);
+}
+
+.editorShell .expressionMappingPanel .mappingKeyOption.selected {
+  background: rgba(0, 122, 255, 0.13);
+  color: var(--ui-accent-ink);
+  font-weight: var(--ui-weight-label);
+}
+
+/* Auto-grow description textarea inside compact table row */
+.editorShell .expressionMappingPanel .mappingList .mappingRow textarea.mappingDescriptionInput {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 30px;
+  padding: 5px 9px;
+  border: 1px solid rgba(30, 41, 59, 0.1);
+  border-radius: 7px;
+  background: rgba(248, 250, 253, 0.72);
+  color: var(--ui-ink);
+  font-size: 12.5px;
+  font-weight: var(--ui-weight-control);
+  line-height: 1.4;
+  box-shadow: none;
+  transition: border-color 0.12s ease, background 0.12s ease, box-shadow 0.12s ease;
+}
+
+.editorShell .expressionMappingPanel .mappingList .mappingRow.bound textarea.mappingDescriptionInput {
+  background: #ffffff;
+}
+
+.editorShell .expressionMappingPanel .mappingList .mappingRow textarea.mappingDescriptionInput:hover:not(:disabled) {
+  border-color: rgba(30, 41, 59, 0.2);
+  background: #ffffff;
+}
+
+.editorShell .expressionMappingPanel .mappingList .mappingRow textarea.mappingDescriptionInput:focus {
+  border-color: var(--ui-border-focus);
+  background: #ffffff;
+  box-shadow: var(--ui-focus-ring);
+  outline: none;
+}
+
+.editorShell .expressionMappingPanel .mappingList .mappingRow textarea.mappingDescriptionInput:disabled {
+  border-color: rgba(30, 41, 59, 0.07);
+  background: rgba(244, 247, 251, 0.9);
+  color: var(--ui-muted);
+  cursor: not-allowed;
+}
+
+.editorShell .expressionMappingPanel .mappingRowErrorIcon {
+  right: 10px;
+  width: 18px;
+  height: 18px;
+  background: rgba(215, 0, 21, 0.12);
+  color: var(--ui-danger);
+}
+
+.editorShell .expressionMappingPanel .mappingEmptyState {
+  display: flex;
+  min-height: 92px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 18px 16px;
+  border: 0;
+  border-radius: 0 0 calc(var(--ui-radius-section) - 1px) calc(var(--ui-radius-section) - 1px);
+  background: transparent;
+  color: var(--ui-muted);
+  font-size: 12.5px;
+  font-weight: var(--ui-weight-body);
+}
+
+.editorShell .expressionMappingPanel .mappingEmptyState.filtered .secondaryAction.compact {
+  min-height: 28px;
+  padding: 0 11px;
+  font-size: 12px;
+}
+
+.editorShell .expressionMappingPanel .mappingCharNote {
+  margin: 0;
+  padding: 0 2px;
+  color: var(--ui-muted);
+  font-size: 12px;
+  font-weight: var(--ui-weight-body);
+  font-variant-numeric: tabular-nums;
+}
+
+.editorShell .expressionMappingPanel .mappingCharNote.overLimit {
+  color: var(--ui-danger);
+  font-weight: var(--ui-weight-medium);
+}
+
+/* Random-mode dialog typography & elevation refinement */
+.editorShell .expressionMappingPanel .mappingRandomOverlay {
+  background: rgba(15, 23, 42, 0.24);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.editorShell .expressionMappingPanel .mappingRandomDialog {
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  border-radius: 18px;
+  padding: 20px;
+  background: rgba(255, 255, 255, 0.98);
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.18);
+}
+
+.editorShell .expressionMappingPanel .mappingRandomIcon {
+  border-radius: 11px;
+  background: rgba(0, 122, 255, 0.1);
+  color: var(--ui-accent-ink);
+}
+
+.editorShell .expressionMappingPanel .mappingRandomDialog h3 {
+  color: var(--ui-ink);
+  font-size: 16px;
+  font-weight: var(--ui-weight-heading);
+}
+
+.editorShell .expressionMappingPanel .mappingRandomDialog p {
+  color: var(--ui-muted);
+  font-size: 12.5px;
+  font-weight: var(--ui-weight-body);
+  line-height: 1.5;
+}
+
+.editorShell .expressionMappingPanel .mappingRandomChoice {
+  min-height: 62px;
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: 12px;
+  background: var(--ui-surface-subtle);
+  color: var(--ui-ink);
+  transition: background 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.editorShell .expressionMappingPanel .mappingRandomChoice:hover:not(:disabled) {
+  border-color: rgba(0, 122, 255, 0.28);
+  background: var(--ui-surface-hover);
+}
+
+.editorShell .expressionMappingPanel .mappingRandomChoice.active {
+  border-color: rgba(0, 122, 255, 0.42);
+  background: rgba(0, 122, 255, 0.09);
+  color: var(--ui-accent-ink);
+  box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.12);
+}
+
+.editorShell .expressionMappingPanel .mappingRandomChoice strong {
+  font-size: 13.5px;
+  font-weight: var(--ui-weight-label);
+}
+
+.editorShell .expressionMappingPanel .mappingRandomChoice span {
+  color: var(--ui-muted);
+  font-size: 12px;
+  font-weight: var(--ui-weight-body);
+  font-variant-numeric: tabular-nums;
+}
+
+.editorShell .expressionMappingPanel .mappingRandomWarning {
+  border-color: rgba(215, 0, 21, 0.18);
+  border-radius: 10px;
+  background: rgba(255, 242, 241, 0.92);
+  font-size: 12px;
+  font-weight: var(--ui-weight-medium);
+}
+
+/* Focus-visible rings for ExpressionPanel controls */
+.editorShell .expressionMappingPanel .mappingRandomToggle:focus-visible,
+.editorShell .expressionMappingPanel .mappingSourceButton:focus-visible,
+.editorShell .expressionMappingPanel .mappingBoundToggle:focus-visible,
+.editorShell .expressionMappingPanel .mappingSearchClear:focus-visible,
+.editorShell .expressionMappingPanel .mappingInlineLink:focus-visible,
+.editorShell .expressionMappingPanel .mappingPreviewButton:focus-visible,
+.editorShell .expressionMappingPanel .mappingKeyOption:focus-visible,
+.editorShell .expressionMappingPanel .mappingRandomChoice:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 2px;
+}
+
+/* ==========================================================================
+ * 2. EventLinesPanel — single scroll flow, flat cards, two-zone line headers
+ * ========================================================================== */
+
+.editorShell .eventSettingsPanel {
+  height: auto;
+  min-height: auto;
+  max-height: none;
+  overflow: visible;
+  grid-template-rows: none;
+  align-content: start;
+  gap: 14px;
+}
+
+.editorShell .eventSettingsPanel .panelTitleRow {
+  align-items: center;
+  gap: 12px;
+}
+
+.editorShell .eventSettingsPanel .eventSummaryBadge {
+  display: inline-flex;
+  min-height: 24px;
+  flex: 0 0 auto;
+  align-items: center;
+  padding: 0 10px;
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: 999px;
+  background: var(--ui-surface-subtle);
+  color: var(--ui-muted);
+  font-size: 11.5px;
+  font-weight: var(--ui-weight-medium);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.editorShell .eventSettingsPanel .eventSettingsHint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 13px;
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: 11px;
+  background: var(--ui-surface-subtle);
+  color: var(--ui-muted);
+  font-size: 12px;
+  font-weight: var(--ui-weight-body);
+}
+
+.editorShell .eventSettingsPanel .eventPreviewMessage {
+  margin: 0;
+  color: var(--ui-accent-ink);
+  font-size: 12px;
+  font-weight: var(--ui-weight-medium);
+}
+
+.editorShell .eventSettingsPanel .eventGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  align-items: start;
+  min-height: auto;
+  overflow: visible;
+  padding-right: 0;
+}
+
+.editorShell .eventSettingsPanel .eventColumn {
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  gap: 12px;
+}
+
+.editorShell .eventSettingsPanel .eventTile {
+  position: relative;
+  display: grid;
+  gap: 11px;
+  padding: 14px 16px;
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: var(--ui-radius-section);
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: var(--ui-shadow-section);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.editorShell .eventSettingsPanel .eventTile:has(.appleSelect.open) {
+  z-index: 300;
+}
+
+.editorShell .eventSettingsPanel .eventTileHeader {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 0 0 9px;
+  border-bottom: 1px solid rgba(30, 41, 59, 0.07);
+}
+
+.editorShell .eventSettingsPanel .eventTitleBlock strong {
+  color: var(--ui-ink);
+  font-size: 14px;
+  font-weight: var(--ui-weight-heading);
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+}
+
+.editorShell .eventSettingsPanel .eventSourcePreviewIconButton {
+  display: inline-grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border: 1px solid rgba(30, 41, 59, 0.1);
+  border-radius: 8px;
+  background: var(--ui-surface-subtle);
+  color: #475569;
+  box-shadow: none;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.editorShell .eventSettingsPanel .eventSourcePreviewIconButton svg {
+  width: 13px;
+  height: 13px;
+}
+
+.editorShell .eventSettingsPanel .eventSourcePreviewIconButton:hover:not(:disabled) {
+  border-color: rgba(0, 122, 255, 0.34);
+  background: var(--ui-surface-hover);
+  color: var(--ui-accent-ink);
+}
+
+.editorShell .eventSettingsPanel .eventSourcePreviewIconButton.active {
+  border-color: rgba(0, 122, 255, 0.38);
+  background: rgba(0, 122, 255, 0.12);
+  color: var(--ui-accent-ink);
+}
+
+.editorShell .eventSettingsPanel .eventSourcePreviewIconButton:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+.editorShell .eventSettingsPanel .eventExpressionSection {
+  display: grid;
+  gap: 8px;
+}
+
+.editorShell .eventSettingsPanel .eventExpressionPickerGroup {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  min-width: 0;
+}
+
+.editorShell .eventSettingsPanel .eventExpressionSelect .appleSelectButton {
+  min-height: 33px;
+  padding: 0 10px;
+  border-radius: 9px;
+  box-shadow: none;
+  background: rgba(248, 250, 253, 0.85);
+}
+
+.editorShell .eventSettingsPanel .eventExpressionSelect.hasValue .appleSelectButton {
+  border-color: rgba(0, 122, 255, 0.28);
+  background: rgba(239, 246, 255, 0.6);
+}
+
+.editorShell .eventSettingsPanel .eventExpressionSelect .appleSelectValue {
+  font-size: 12.5px;
+  font-weight: var(--ui-weight-control);
+  color: var(--ui-ink);
+}
+
+.editorShell .eventSettingsPanel .eventExpressionSelect.hasValue .appleSelectValue {
+  color: var(--ui-accent-ink);
+  font-weight: var(--ui-weight-medium);
+}
+
+.editorShell .eventSettingsPanel .eventExpressionSelect .appleSelectValue.placeholder {
+  color: var(--ui-soft);
+  font-weight: var(--ui-weight-body);
+}
+
+.editorShell .eventSettingsPanel .eventTimingGrid.single {
+  display: flex;
+  align-items: center;
+}
+
+.editorShell .eventSettingsPanel .eventNumberField {
+  display: inline-grid;
+  grid-template-columns: auto 66px auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+}
+
+.editorShell .eventSettingsPanel .eventNumberField span {
+  color: var(--ui-muted);
+  font-size: 12px;
+  font-weight: var(--ui-weight-medium);
+  white-space: nowrap;
+}
+
+.editorShell .eventSettingsPanel .eventTile .eventTimingGrid .eventNumberField input {
+  height: 30px;
+  min-height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--ui-border-control);
+  border-radius: 8px;
+  background: var(--ui-surface-control);
+  color: var(--ui-ink);
+  font-size: 12.5px;
+  font-weight: var(--ui-weight-medium);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  box-shadow: none;
+}
+
+.editorShell .eventSettingsPanel .eventTile .eventTimingGrid .eventNumberField input:focus {
+  border-color: var(--ui-border-focus);
+  box-shadow: var(--ui-focus-ring);
+  outline: none;
+}
+
+.editorShell .eventSettingsPanel .eventNumberField small {
+  color: var(--ui-muted);
+  font-size: 12px;
+  font-weight: var(--ui-weight-body);
+}
+
+/* Flatten redundant inner card border: separate with a single hairline divider */
+.editorShell .eventSettingsPanel .eventLinesField {
+  display: grid;
+  gap: 10px;
+  padding: 11px 0 0;
+  border: 0;
+  border-top: 1px solid rgba(30, 41, 59, 0.07);
+  border-radius: 0;
+  background: transparent;
+}
+
+/* Two-zone wrapped header: metadata on left/row-1, actions on right/row-2 */
+.editorShell .eventSettingsPanel .eventLinesHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 12px;
+  row-gap: 8px;
+  padding: 0;
+}
+
+.editorShell .eventSettingsPanel .eventLinesMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.editorShell .eventSettingsPanel .eventLinesTitle {
+  color: #334155;
+  font-size: 12px;
+  font-weight: var(--ui-weight-label);
+  white-space: nowrap;
+}
+
+.editorShell .eventSettingsPanel .eventLinesBadgeGroup {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+.editorShell .eventSettingsPanel .eventLineCountBadge,
+.editorShell .eventSettingsPanel .eventPresetVoiceCoverage {
+  display: inline-flex;
+  min-height: 20px;
+  align-items: center;
+  padding: 0 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: var(--ui-weight-medium);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.editorShell .eventSettingsPanel .eventLineCountBadge {
+  border: 1px solid rgba(30, 41, 59, 0.075);
+  background: var(--ui-surface-subtle);
+  color: var(--ui-muted);
+}
+
+.editorShell .eventSettingsPanel .eventPresetVoiceCoverage {
+  border: 1px solid rgba(178, 106, 0, 0.16);
+  background: rgba(255, 247, 232, 0.92);
+  color: var(--ui-warning);
+}
+
+.editorShell .eventSettingsPanel .eventPresetVoiceCoverage.ready {
+  border-color: rgba(36, 138, 61, 0.18);
+  background: rgba(232, 248, 238, 0.92);
+  color: var(--ui-success);
+}
+
+.editorShell .eventSettingsPanel .eventLinesHeaderActions {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.editorShell .eventSettingsPanel .eventSubtitleToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--ui-muted);
+  font-size: 12px;
+  font-weight: var(--ui-weight-medium);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.editorShell .eventSettingsPanel .eventSubtitleToggle .settingsSwitch {
+  width: 34px;
+  height: 20px;
+}
+
+.editorShell .eventSettingsPanel .eventSubtitleToggle .settingsSwitch > span {
+  width: 34px;
+  height: 20px;
+  box-shadow: none;
+}
+
+.editorShell .eventSettingsPanel .eventSubtitleToggle .settingsSwitch > span::after {
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.22);
+}
+
+.editorShell .eventSettingsPanel .eventSubtitleToggle .settingsSwitch input:checked + span {
+  background: var(--ui-accent);
+  box-shadow: none;
+}
+
+.editorShell .eventSettingsPanel .eventSubtitleToggle .settingsSwitch input:checked + span::after {
+  transform: translateX(14px);
+}
+
+.editorShell .eventSettingsPanel .eventSubtitleToggle .settingsSwitch input:focus-visible + span {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 2px;
+}
+
+.editorShell .eventSettingsPanel .eventLinesActionDivider {
+  width: 1px;
+  height: 14px;
+  background: rgba(30, 41, 59, 0.11);
+}
+
+.editorShell .eventSettingsPanel .eventAddLineButton {
+  display: inline-flex;
+  min-height: 27px;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 0 9px;
+  border: 1px solid rgba(0, 122, 255, 0.2);
+  border-radius: 8px;
+  background: rgba(239, 246, 255, 0.72);
+  color: var(--ui-accent-ink);
+  font-size: 12px;
+  font-weight: var(--ui-weight-label);
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: none;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.editorShell .eventSettingsPanel .eventAddLineButton:hover {
+  border-color: rgba(0, 122, 255, 0.38);
+  background: rgba(224, 238, 255, 0.92);
+  color: var(--ui-accent-ink);
+}
+
+/* Candidate lines rhythm */
+.editorShell .eventSettingsPanel .eventLineList {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+}
+
+.editorShell .eventSettingsPanel .eventLineItem {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 28px;
+  align-items: start;
+  gap: 6px;
+}
+
+.editorShell .eventSettingsPanel .eventLineItem textarea {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 32px;
+  padding: 6px 10px;
+  border: 1px solid rgba(30, 41, 59, 0.11);
+  border-radius: 8px;
+  background: rgba(248, 250, 253, 0.72);
+  color: var(--ui-ink);
+  font-size: 12.5px;
+  font-weight: var(--ui-weight-control);
+  line-height: 1.45;
+  box-shadow: none;
+  transition: border-color 0.12s ease, background 0.12s ease, box-shadow 0.12s ease;
+}
+
+.editorShell .eventSettingsPanel .eventLineItem textarea:hover {
+  border-color: rgba(30, 41, 59, 0.2);
+  background: #ffffff;
+}
+
+.editorShell .eventSettingsPanel .eventLineItem textarea:focus {
+  border-color: var(--ui-border-focus);
+  background: #ffffff;
+  box-shadow: var(--ui-focus-ring);
+  outline: none;
+}
+
+.editorShell .eventSettingsPanel .eventRemoveLineButton {
+  display: inline-grid;
+  width: 28px;
+  height: 28px;
+  margin-top: 2px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ui-soft);
+  box-shadow: none;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.editorShell .eventSettingsPanel .eventRemoveLineButton:hover:not(:disabled) {
+  border-color: rgba(215, 0, 21, 0.2);
+  background: rgba(255, 241, 240, 0.94);
+  color: var(--ui-danger);
+}
+
+.editorShell .eventSettingsPanel .eventRemoveLineButton:disabled {
+  opacity: 0.28;
+  cursor: not-allowed;
+}
+
+.editorShell .eventSettingsPanel .eventSourcePreviewIconButton:focus-visible,
+.editorShell .eventSettingsPanel .eventAddLineButton:focus-visible,
+.editorShell .eventSettingsPanel .eventRemoveLineButton:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 2px;
+}
+
+/* ==========================================================================
+ * 3. Live2DPanel — flattened cards, unified metric strip, balanced split
+ * ========================================================================== */
+
+.editorShell .live2dEditorPanel {
+  gap: 14px;
+}
+
+.editorShell .live2dEditorPanel .panelTitleRow {
+  align-items: center;
+  gap: 12px;
+}
+
+/* Ready summary card + single recessed hairline-divided 4-metric strip */
+.editorShell .live2dEditorPanel .live2dReadyCard {
+  display: grid;
+  gap: 14px;
+  padding: 16px 18px;
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: var(--ui-radius-section);
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: var(--ui-shadow-section);
+}
+
+.editorShell .live2dEditorPanel .live2dReadyHeader {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+
+.editorShell .live2dEditorPanel .live2dReadyHeader .readyIcon {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border-radius: 10px;
+  background: rgba(36, 138, 61, 0.11);
+  color: var(--ui-success);
+}
+
+.editorShell .live2dEditorPanel .live2dReadyCopy {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.editorShell .live2dEditorPanel .live2dReadyHeader h3 {
+  margin: 0;
+  color: var(--ui-ink);
+  font-size: 14.5px;
+  font-weight: var(--ui-weight-heading);
+  line-height: 1.3;
+}
+
+.editorShell .live2dEditorPanel .live2dReadyHeader p {
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: 12px;
+  font-weight: var(--ui-weight-body);
+  line-height: 1.42;
+}
+
+.editorShell .live2dEditorPanel .live2dReadyActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.editorShell .live2dEditorPanel .live2dReadyActions .secondaryAction.compact {
+  min-height: 32px;
+  padding: 0 11px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.editorShell .live2dEditorPanel .live2dSummaryGrid {
+  display: grid;
+  grid-template-columns: minmax(180px, 2.2fr) repeat(3, minmax(84px, 1fr));
+  gap: 0;
+  overflow: hidden;
+  border: 1px solid rgba(30, 41, 59, 0.07);
+  border-radius: 11px;
+  background: var(--ui-surface-subtle);
+}
+
+.editorShell .live2dEditorPanel .live2dSummaryGrid span {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.editorShell .live2dEditorPanel .live2dSummaryGrid span + span {
+  border-left: 1px solid rgba(30, 41, 59, 0.075);
+}
+
+.editorShell .live2dEditorPanel .live2dSummaryGrid strong {
+  color: var(--ui-muted);
+  font-size: 11.5px;
+  font-weight: var(--ui-weight-medium);
+  line-height: 1.25;
+}
+
+.editorShell .live2dEditorPanel .live2dSummaryGrid em {
+  overflow: hidden;
+  color: var(--ui-ink);
+  font-size: 13.5px;
+  font-style: normal;
+  font-weight: var(--ui-weight-heading);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Import workflow toolbar, 3-step bar, and flattened dropzone */
+.editorShell .live2dEditorPanel .live2dFlowToolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: 11px;
+  background: var(--ui-surface-subtle);
+}
+
+.editorShell .live2dEditorPanel .live2dFlowToolbar span {
+  color: var(--ui-muted);
+  font-size: 12px;
+  font-weight: var(--ui-weight-body);
+}
+
+.editorShell .live2dEditorPanel .importStepList {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.editorShell .live2dEditorPanel .importStep {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 0 11px;
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: 10px;
+  background: var(--ui-surface-subtle);
+  color: var(--ui-muted);
+  font-size: 12px;
+  font-weight: var(--ui-weight-medium);
+  text-align: left;
+}
+
+.editorShell .live2dEditorPanel .importStep .editorStepBadge {
+  width: 20px;
+  height: 20px;
+  font-size: 11px;
+  background: rgba(15, 23, 42, 0.08);
+  color: var(--ui-muted);
+}
+
+.editorShell .live2dEditorPanel .importStep.active {
+  border-color: rgba(0, 122, 255, 0.22);
+  background: rgba(239, 246, 255, 0.85);
+  color: var(--ui-accent-ink);
+  font-weight: var(--ui-weight-label);
+}
+
+.editorShell .live2dEditorPanel .importStep.active .editorStepBadge {
+  background: var(--ui-accent);
+  color: #ffffff;
+}
+
+.editorShell .live2dEditorPanel .importDropzone {
+  display: grid;
+  gap: 12px;
+  min-height: auto;
+  padding: 18px;
+  border: 1.5px dashed rgba(0, 122, 255, 0.28);
+  border-radius: var(--ui-radius-section);
+  background: linear-gradient(180deg, rgba(246, 250, 255, 0.9), rgba(241, 246, 253, 0.72));
+  box-shadow: none;
+  text-align: left;
+  transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.editorShell .live2dEditorPanel .importDropzone.dragging {
+  border-color: var(--ui-accent);
+  background: rgba(235, 244, 255, 0.96);
+  box-shadow: var(--ui-focus-ring);
+}
+
+.editorShell .live2dEditorPanel .importDropzonePrimary {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+}
+
+.editorShell .live2dEditorPanel .importDropzoneIcon {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border: 1px solid rgba(0, 122, 255, 0.16);
+  border-radius: 11px;
+  background: #ffffff;
+  color: var(--ui-accent-ink);
+  box-shadow: var(--ui-shadow-control);
+}
+
+.editorShell .live2dEditorPanel .importDropzoneCopy strong {
+  display: block;
+  color: var(--ui-ink);
+  font-size: 14px;
+  font-weight: var(--ui-weight-heading);
+}
+
+.editorShell .live2dEditorPanel .importDropzoneCopy span {
+  display: block;
+  margin-top: 3px;
+  color: var(--ui-muted);
+  font-size: 12.5px;
+  font-weight: var(--ui-weight-body);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+/* Override legacy 80-import.css grid-column: 2 bug so primaryAction sits in column 3 */
+.editorShell .live2dEditorPanel .importDropzonePrimary .primaryAction {
+  grid-column: auto;
+  justify-self: end;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: var(--ui-radius-control);
+  white-space: nowrap;
+}
+
+.editorShell .live2dEditorPanel .importDropzoneMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  padding-left: 58px;
+}
+
+.editorShell .live2dEditorPanel .importDropzoneMeta span {
+  display: inline-flex;
+  min-height: auto;
+  align-items: center;
+  gap: 5px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ui-muted);
+  font-size: 12px;
+  font-weight: var(--ui-weight-medium);
+}
+
+.editorShell .live2dEditorPanel .importDropzoneMeta svg {
+  color: var(--ui-accent);
+  width: 14px;
+  height: 14px;
+}
+
+/* Keep mid-panel PanelSaveActions flush when detailed checks or preview render below it */
+.editorShell .live2dEditorPanel .panelSaveActions:not(:last-child) {
+  position: static;
+  margin: 0;
+  padding: 2px 0;
+  border-top: 0;
+  border-radius: 0;
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* Detailed resource checks: single flat hairline-divided list (no nested boxes) */
+.editorShell .live2dEditorPanel .live2dImportSection {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: var(--ui-radius-section);
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: var(--ui-shadow-section);
+}
+
+.editorShell .live2dEditorPanel .sectionMiniHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.editorShell .live2dEditorPanel .sectionMiniHeader strong {
+  color: var(--ui-ink);
+  font-size: 13.5px;
+  font-weight: var(--ui-weight-heading);
+}
+
+.editorShell .live2dEditorPanel .sectionMiniHeader span {
+  flex: 1 1 180px;
+  color: var(--ui-muted);
+  font-size: 12px;
+  font-weight: var(--ui-weight-body);
+  text-align: left;
+}
+
+.editorShell .live2dEditorPanel .resourceChecklist.compact {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0;
+  border-top: 1px solid rgba(30, 41, 59, 0.07);
+}
+
+.editorShell .live2dEditorPanel .resourceChecklist.compact .resourceItem {
+  display: grid;
+  grid-template-columns: 18px 88px minmax(0, 1fr) auto;
+  align-items: center;
+  min-height: 36px;
+  gap: 10px;
+  padding: 7px 4px;
+  border: 0;
+  border-bottom: 1px solid rgba(30, 41, 59, 0.06);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ui-muted);
+  font-size: 12.5px;
+  font-weight: var(--ui-weight-medium);
+}
+
+.editorShell .live2dEditorPanel .resourceChecklist.compact .resourceItem:last-child {
+  border-bottom: 0;
+  padding-bottom: 2px;
+}
+
+.editorShell .live2dEditorPanel .resourceChecklist.compact .resourceItem svg {
+  width: 16px;
+  height: 16px;
+  color: var(--ui-accent);
+}
+
+.editorShell .live2dEditorPanel .resourceChecklist.compact .resourceItem.ready svg {
+  color: var(--ui-success);
+}
+
+.editorShell .live2dEditorPanel .resourceChecklist.compact .resourceItem strong {
+  color: var(--ui-ink);
+  font-size: 12.5px;
+  font-weight: var(--ui-weight-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+.editorShell .live2dEditorPanel .inlineFixButton {
+  min-height: 26px;
+  padding: 0 9px;
+  border: 1px solid rgba(0, 122, 255, 0.24);
+  border-radius: 7px;
+  background: rgba(239, 246, 255, 0.9);
+  color: var(--ui-accent-ink);
+  font-size: 11.5px;
+  font-weight: var(--ui-weight-label);
+  box-shadow: none;
+}
+
+.editorShell .live2dEditorPanel .inlineFixButton:hover:not(:disabled) {
+  border-color: rgba(0, 122, 255, 0.42);
+  background: rgba(224, 238, 255, 0.96);
+}
+
+/* Interactive preview: single flat 2-pane split container with one inspector scrollbar */
+.editorShell .live2dEditorPanel .live2dPreviewPanel {
+  display: grid;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: var(--ui-radius-section);
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: var(--ui-shadow-section);
+}
+
+.editorShell .live2dEditorPanel .live2dPreviewHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--ui-border-subtle);
+  background: rgba(255, 255, 255, 0.96);
+}
+
+.editorShell .live2dEditorPanel .live2dPreviewHeader h3 {
+  margin: 0;
+  color: var(--ui-ink);
+  font-size: 14.5px;
+  font-weight: var(--ui-weight-heading);
+  line-height: 1.3;
+}
+
+.editorShell .live2dEditorPanel .live2dPreviewHeader p {
+  margin: 2px 0 0;
+  color: var(--ui-muted);
+  font-size: 12px;
+  font-weight: var(--ui-weight-body);
+  line-height: 1.42;
+}
+
+.editorShell .live2dEditorPanel .live2dPreviewActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.editorShell .live2dEditorPanel .live2dPreviewActions .secondaryAction.compact {
+  min-height: 31px;
+  padding: 0 11px;
+  font-size: 12px;
+}
+
+.editorShell .live2dEditorPanel .live2dPreviewGrid {
+  display: grid;
+  grid-template-columns: minmax(320px, 1.45fr) clamp(260px, 34%, 340px);
+  gap: 0;
+  justify-content: stretch;
+  align-items: stretch;
+  height: clamp(420px, 56vh, 560px);
+  min-height: 420px;
+}
+
+.editorShell .live2dEditorPanel .live2dPreviewStage {
+  height: 100%;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  background:
+    radial-gradient(circle at 50% 24%, rgba(255, 255, 255, 0.92), transparent 58%),
+    linear-gradient(180deg, #f4f7fc 0%, #eaf0f7 100%);
+}
+
+.editorShell .live2dEditorPanel .live2dPreviewStage .live2dHost {
+  width: 100%;
+  height: 100%;
+  min-height: 100%;
+}
+
+/* Right inspector pane: unified flat surface, single thin scroll body */
+.editorShell .live2dEditorPanel .live2dPreviewControls {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  border-left: 1px solid var(--ui-border-subtle);
+  background: rgba(248, 250, 253, 0.78);
+}
+
+.editorShell .live2dEditorPanel .live2dPreviewStatus {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 0;
+  border-bottom: 1px solid rgba(30, 41, 59, 0.065);
+  border-radius: 0;
+  background: transparent;
+}
+
+.editorShell .live2dEditorPanel .live2dPreviewBadge {
+  display: inline-flex;
+  height: 20px;
+  flex: 0 0 auto;
+  align-items: center;
+  padding: 0 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: var(--ui-weight-label);
+  white-space: nowrap;
+}
+
+.editorShell .live2dEditorPanel .live2dPreviewBadge.ready {
+  background: rgba(232, 248, 238, 0.94);
+  color: var(--ui-success);
+}
+
+.editorShell .live2dEditorPanel .live2dPreviewBadge.loading {
+  background: rgba(0, 122, 255, 0.12);
+  color: var(--ui-accent-ink);
+}
+
+.editorShell .live2dEditorPanel .live2dPreviewStatusText {
+  min-width: 0;
+  color: var(--ui-muted);
+  font-size: 11.5px;
+  font-weight: var(--ui-weight-body);
+  line-height: 1.38;
+  overflow-wrap: anywhere;
+}
+
+.editorShell .live2dEditorPanel .live2dPreviewFilterBar {
+  flex: 0 0 auto;
+  padding: 8px 10px 4px;
+}
+
+.editorShell .live2dEditorPanel .editorSegmented.live2dPreviewFilter {
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2px;
+  padding: 2px;
+  border-radius: 9px;
+}
+
+.editorShell .live2dEditorPanel .live2dPreviewFilter .editorSegmentOption {
+  min-height: 26px;
+  padding: 0 6px;
+  gap: 4px;
+  border-radius: 7px;
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+
+.editorShell .live2dEditorPanel .live2dPreviewFilter .editorSegmentOption em {
+  color: var(--ui-soft);
+  font-size: 10.5px;
+  font-style: normal;
+  font-weight: var(--ui-weight-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+.editorShell .live2dEditorPanel .live2dPreviewFilter .editorSegmentOption.active em {
+  color: var(--ui-accent-ink);
+}
+
+.editorShell .live2dEditorPanel .live2dPreviewListScroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 8px 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  scrollbar-width: thin;
+}
+
+@supports not (scrollbar-color: auto) {
+  .editorShell .live2dEditorPanel .live2dPreviewListScroll::-webkit-scrollbar {
+    width: 8px;
+  }
+
+  .editorShell .live2dEditorPanel .live2dPreviewListScroll::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+
+  .editorShell .live2dEditorPanel .live2dPreviewListScroll::-webkit-scrollbar-thumb {
+    border: 2px solid transparent;
+    border-radius: 999px;
+    background: var(--scrollbar-thumb);
+    background-clip: content-box;
+  }
+
+  .editorShell .live2dEditorPanel .live2dPreviewListScroll::-webkit-scrollbar-thumb:hover {
+    background: var(--scrollbar-thumb-hover);
+    background-clip: content-box;
+  }
+}
+
+.editorShell .live2dEditorPanel .previewControlGroup {
+  display: grid;
+  flex: 0 0 auto;
+  min-height: auto;
+  grid-template-rows: auto auto;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.editorShell .live2dEditorPanel .previewControlGroup + .previewControlGroup {
+  padding-top: 10px;
+  border-top: 1px solid rgba(30, 41, 59, 0.065);
+}
+
+.editorShell .live2dEditorPanel .previewGroupHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 6px 3px;
+}
+
+.editorShell .live2dEditorPanel .previewGroupHeading h4 {
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: 11.5px;
+  font-weight: var(--ui-weight-label);
+  line-height: 1.3;
+}
+
+.editorShell .live2dEditorPanel .previewGroupHeading span {
+  color: var(--ui-soft);
+  font-size: 11px;
+  font-weight: var(--ui-weight-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+.editorShell .live2dEditorPanel .previewButtonList {
+  display: grid;
+  min-height: auto;
+  gap: 2px;
+  overflow: visible;
+  padding-right: 0;
+}
+
+.editorShell .live2dEditorPanel .previewTrigger {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  min-height: 32px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 9px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ui-ink);
+  box-shadow: none;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.editorShell .live2dEditorPanel .previewTrigger:hover {
+  border-color: transparent;
+  background: rgba(15, 23, 42, 0.045);
+  color: var(--ui-ink);
+  box-shadow: none;
+}
+
+.editorShell .live2dEditorPanel .previewTrigger.active {
+  border-color: rgba(0, 122, 255, 0.22);
+  background: rgba(0, 122, 255, 0.11);
+  color: var(--ui-accent-ink);
+  box-shadow: none;
+}
+
+.editorShell .live2dEditorPanel .previewTrigger strong {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 12.5px;
+  font-weight: var(--ui-weight-medium);
+  line-height: 1.3;
+  color: inherit;
+}
+
+.editorShell .live2dEditorPanel .previewTrigger.active strong {
+  font-weight: var(--ui-weight-label);
+}
+
+.editorShell .live2dEditorPanel .previewTrigger span {
+  flex: 0 1 56%;
+  min-width: 0;
+  color: var(--ui-soft);
+  font-size: 11px;
+  font-weight: var(--ui-weight-body);
+  line-height: 1.3;
+  text-align: right;
+}
+
+.editorShell .live2dEditorPanel .previewTrigger.active span {
+  color: rgba(0, 87, 194, 0.78);
+}
+
+.editorShell .live2dEditorPanel .previewEmptyText {
+  padding: 8px 6px;
+  color: var(--ui-soft);
+  font-size: 12px;
+  font-weight: var(--ui-weight-body);
+}
+
+.editorShell .live2dEditorPanel .previewTrigger:focus-visible,
+.editorShell .live2dEditorPanel .live2dPreviewFilter .editorSegmentOption:focus-visible,
+.editorShell .live2dEditorPanel .inlineFixButton:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 2px;
+}
+
+/* ==========================================================================
+ * Responsive adjustments
+ * ========================================================================== */
+
+@media (max-width: 1200px) and (min-width: 981px) {
+  .editorShell .eventSettingsPanel .eventLinesHeader {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .editorShell .eventSettingsPanel .eventLinesHeaderActions {
+    width: 100%;
+    justify-content: space-between;
+    margin-left: 0;
+  }
+
+  .editorShell .eventSettingsPanel .eventLinesActionDivider {
+    display: none;
+  }
+}
+
+@media (max-width: 1120px) and (min-width: 981px) {
+  .editorShell .eventSettingsPanel .eventExpressionPickerGroup {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 980px) {
+  .editorShell .eventSettingsPanel .eventGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .editorShell .eventSettingsPanel .eventColumn {
+    display: contents;
+  }
+
+  .editorShell .live2dEditorPanel .live2dPreviewGrid {
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+    min-height: 0;
+  }
+
+  .editorShell .live2dEditorPanel .live2dPreviewStage {
+    height: 360px;
+    min-height: 360px;
+  }
+
+  .editorShell .live2dEditorPanel .live2dPreviewControls {
+    height: auto;
+    max-height: 320px;
+    border-left: 0;
+    border-top: 1px solid var(--ui-border-subtle);
+  }
+}
+
+@media (max-width: 760px) {
+  .editorShell .expressionMappingPanel .mappingRandomBanner {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .editorShell .expressionMappingPanel .mappingRandomBannerActions {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+  }
+
+  .editorShell .expressionMappingPanel .mappingFilterControls {
+    justify-content: stretch;
+  }
+
+  .editorShell .expressionMappingPanel .mappingSearchField {
+    max-width: none;
+  }
+
+  .editorShell .expressionMappingPanel .mappingHeaderRow {
+    display: none;
+  }
+
+  .editorShell .expressionMappingPanel .mappingList .mappingRow {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 8px;
+    padding: 10px 12px;
+  }
+
+  .editorShell .expressionMappingPanel .mappingList .mappingRow:first-child {
+    border-radius: calc(var(--ui-radius-section) - 1px) calc(var(--ui-radius-section) - 1px) 0 0;
+  }
+
+  .editorShell .expressionMappingPanel .mappingList .mappingRow:only-child {
+    border-radius: calc(var(--ui-radius-section) - 1px);
+  }
+
+  .editorShell .expressionMappingPanel .mappingList .mappingRow .mappingKeyCombobox,
+  .editorShell .expressionMappingPanel .mappingList .mappingRow textarea.mappingDescriptionInput {
+    grid-column: 1 / -1;
+  }
+
+  .editorShell .expressionMappingPanel .mappingList .mappingRow .mappingPreviewButton {
+    width: auto;
+  }
+
+  .editorShell .live2dEditorPanel .live2dReadyHeader {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .editorShell .live2dEditorPanel .live2dReadyActions {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+
+  .editorShell .live2dEditorPanel .live2dSummaryGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .editorShell .live2dEditorPanel .live2dSummaryGrid span:first-child {
+    grid-column: 1 / -1;
+    border-left: 0;
+  }
+
+  .editorShell .live2dEditorPanel .live2dSummaryGrid span:nth-child(2) {
+    border-left: 0;
+  }
+
+  .editorShell .live2dEditorPanel .live2dSummaryGrid span:nth-child(n + 2) {
+    border-top: 1px solid rgba(30, 41, 59, 0.075);
+  }
+
+  .editorShell .live2dEditorPanel .importStepList {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .editorShell .live2dEditorPanel .importDropzonePrimary {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .editorShell .live2dEditorPanel .importDropzonePrimary .primaryAction {
+    grid-column: 1 / -1;
+    justify-self: stretch;
+    justify-content: center;
+  }
+
+  .editorShell .live2dEditorPanel .importDropzoneMeta {
+    padding-left: 0;
+  }
+
+  .editorShell .live2dEditorPanel .resourceChecklist.compact .resourceItem {
+    grid-template-columns: 18px 72px minmax(0, 1fr);
+  }
+
+  .editorShell .live2dEditorPanel .inlineFixButton {
+    grid-column: 2 / -1;
+    justify-self: start;
+  }
+}
+
+@media (max-width: 520px) {
+  .editorShell .eventSettingsPanel .eventExpressionPickerGroup {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .editorShell .eventSettingsPanel .eventLinesHeaderActions {
+    width: 100%;
+    justify-content: space-between;
+    margin-left: 0;
+  }
+
+  .editorShell .eventSettingsPanel .eventLinesActionDivider {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .editorShell .expressionMappingPanel .mappingRandomToggle,
+  .editorShell .expressionMappingPanel .mappingToolbar .mappingSearchField input.mappingSearchInput,
+  .editorShell .expressionMappingPanel .mappingSearchClear,
+  .editorShell .expressionMappingPanel .mappingBoundToggle,
+  .editorShell .expressionMappingPanel .mappingList .mappingRow,
+  .editorShell .expressionMappingPanel .mappingPreviewButton,
+  .editorShell .expressionMappingPanel .mappingList .mappingRow input.mappingKeySelect,
+  .editorShell .expressionMappingPanel .mappingList .mappingRow textarea.mappingDescriptionInput,
+  .editorShell .expressionMappingPanel .mappingRandomChoice,
+  .editorShell .eventSettingsPanel .eventSourcePreviewIconButton,
+  .editorShell .eventSettingsPanel .eventAddLineButton,
+  .editorShell .eventSettingsPanel .eventLineItem textarea,
+  .editorShell .eventSettingsPanel .eventRemoveLineButton,
+  .editorShell .live2dEditorPanel .importDropzone,
+  .editorShell .live2dEditorPanel .previewTrigger {
+    transition: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .editorShell .expressionMappingPanel .mappingKeyMenu,
+  .editorShell .expressionMappingPanel .mappingRandomDialog {
+    background: #ffffff;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .editorShell .expressionMappingPanel .mappingRandomOverlay {
+    background: rgba(15, 23, 42, 0.36);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}

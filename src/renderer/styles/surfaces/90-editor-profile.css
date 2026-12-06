@@ -1,0 +1,870 @@
+/*
+ * Apple-Material surface polish for BasicPanel, PersonaPanel, and QuickActionsPanel.
+ * Reuses tokens and shared primitives defined in 89-editor-foundation.css.
+ * Strictly scoped to .basicInfoPanel, .personaEditorPanel, and .quickActionsEditorPanel.
+ */
+
+/* --------------------------------------------------------------------------
+ * 1. BasicPanel (.basicInfoPanel)
+ * -------------------------------------------------------------------------- */
+.editorShell .basicInfoPanel {
+  gap: 16px;
+}
+
+.editorShell .basicInfoPanel .basicProfileCard {
+  padding: 18px 20px;
+}
+
+.editorShell .basicInfoPanel .basicEditorLayout {
+  display: grid;
+  grid-template-columns: 216px minmax(0, 1fr);
+  gap: 22px;
+  align-items: stretch;
+}
+
+.editorShell .basicInfoPanel .avatarEditorColumn {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 16px;
+  padding: 18px 16px 16px;
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: 12px;
+  background: var(--ui-surface-subtle);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.editorShell .basicInfoPanel .avatarUploadZone {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+}
+
+.editorShell .basicInfoPanel .avatarPickerFrame {
+  display: grid;
+  width: 124px;
+  height: 124px;
+  place-items: center;
+  overflow: hidden;
+  padding: 0;
+  border: 1.5px dashed rgba(0, 122, 255, 0.28);
+  border-radius: 22px;
+  background: var(--ui-surface-control);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 6px 18px rgba(28, 39, 54, 0.06);
+  transition: border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+}
+
+.editorShell .basicInfoPanel .avatarPickerFrame.hasImage {
+  border-style: solid;
+  border-color: rgba(30, 41, 59, 0.1);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 8px 20px rgba(28, 39, 54, 0.1);
+}
+
+.editorShell .basicInfoPanel .avatarPickerFrame:hover {
+  border-color: rgba(0, 122, 255, 0.48);
+  background: var(--ui-surface-hover);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 8px 22px rgba(0, 122, 255, 0.12);
+}
+
+.editorShell .basicInfoPanel .avatarPickerFrame:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 3px;
+}
+
+.editorShell .basicInfoPanel .avatarPickerFrame img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.editorShell .basicInfoPanel .avatarPickerPlaceholder {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--ui-accent-ink);
+}
+
+.editorShell .basicInfoPanel .avatarPickerPlaceholder svg {
+  color: var(--ui-accent);
+  filter: none;
+}
+
+.editorShell .basicInfoPanel .avatarPickerPlaceholder span {
+  font-size: 12px;
+  font-weight: var(--ui-weight-medium);
+  line-height: 1.2;
+}
+
+.editorShell .basicInfoPanel .avatarChangeButton {
+  display: inline-flex;
+  justify-self: center;
+  min-height: 30px;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 0 12px;
+  border: 1px solid var(--ui-border-control);
+  border-radius: 999px;
+  background: var(--ui-surface-control);
+  color: #334155;
+  font-size: 12px;
+  font-weight: var(--ui-weight-label);
+  box-shadow: var(--ui-shadow-control);
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.editorShell .basicInfoPanel .avatarChangeButton:hover {
+  border-color: rgba(0, 122, 255, 0.36);
+  background: var(--ui-surface-hover);
+  color: var(--ui-accent-ink);
+}
+
+.editorShell .basicInfoPanel .avatarChangeButton:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 2px;
+}
+
+.editorShell .basicInfoPanel .avatarFormatHint {
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: 11.5px;
+  font-weight: var(--ui-weight-body);
+  line-height: 1.4;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.editorShell .basicInfoPanel .avatarNameField {
+  width: 100%;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid var(--ui-border-subtle);
+}
+
+.editorShell .basicInfoPanel .avatarNameField input {
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 11px;
+  font-size: 13px;
+}
+
+.editorShell .basicInfoPanel .basicTextFields {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+
+.editorShell .basicInfoPanel .basicTextFields .formField {
+  gap: 6px;
+}
+
+.editorShell .basicInfoPanel .basicFieldLabel {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  color: #334155;
+  font-size: 12.5px;
+  font-weight: var(--ui-weight-label);
+  line-height: 1.35;
+}
+
+.editorShell .basicInfoPanel .basicOptionalTag {
+  color: var(--ui-muted);
+  font-size: 11.5px;
+  font-style: normal;
+  font-weight: var(--ui-weight-body);
+}
+
+.editorShell .basicInfoPanel .basicTextFields .formField textarea {
+  height: auto;
+  min-height: 70px;
+  padding: 9px 12px;
+  font-size: 13px;
+  font-weight: var(--ui-weight-control);
+  line-height: 1.55;
+  resize: vertical;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+
+/* Scene tags card */
+.editorShell .basicInfoPanel .basicSceneCard {
+  gap: 12px;
+  padding: 16px 20px 18px;
+}
+
+.editorShell .basicInfoPanel .basicSceneHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.editorShell .basicInfoPanel .basicSceneHeader h3 {
+  margin: 0;
+  color: var(--ui-ink);
+  font-size: 14px;
+  font-weight: var(--ui-weight-heading);
+  line-height: 1.35;
+}
+
+.editorShell .basicInfoPanel .basicSceneHeader p {
+  margin: 3px 0 0;
+  color: var(--ui-muted);
+  font-size: 12px;
+  font-weight: var(--ui-weight-body);
+  line-height: 1.45;
+}
+
+.editorShell .basicInfoPanel .basicSceneCount {
+  display: inline-flex;
+  min-height: 24px;
+  flex: 0 0 auto;
+  align-items: center;
+  padding: 0 9px;
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.04);
+  color: var(--ui-muted);
+  font-size: 11.5px;
+  font-weight: var(--ui-weight-medium);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.editorShell .basicInfoPanel .basicSceneCount.active {
+  border-color: rgba(0, 122, 255, 0.22);
+  background: rgba(0, 122, 255, 0.09);
+  color: var(--ui-accent-ink);
+  font-weight: var(--ui-weight-label);
+}
+
+.editorShell .basicInfoPanel .editorSceneList {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 2px;
+  border-top: 0;
+}
+
+.editorShell .basicInfoPanel .scenePill {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 0 13px;
+  border: 1px solid var(--ui-border-control);
+  border-radius: 999px;
+  background: var(--ui-surface-control);
+  color: #3f4d5e;
+  font-size: 12.5px;
+  font-weight: var(--ui-weight-medium);
+  line-height: 1;
+  box-shadow: var(--ui-shadow-control);
+  user-select: none;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease,
+    transform 0.1s ease;
+}
+
+.editorShell .basicInfoPanel .scenePill:hover {
+  border-color: rgba(0, 122, 255, 0.36);
+  background: var(--ui-surface-hover);
+  color: var(--ui-accent-ink);
+}
+
+.editorShell .basicInfoPanel .scenePill:active {
+  transform: scale(0.97);
+}
+
+.editorShell .basicInfoPanel .scenePill:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 2px;
+}
+
+.editorShell .basicInfoPanel .scenePill.selected {
+  padding-inline: 11px 13px;
+  border-color: rgba(0, 122, 255, 0.42);
+  background: linear-gradient(180deg, rgba(235, 245, 255, 0.98), rgba(220, 237, 255, 0.95));
+  color: var(--ui-accent-ink);
+  font-weight: var(--ui-weight-label);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.88),
+    0 1px 3px rgba(0, 122, 255, 0.12);
+}
+
+.editorShell .basicInfoPanel .scenePill.selected svg {
+  flex: 0 0 auto;
+  color: var(--ui-accent);
+}
+
+.editorShell .basicInfoPanel .scenePill.selected:hover {
+  border-color: rgba(0, 122, 255, 0.56);
+  background: linear-gradient(180deg, rgba(226, 240, 255, 0.98), rgba(209, 231, 255, 0.96));
+}
+
+.editorShell .basicInfoPanel .scenePill.customScenePill {
+  padding-inline: 12px 9px;
+}
+
+.editorShell .basicInfoPanel .scenePill.customScenePill svg {
+  opacity: 0.72;
+  transition: opacity 0.14s ease;
+}
+
+.editorShell .basicInfoPanel .scenePill.customScenePill:hover svg {
+  opacity: 1;
+}
+
+.editorShell .basicInfoPanel .customSceneControl {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+}
+
+.editorShell .basicInfoPanel .editorSceneList .customSceneControl input {
+  width: 148px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--ui-border-control);
+  border-radius: 999px;
+  background: var(--ui-surface-control);
+  color: var(--ui-ink);
+  font-size: 12.5px;
+  font-weight: var(--ui-weight-control);
+  line-height: 1;
+  box-shadow: var(--ui-shadow-control);
+}
+
+.editorShell .basicInfoPanel .editorSceneList .customSceneControl input:focus {
+  border-color: var(--ui-border-focus);
+  box-shadow: var(--ui-focus-ring);
+}
+
+.editorShell .basicInfoPanel .pillAddButton {
+  display: inline-flex;
+  height: 32px;
+  min-height: 32px;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 0 12px;
+  border: 1px solid rgba(0, 122, 255, 0.28);
+  border-radius: 999px;
+  background: rgba(235, 245, 255, 0.92);
+  color: var(--ui-accent-ink);
+  font-size: 12px;
+  font-weight: var(--ui-weight-label);
+  white-space: nowrap;
+  box-shadow: var(--ui-shadow-control);
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+}
+
+.editorShell .basicInfoPanel .pillAddButton:hover:not(:disabled) {
+  border-color: rgba(0, 122, 255, 0.46);
+  background: rgba(219, 236, 255, 0.96);
+  color: var(--ui-accent-ink);
+}
+
+.editorShell .basicInfoPanel .pillAddButton:disabled {
+  border-style: dashed;
+  border-color: var(--ui-border-control);
+  background: var(--ui-surface-subtle);
+  color: var(--ui-muted);
+  opacity: 0.72;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.editorShell .basicInfoPanel .pillAddButton:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 2px;
+}
+
+/* Avatar preview & crop modals typography alignment */
+.editorShell .basicInfoPanel .avatarPreviewHeader h2 {
+  color: var(--ui-ink);
+  font-size: 16.5px;
+  font-weight: var(--ui-weight-display);
+  letter-spacing: -0.015em;
+}
+
+.editorShell .basicInfoPanel .avatarPreviewHeader p,
+.editorShell .basicInfoPanel .cropHint {
+  color: var(--ui-muted);
+  font-size: 12.5px;
+  font-weight: var(--ui-weight-body);
+  line-height: 1.45;
+}
+
+/* --------------------------------------------------------------------------
+ * 2. PersonaPanel (.personaEditorPanel)
+ * -------------------------------------------------------------------------- */
+.editorShell .personaEditorPanel {
+  gap: 16px;
+}
+
+.editorShell .personaEditorPanel .personaPromptCard {
+  gap: 10px;
+  padding: 16px 18px 14px;
+}
+
+.editorShell .personaEditorPanel .personaPromptHeader {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.editorShell .personaEditorPanel .personaPromptLabel {
+  color: var(--ui-ink);
+  font-size: 14px;
+  font-weight: var(--ui-weight-heading);
+  line-height: 1.35;
+  cursor: pointer;
+}
+
+.editorShell .personaEditorPanel .personaPromptHint {
+  color: var(--ui-muted);
+  font-size: 11.5px;
+  font-weight: var(--ui-weight-body);
+  letter-spacing: 0.01em;
+}
+
+.editorShell .personaEditorPanel .personaTextArea {
+  width: 100%;
+  height: 268px;
+  min-height: 220px;
+  max-height: 460px;
+  padding: 12px 14px;
+  border: 1px solid var(--ui-border-control);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-surface-control);
+  color: var(--ui-ink);
+  font-size: 13.5px;
+  font-weight: var(--ui-weight-control);
+  line-height: 1.7;
+  resize: vertical;
+  outline: none;
+  box-shadow: var(--ui-shadow-control);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.editorShell .personaEditorPanel .personaTextArea:focus {
+  border-color: var(--ui-border-focus);
+  box-shadow: var(--ui-focus-ring);
+}
+
+.editorShell .personaEditorPanel .personaPromptFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 2px;
+}
+
+.editorShell .personaEditorPanel .personaPromptTip {
+  color: var(--ui-muted);
+  font-size: 12px;
+  font-weight: var(--ui-weight-body);
+  line-height: 1.45;
+}
+
+.editorShell .personaEditorPanel .personaCharCounter {
+  flex: 0 0 auto;
+  margin-left: auto;
+  color: var(--ui-muted);
+  font-size: 12px;
+  font-weight: var(--ui-weight-medium);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.editorShell .personaEditorPanel .personaCharCounter.nearLimit {
+  color: var(--ui-warning);
+  font-weight: var(--ui-weight-label);
+}
+
+.editorShell .personaEditorPanel .personaCharCounter.atLimit {
+  color: var(--ui-danger);
+  font-weight: var(--ui-weight-label);
+}
+
+/* Unified segmented preference cards */
+.editorShell .personaEditorPanel .personaPreferenceGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  align-items: stretch;
+}
+
+.editorShell .personaEditorPanel fieldset.personaPreferenceCard {
+  display: block;
+  min-width: 0;
+  margin: 0;
+  padding: 16px 18px;
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: var(--ui-radius-section);
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: var(--ui-shadow-section);
+}
+
+.editorShell .personaEditorPanel fieldset.personaPreferenceCard > legend {
+  float: left;
+  width: 100%;
+  margin: 0 0 4px;
+  padding: 0;
+  color: var(--ui-ink);
+  font-size: 14px;
+  font-weight: var(--ui-weight-heading);
+  line-height: 1.35;
+}
+
+.editorShell .personaEditorPanel .personaPreferenceMetaRow {
+  clear: both;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.editorShell .personaEditorPanel .personaPreferenceDesc {
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: 12px;
+  font-weight: var(--ui-weight-body);
+  line-height: 1.45;
+}
+
+.editorShell .personaEditorPanel .personaPreferenceBadge {
+  display: inline-flex;
+  min-height: 21px;
+  flex: 0 0 auto;
+  align-items: center;
+  padding: 0 8px;
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.04);
+  color: var(--ui-muted);
+  font-size: 11px;
+  font-weight: var(--ui-weight-medium);
+  white-space: nowrap;
+}
+
+.editorShell .personaEditorPanel .personaPreferenceBadge.required,
+.editorShell .personaEditorPanel .personaPreferenceBadge.active {
+  border-color: rgba(0, 122, 255, 0.2);
+  background: rgba(0, 122, 255, 0.08);
+  color: var(--ui-accent-ink);
+  font-weight: var(--ui-weight-label);
+}
+
+.editorShell .personaEditorPanel .personaSegmented {
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 3px;
+}
+
+.editorShell .personaEditorPanel .personaSegmentOption {
+  position: relative;
+  min-height: 34px;
+  padding: 0 10px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.editorShell .personaEditorPanel .personaSegmentOption:has(.personaSegmentInput:focus-visible) {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 1px;
+}
+
+.editorShell .personaEditorPanel .personaSegmentInput {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* --------------------------------------------------------------------------
+ * 3. QuickActionsPanel (.quickActionsEditorPanel)
+ * -------------------------------------------------------------------------- */
+.editorShell .quickActionsEditorPanel {
+  gap: 16px;
+}
+
+.editorShell .quickActionsEditorPanel .localBadge {
+  border-color: var(--ui-border-subtle);
+  background: rgba(15, 23, 42, 0.045);
+  color: var(--ui-muted);
+  font-weight: var(--ui-weight-medium);
+  box-shadow: none;
+}
+
+.editorShell .quickActionsEditorPanel .quickActionsPanel {
+  display: grid;
+  gap: 14px;
+}
+
+.editorShell .quickActionsEditorPanel fieldset.settingsField {
+  padding: 18px 20px;
+}
+
+.editorShell .quickActionsEditorPanel .quickActionFieldHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+
+.editorShell .quickActionsEditorPanel .quickActionOpacityField .quickActionFieldHeader {
+  margin-bottom: 10px;
+}
+
+.editorShell .quickActionsEditorPanel .quickActionFieldHeader p {
+  line-height: 1.5;
+}
+
+.editorShell .quickActionsEditorPanel .quickActionResetButton {
+  display: inline-flex;
+  min-width: auto;
+  min-height: 30px;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 0 11px;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: var(--ui-weight-label);
+  white-space: nowrap;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+}
+
+.editorShell .quickActionsEditorPanel .quickActionResetButton:disabled {
+  border-color: var(--ui-border-subtle);
+  background: var(--ui-surface-subtle);
+  color: var(--ui-muted);
+  opacity: 0.62;
+  cursor: default;
+  box-shadow: none;
+}
+
+.editorShell .quickActionsEditorPanel .quickActionResetButton:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 2px;
+}
+
+.editorShell .quickActionsEditorPanel .quickActionRangeLabel {
+  margin: 0 0 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--ui-border-subtle);
+  color: #334155;
+  font-size: 12.5px;
+  font-weight: var(--ui-weight-label);
+}
+
+.editorShell .quickActionsEditorPanel .quickActionSliderRow {
+  display: grid;
+  grid-template-columns: 36px minmax(120px, 1fr) 38px 56px;
+  align-items: center;
+  gap: 10px;
+  margin-top: 0;
+  padding: 6px 10px 6px 12px;
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: 11px;
+  background: var(--ui-surface-subtle);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+.editorShell .quickActionsEditorPanel .quickActionSliderRow > span {
+  color: var(--ui-muted);
+  font-size: 11.5px;
+  font-weight: var(--ui-weight-medium);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.editorShell .quickActionsEditorPanel .quickActionSliderRow > span:first-child {
+  text-align: left;
+}
+
+.editorShell .quickActionsEditorPanel .quickActionSliderRow > span:nth-of-type(2) {
+  text-align: right;
+}
+
+.editorShell .quickActionsEditorPanel .quickActionValuePill {
+  display: inline-flex;
+  min-width: 54px;
+  height: 26px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 7px;
+  border: 1px solid rgba(0, 122, 255, 0.16);
+  border-radius: 8px;
+  background: rgba(0, 122, 255, 0.09);
+  color: var(--ui-accent-ink);
+  font-size: 12.5px;
+  font-weight: var(--ui-weight-heading);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.editorShell .quickActionsEditorPanel .settingsFieldNote {
+  margin: 8px 0 0;
+  font-size: 12px;
+}
+
+.editorShell .quickActionsEditorPanel .settingsToggleRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 18px 20px;
+}
+
+.editorShell .quickActionsEditorPanel .quickActionToggleCopy {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+
+.editorShell .quickActionsEditorPanel .settingsToggleRow h3 {
+  margin: 0;
+  color: var(--ui-ink);
+  font-size: 14px;
+  font-weight: var(--ui-weight-heading);
+  line-height: 1.35;
+}
+
+.editorShell .quickActionsEditorPanel .settingsToggleRow p {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.editorShell .quickActionsEditorPanel .settingsToggle {
+  width: 44px;
+  height: 26px;
+  padding: 2px;
+  border: 1px solid rgba(30, 41, 59, 0.14);
+  background: rgba(148, 163, 184, 0.34);
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.08);
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+.editorShell .quickActionsEditorPanel .settingsToggle span {
+  width: 20px;
+  height: 20px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.22);
+  transition: transform 0.16s ease;
+}
+
+.editorShell .quickActionsEditorPanel .settingsToggle.active {
+  border-color: rgba(0, 122, 255, 0.45);
+  background: var(--ui-accent);
+  box-shadow: inset 0 1px 2px rgba(0, 64, 148, 0.16);
+}
+
+.editorShell .quickActionsEditorPanel .settingsToggle.active span {
+  transform: translateX(18px);
+}
+
+.editorShell .quickActionsEditorPanel .settingsToggle:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 2px;
+}
+
+/* --------------------------------------------------------------------------
+ * 4. Responsive & Reduced Motion
+ * -------------------------------------------------------------------------- */
+@media (max-width: 780px) {
+  .editorShell .basicInfoPanel .basicEditorLayout {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .editorShell .basicInfoPanel .avatarNameField {
+    margin-top: 0;
+  }
+
+  .editorShell .personaEditorPanel .personaPreferenceGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .editorShell .quickActionsEditorPanel .quickActionFieldHeader {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 560px) {
+  .editorShell .basicInfoPanel .customSceneControl {
+    width: 100%;
+  }
+
+  .editorShell .basicInfoPanel .editorSceneList .customSceneControl input {
+    flex: 1 1 auto;
+    width: auto;
+  }
+
+  .editorShell .personaEditorPanel .personaPromptFooter {
+    flex-wrap: wrap;
+  }
+
+  .editorShell .quickActionsEditorPanel .quickActionSliderRow {
+    grid-template-columns: 32px minmax(0, 1fr) 36px 52px;
+    gap: 8px;
+    padding: 6px 8px 6px 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .editorShell .basicInfoPanel .avatarPickerFrame,
+  .editorShell .basicInfoPanel .avatarChangeButton,
+  .editorShell .basicInfoPanel .basicTextFields .formField textarea,
+  .editorShell .basicInfoPanel .scenePill,
+  .editorShell .basicInfoPanel .scenePill.customScenePill svg,
+  .editorShell .basicInfoPanel .pillAddButton,
+  .editorShell .personaEditorPanel .personaTextArea,
+  .editorShell .quickActionsEditorPanel .quickActionResetButton,
+  .editorShell .quickActionsEditorPanel .settingsToggle,
+  .editorShell .quickActionsEditorPanel .settingsToggle span {
+    transition: none;
+  }
+
+  .editorShell .basicInfoPanel .scenePill:active {
+    transform: none;
+  }
+}

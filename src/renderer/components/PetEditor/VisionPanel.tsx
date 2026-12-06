@@ -66,6 +66,7 @@ export function VisionPanel({ pet, onSavedPet, onDirtyChange }: VisionPanelProps
   const [testingTarget, setTestingTarget] = useState<"chat" | "independent">();
   const [savingIndependent, setSavingIndependent] = useState(false);
   const [savingSettings, setSavingSettings] = useState(false);
+  const [showIndependentApiKey, setShowIndependentApiKey] = useState(false);
   const testing = testingTarget !== undefined;
 
   const refreshAvailability = async (): Promise<ScreenAwarenessAvailability | undefined> => {
@@ -90,6 +91,7 @@ export function VisionPanel({ pet, onSavedPet, onDirtyChange }: VisionPanelProps
     setProbe(undefined);
     setModelResult(undefined);
     setSettingsResult(undefined);
+    setShowIndependentApiKey(false);
     onDirtyChange(false);
     const load = async (): Promise<void> => {
       try {
@@ -316,8 +318,10 @@ export function VisionPanel({ pet, onSavedPet, onDirtyChange }: VisionPanelProps
   if (llmReady === false) {
     return (
       <section className="editorPanel visionPanel" aria-label="视觉功能">
-        <div className="visionLockedState">
-          <Lock size={26} />
+        <div className="editorSectionCard visionLockedState">
+          <span className="visionLockedIcon" aria-hidden="true">
+            <Lock size={22} />
+          </span>
           <h2>视觉功能已锁定</h2>
           <p>请先在“LLM配置”中保存并应用有效的聊天 AI 连接。</p>
         </div>
@@ -331,115 +335,317 @@ export function VisionPanel({ pet, onSavedPet, onDirtyChange }: VisionPanelProps
     ? "保存设置"
     : visionEnabled ? "关闭视觉" : "开启视觉";
   const visionActionIcon = savingCaptureChanges || !visionEnabled
-    ? <Eye size={17} />
-    : <EyeOff size={17} />;
+    ? <Eye size={16} aria-hidden="true" />
+    : <EyeOff size={16} aria-hidden="true" />;
+  const chatStatusTone = chatModelTested
+    ? "ok"
+    : chatCapabilityState === "unsupported" || chatCapabilityState === "stale" || chatCapabilityState === "transient-error"
+      ? "warning"
+      : "neutral";
+  const independentStatusTone = independentTested
+    ? "ok"
+    : independentCapabilityState === "unsupported" ||
+        independentCapabilityState === "stale" ||
+        independentCapabilityState === "transient-error"
+      ? "warning"
+      : "neutral";
+  const activeVisionModelName = chatModelTested
+    ? chatModel?.model
+    : independentDraftTested && availability?.independentCapabilityState !== "tested"
+      ? draft.model
+      : independentModel?.model || draft.model;
+  const chatStepSubtitle = chatModelTested
+    ? "当前聊天模型已支持识屏，无需额外配置独立视觉模型。"
+    : chatModelUnsupported
+      ? "当前聊天模型不支持图片理解，请在下一步配置独立视觉模型。"
+      : chatCapabilityState === "stale"
+        ? "模型连接已变更，请重新测试图片理解能力。"
+        : chatCapabilityState === "transient-error"
+          ? "上次检测暂时不可用，请稍后重试。"
+          : "完成测试后，页面会根据结果决定下一步。";
+  const independentApiKeyChanged = Boolean(
+    independentModel?.hasApiKey &&
+    normalizedDraftBaseUrl &&
+    normalizedDraftBaseUrl !== normalizeAiBaseUrl(independentModel.baseUrl)
+  );
 
   return (
     <section className="editorPanel visionPanel" aria-label="视觉功能">
-      <div className="panelHeading">
+      <div className="panelTitleRow">
         <div>
-          <span className="panelEyebrow"><Eye size={15} />屏幕理解与观察</span>
           <h2>视觉功能</h2>
           <p>先测试当前聊天模型，只有不支持图片理解时才需要配置独立视觉模型。</p>
         </div>
-        <span className={availability?.visionEnabled ? "visionEnabledBadge" : "visionDisabledBadge"}>
-          {availability?.visionEnabled ? "已开启" : "未开启"}
+        <span className={visionEnabled ? "connectionBadge ok" : "connectionBadge visionBadgeOff"}>
+          {visionEnabled ? "已开启" : "未开启"}
         </span>
       </div>
 
-      {loading ? <div className="visionLoading"><LoaderCircle className="spin" size={18} />正在读取视觉连接…</div> : null}
+      {loading ? (
+        <div className="visionLoading" role="status" aria-live="polite">
+          <LoaderCircle className="spin" size={16} aria-hidden="true" />
+          <span>正在读取视觉连接…</span>
+        </div>
+      ) : null}
+
       <div className="visionSteps">
-        <article className="visionStepCard">
-          <div className="visionStepHeader"><span>1</span><h3>测试当前聊天模型</h3></div>
-          <div className="visionConnectionSummary">
-            <div><span>当前聊天模型</span><strong>{chatModel?.model || "未配置"}</strong></div>
-            <small>{chatModel?.providerName || "请先完成 LLM 配置"}</small>
-          </div>
-          <div className="visionCapabilityLine">
-            <span className={chatModelTested ? "ok" : chatModelUnsupported ? "warning" : ""}>
-              {chatModelUnsupported ? <Info size={15} /> : <ShieldCheck size={15} />}
-              图片理解能力：{capabilityLabel(chatCapabilityState)}
-            </span>
-            <button className="secondaryAction" type="button" onClick={() => void testCurrent()} disabled={testing || !chatModel}>
-              {testingTarget === "chat" ? <LoaderCircle size={14} className="spin" /> : <RefreshCw size={14} />}
-              {testingTarget === "chat" ? "正在测试…" : "测试图片理解"}
+        <article className="editorSectionCard visionStepCard" aria-labelledby="vision-step-chat-title">
+          <div className="visionCardHeader">
+            <div className="visionCardHeading">
+              <span className="editorStepBadge" aria-hidden="true">1</span>
+              <div className="visionCardHeadingCopy">
+                <h3 id="vision-step-chat-title">测试当前聊天模型</h3>
+                <p>{chatStepSubtitle}</p>
+              </div>
+            </div>
+            <button
+              className="secondaryAction visionHeaderAction"
+              type="button"
+              onClick={() => void testCurrent()}
+              disabled={testing || !chatModel}
+            >
+              {testingTarget === "chat" ? (
+                <LoaderCircle size={14} className="spin" aria-hidden="true" />
+              ) : (
+                <RefreshCw size={14} aria-hidden="true" />
+              )}
+              {testingTarget === "chat" ? "正在测试…" : chatModelTested ? "重新测试" : "测试图片理解"}
             </button>
           </div>
-          {chatModelTested ? (
-            <div className="visionRouteNotice success">
-              <CheckCircle2 size={17} />
-              <div><strong>已确认可用</strong><span>视觉处理将使用当前聊天模型。</span></div>
+
+          <div className="visionModelSummaryRow">
+            <div className="visionModelSummaryCopy">
+              <span className="visionModelMetaLabel">当前聊天模型</span>
+              <strong className="visionModelName">{chatModel?.model || "未配置"}</strong>
+              <small>{chatModel?.providerName || "请先完成 LLM 配置"}</small>
             </div>
-          ) : null}
+            <span className={`visionStatusPill ${chatStatusTone}`}>
+              {chatModelTested ? (
+                <CheckCircle2 size={13} aria-hidden="true" />
+              ) : chatStatusTone === "warning" ? (
+                <Info size={13} aria-hidden="true" />
+              ) : (
+                <ShieldCheck size={13} aria-hidden="true" />
+              )}
+              {capabilityLabel(chatCapabilityState)}
+            </span>
+          </div>
+
           {chatModelUnsupported ? (
             <div className="visionRouteNotice warning">
-              <Info size={17} />
-              <div><strong>当前模型不支持图片理解</strong><span>下一步配置独立视觉模型。</span></div>
+              <Info size={16} aria-hidden="true" />
+              <div>
+                <strong>需要独立视觉模型</strong>
+                <span>请在下方第 2 步连接并检测支持图片理解的模型。</span>
+              </div>
             </div>
           ) : null}
-          {chatCapabilityState === "untested" ? (
-            <p className="visionStepHint">完成测试后，页面会根据结果决定下一步。</p>
-          ) : null}
+
           {message && !showEnableStep ? (
-            <div className={probe?.ok || settingsResult?.ok ? "visionMessage ok" : "visionMessage"} role="status">
-              {probe?.ok || settingsResult?.ok ? <CheckCircle2 size={15} /> : <XCircle size={15} />}
-              {message}
+            <div
+              className={probe?.ok || settingsResult?.ok ? "settingsResult ok" : "settingsResult error"}
+              role="status"
+            >
+              {probe?.ok || settingsResult?.ok ? (
+                <CheckCircle2 size={16} aria-hidden="true" />
+              ) : (
+                <XCircle size={16} aria-hidden="true" />
+              )}
+              <span>{message}</span>
             </div>
           ) : null}
         </article>
 
         {independentRouteActive ? (
-          <article className="visionStepCard">
-            <div className="visionStepHeader">
-              <span>2</span>
-              <div className="visionStepHeaderCopy">
-                <h3>{chatModelUnsupported ? "配置独立视觉模型" : "使用独立视觉模型"}</h3>
-                <p>当前为两模型模式：视觉模型分析画面，聊天模型负责回复。若该模型也适合角色对话，请将它配置到“聊天 AI”。</p>
+          <article className="editorSectionCard visionStepCard" aria-labelledby="vision-step-independent-title">
+            <div className="visionCardHeader">
+              <div className="visionCardHeading">
+                <span className="editorStepBadge" aria-hidden="true">2</span>
+                <div className="visionCardHeadingCopy">
+                  <h3 id="vision-step-independent-title">
+                    {chatModelUnsupported ? "配置独立视觉模型" : "使用独立视觉模型"}
+                  </h3>
+                  <p>当前为两模型模式：视觉模型分析画面，聊天模型负责回复。若该模型也适合角色对话，请将它配置到“聊天 AI”。</p>
+                </div>
               </div>
+              <span className={`visionStatusPill ${independentStatusTone}`}>
+                {independentTested ? (
+                  <CheckCircle2 size={13} aria-hidden="true" />
+                ) : independentStatusTone === "warning" ? (
+                  <Info size={13} aria-hidden="true" />
+                ) : (
+                  <ShieldCheck size={13} aria-hidden="true" />
+                )}
+                {capabilityLabel(independentCapabilityState)}
+              </span>
             </div>
-              <div className="visionFormGrid">
-                <label>Base URL<input value={draft.baseUrl} onChange={(event) => updateDraft({ baseUrl: event.target.value, model: "", models: [] })} placeholder="https://…" /></label>
-                <label>API Key<input type="password" value={draft.apiKey} onChange={(event) => updateDraft({ apiKey: event.target.value })} placeholder={independentModel?.hasApiKey ? "已保存，可留空复用" : "输入视觉服务密钥"} /></label>
-                <div className="visionConnectionActions">
-                  <button className="secondaryAction" type="button" onClick={() => void connectModels()} disabled={loadingModels || !draft.baseUrl || !hasUsableIndependentApiKey}>
-                    {loadingModels ? <LoaderCircle size={14} className="spin" /> : <Link2 size={14} />}连接并读取模型
+
+            <div className="settingsForm visionFormStack">
+              <label className="settingsField">
+                <span>接口地址（Base URL）</span>
+                <input
+                  type="url"
+                  value={draft.baseUrl}
+                  autoComplete="off"
+                  spellCheck={false}
+                  onChange={(event) => {
+                    setModelResult(undefined);
+                    updateDraft({ baseUrl: event.target.value, model: "", models: [] });
+                  }}
+                  placeholder="https://…"
+                />
+              </label>
+
+              <label className="settingsField">
+                <span>API Key</span>
+                <div className="secretInputWrap">
+                  <KeyRound size={15} aria-hidden="true" />
+                  <input
+                    type={showIndependentApiKey ? "text" : "password"}
+                    value={draft.apiKey}
+                    autoComplete="new-password"
+                    spellCheck={false}
+                    onChange={(event) => updateDraft({ apiKey: event.target.value })}
+                    placeholder={canReuseSavedIndependentApiKey ? "已保存，可留空复用" : "输入视觉服务密钥"}
+                  />
+                  <button
+                    className="secretInputToggle"
+                    type="button"
+                    aria-label={showIndependentApiKey ? "隐藏 API Key" : "显示 API Key"}
+                    title={showIndependentApiKey ? "隐藏 API Key" : "显示 API Key"}
+                    onClick={() => setShowIndependentApiKey((visible) => !visible)}
+                  >
+                    {showIndependentApiKey ? (
+                      <EyeOff size={15} aria-hidden="true" />
+                    ) : (
+                      <Eye size={15} aria-hidden="true" />
+                    )}
                   </button>
                 </div>
-                <label>视觉模型<AppleSelect value={draft.model} options={independentOptions} onChange={(model) => updateDraft({ model })} disabled={!independentOptions.length || testing} ariaLabel="视觉模型" placeholder="先读取模型列表" /></label>
+                {independentApiKeyChanged ? (
+                  <p className="visionFieldHint warning">
+                    <Info size={13} aria-hidden="true" />
+                    <span>接口地址已更换，请输入新地址对应的 API Key。</span>
+                  </p>
+                ) : null}
+              </label>
+
+              <div className="settingsField">
+                <span>视觉模型</span>
+                <div className="visionModelPickerRow">
+                  <AppleSelect
+                    value={draft.model}
+                    options={independentOptions}
+                    onChange={(model) => updateDraft({ model })}
+                    disabled={!independentOptions.length || testing}
+                    ariaLabel="视觉模型"
+                    placeholder={independentOptions.length ? "请选择视觉模型" : "先读取模型列表"}
+                  />
+                  <button
+                    className="secondaryAction visionFetchButton"
+                    type="button"
+                    onClick={() => void connectModels()}
+                    disabled={loadingModels || !draft.baseUrl || !hasUsableIndependentApiKey}
+                  >
+                    {loadingModels ? (
+                      <LoaderCircle size={14} className="spin" aria-hidden="true" />
+                    ) : (
+                      <Link2 size={14} aria-hidden="true" />
+                    )}
+                    {loadingModels ? "读取中…" : "连接并读取模型"}
+                  </button>
+                </div>
+                {modelResult?.ok ? (
+                  <p className="visionFieldHint">
+                    <Info size={13} aria-hidden="true" />
+                    <span>
+                      {independentOptions.length > 0
+                        ? `已读取 ${independentOptions.length} 个模型，请选择支持图片理解的模型。`
+                        : "已连接，但该服务未返回可用模型。"}
+                    </span>
+                  </p>
+                ) : null}
               </div>
-              <div className="visionCapabilityLine">
-                <span className={independentTested ? "ok" : independentCapabilityState === "unsupported" ? "warning" : ""}>
-                  {independentCapabilityState === "unsupported" ? <Info size={15} /> : <ShieldCheck size={15} />}
-                  独立视觉模型：{capabilityLabel(independentCapabilityState)}
-                </span>
-                <button className="secondaryAction" type="button" onClick={() => void testIndependent()} disabled={testing || !draft.model || !draft.baseUrl || !hasUsableIndependentApiKey}>
-                  {testingTarget === "independent" ? <LoaderCircle size={14} className="spin" /> : <Eye size={14} />}
-                  {testingTarget === "independent" ? "正在测试…" : "检测独立模型"}
-                </button>
-              </div>
-              <div className="visionIndependentSaveRow">
-                <button className="secondaryAction" type="button" onClick={() => void saveIndependent()} disabled={savingIndependent || !independentDraftTested}>
-                  {savingIndependent ? <LoaderCircle size={14} className="spin" /> : <KeyRound size={14} />}保存视觉模型
-                </button>
-              </div>
+            </div>
+
+            <div className="visionIndependentActions">
+              <button
+                className="secondaryAction"
+                type="button"
+                onClick={() => void testIndependent()}
+                disabled={testing || !draft.model || !draft.baseUrl || !hasUsableIndependentApiKey}
+              >
+                {testingTarget === "independent" ? (
+                  <LoaderCircle size={14} className="spin" aria-hidden="true" />
+                ) : (
+                  <Eye size={14} aria-hidden="true" />
+                )}
+                {testingTarget === "independent" ? "正在测试…" : "检测独立模型"}
+              </button>
+              <button
+                className="secondaryAction"
+                type="button"
+                onClick={() => void saveIndependent()}
+                disabled={savingIndependent || !independentDraftTested}
+              >
+                {savingIndependent ? (
+                  <LoaderCircle size={14} className="spin" aria-hidden="true" />
+                ) : (
+                  <KeyRound size={14} aria-hidden="true" />
+                )}
+                {savingIndependent ? "保存中…" : "保存视觉模型"}
+              </button>
+            </div>
           </article>
         ) : null}
 
         {showEnableStep ? (
-          <article className="visionStepCard visionCapabilityCard">
-            <div className="visionStepHeader"><span>{independentRouteActive ? "3" : "2"}</span><h3>开启视觉功能</h3></div>
-            <div className="visionCapabilityResult">
-              <span className={canEnable ? "resultIcon ok" : "resultIcon"}>{canEnable ? <CheckCircle2 size={23} /> : <Info size={23} />}</span>
-              <div>
-                <strong>视觉理解：{capabilityLabel(effectiveCapabilityState)}</strong>
-                <p>{canEnable ? `已验证，将使用${visionSourceLabel}。测试成功不会自动开启视觉功能。` : "请先完成独立视觉模型测试。"}</p>
+          <article className="editorSectionCard visionStepCard" aria-labelledby="vision-step-enable-title">
+            <div className="visionCardHeader">
+              <div className="visionCardHeading">
+                <span className="editorStepBadge" aria-hidden="true">{independentRouteActive ? "3" : "2"}</span>
+                <div className="visionCardHeadingCopy">
+                  <h3 id="vision-step-enable-title">开启视觉功能</h3>
+                  <p>
+                    {canEnable
+                      ? "测试通过不会自动开启视觉功能，请按需在下方手动启用。"
+                      : "请先完成独立视觉模型检测后再开启。"}
+                  </p>
+                </div>
               </div>
             </div>
+
+            <div className={canEnable ? "visionSourceStrip ready" : "visionSourceStrip"}>
+              <span className={canEnable ? "visionSourceIcon ready" : "visionSourceIcon"} aria-hidden="true">
+                {canEnable ? <Eye size={17} /> : <Info size={17} />}
+              </span>
+              <div className="visionSourceCopy">
+                <strong>
+                  {canEnable
+                    ? `识屏来源：${visionSourceLabel}`
+                    : "尚未就绪"}
+                </strong>
+                <p>
+                  {canEnable
+                    ? activeVisionModelName
+                      ? `将使用 ${activeVisionModelName} 处理屏幕画面。`
+                      : `将使用${visionSourceLabel}处理屏幕画面。`
+                    : `当前状态：${capabilityLabel(effectiveCapabilityState)}，请先完成检测。`}
+                </p>
+              </div>
+            </div>
+
             {showPersistentCaptureOption ? (
-              <div className="visionPersistentCaptureOption">
-                <label className="visionPersistentCaptureLabel">
+              <div className="visionCaptureRow">
+                <div className="visionCaptureCopy">
+                  <strong>持续开启屏幕捕获</strong>
+                  <span>开启后，桌宠打开期间会保持屏幕捕获，让识屏回复更快。</span>
+                  <small>优点：大幅加快识屏速度。缺点：会持续占用少量 CPU/GPU、内存和电量。</small>
+                </div>
+                <label className="settingsSwitch">
                   <input
                     type="checkbox"
+                    aria-label="持续开启屏幕捕获"
                     checked={persistentCaptureEnabled}
                     onChange={(event) => {
                       const next = event.currentTarget.checked;
@@ -448,28 +654,45 @@ export function VisionPanel({ pet, onSavedPet, onDirtyChange }: VisionPanelProps
                       onDirtyChange(next !== Boolean(availability?.persistentCaptureEnabled));
                     }}
                   />
-                  <span className="visionPersistentCaptureCopy">
-                    <strong>持续开启屏幕捕获</strong>
-                    <span>开启后，桌宠打开期间会保持屏幕捕获，让识屏回复更快。</span>
-                    <span>优点：大幅加快识屏速度。缺点：会持续占用少量 CPU/GPU、内存和电量。</span>
-                    </span>
-                  </label>
+                  <span />
+                </label>
               </div>
             ) : null}
-            {message ? <div className={probe?.ok || settingsResult?.ok ? "visionMessage ok" : "visionMessage"} role="status">{probe?.ok || settingsResult?.ok ? <CheckCircle2 size={15} /> : <XCircle size={15} />}{message}</div> : null}
-            <PanelSaveActions
-              onSave={() => void saveSettings(savingCaptureChanges ? visionEnabled : !visionEnabled)}
-              saving={savingSettings}
-              disabled={!canEnable && !visionEnabled}
-              disabledReason={!canEnable && !visionEnabled ? "请先完成视觉理解检测" : undefined}
-              result={settingsResult}
-              actionLabel={visionActionLabel}
-              actionIcon={visionActionIcon}
-            />
-            {visionEnabled ? <p className="visionEnabledHint">视觉快捷按钮将在当前已打开的桌宠菜单中可见。点击“关闭视觉”会立即停止观察。</p> : null}
+
+            {message ? (
+              <div
+                className={probe?.ok || settingsResult?.ok ? "settingsResult ok" : "settingsResult error"}
+                role="status"
+              >
+                {probe?.ok || settingsResult?.ok ? (
+                  <CheckCircle2 size={16} aria-hidden="true" />
+                ) : (
+                  <XCircle size={16} aria-hidden="true" />
+                )}
+                <span>{message}</span>
+              </div>
+            ) : null}
+
+            {visionEnabled ? (
+              <p className="visionEnabledHint">
+                视觉快捷按钮将在当前已打开的桌宠菜单中可见；点击“关闭视觉”会立即停止观察。
+              </p>
+            ) : null}
           </article>
         ) : null}
       </div>
+
+      {showEnableStep ? (
+        <PanelSaveActions
+          onSave={() => void saveSettings(savingCaptureChanges ? visionEnabled : !visionEnabled)}
+          saving={savingSettings}
+          disabled={!canEnable && !visionEnabled}
+          disabledReason={!canEnable && !visionEnabled ? "请先完成视觉理解检测" : undefined}
+          result={settingsResult}
+          actionLabel={visionActionLabel}
+          actionIcon={visionActionIcon}
+        />
+      ) : null}
     </section>
   );
 }

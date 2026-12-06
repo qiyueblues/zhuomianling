@@ -627,6 +627,7 @@ export function MemoryBook({ pet, initialState, onStateChange, onBack }: MemoryB
   const [editor, setEditor] = useState<EditorState>();
   const [readingMemory, setReadingMemory] = useState<MemoryRecord>();
   const [sourceConversation, setSourceConversation] = useState<SourceConversationState>();
+  const [dateFilterOpen, setDateFilterOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [exportError, setExportError] = useState<string>();
@@ -645,6 +646,9 @@ export function MemoryBook({ pet, initialState, onStateChange, onBack }: MemoryB
   const pageHeadingRef = useRef<HTMLHeadingElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const dateFilterRef = useRef<HTMLDivElement>(null);
+  const dateFilterTriggerRef = useRef<HTMLButtonElement>(null);
+  const dateFilterPanelId = useId();
   const curtainTimerRef = useRef<number>();
   const curtainResolvedRef = useRef(false);
   const animationsEnabledRef = useRef(route.animationsEnabled);
@@ -682,7 +686,17 @@ export function MemoryBook({ pet, initialState, onStateChange, onBack }: MemoryB
     setCurtainPhase(animationsEnabledRef.current && !prefersReducedMotionNow() ? "loading" : "done");
     sourceRequestSequenceRef.current += 1;
     setSourceConversation(undefined);
+    setDateFilterOpen(false);
   }, [pet.id]);
+
+  useEffect(() => {
+    if (!dateFilterOpen) return;
+    const closeOutside = (event: PointerEvent): void => {
+      if (!dateFilterRef.current?.contains(event.target as Node)) setDateFilterOpen(false);
+    };
+    window.addEventListener("pointerdown", closeOutside);
+    return () => window.removeEventListener("pointerdown", closeOutside);
+  }, [dateFilterOpen]);
 
   useEffect(() => onStateChange?.(route), [onStateChange, route]);
 
@@ -885,6 +899,12 @@ export function MemoryBook({ pet, initialState, onStateChange, onBack }: MemoryB
       }
       if (typing) return;
       if (event.key === "Escape") {
+        if (dateFilterOpen) {
+          event.preventDefault();
+          setDateFilterOpen(false);
+          dateFilterTriggerRef.current?.focus();
+          return;
+        }
         if (editor || readingMemory || sourceConversation || settingsOpen || exportOpen || importOpen || clearOpen) return;
         onBack();
       } else if (route.section === "cover" && event.key === "Enter") {
@@ -898,7 +918,7 @@ export function MemoryBook({ pet, initialState, onStateChange, onBack }: MemoryB
     };
     window.addEventListener("keydown", handleKey);
     return () => window.removeEventListener("keydown", handleKey);
-  }, [clearOpen, editor, exportOpen, importOpen, goNext, goPrevious, jumpToEnd, onBack, readingMemory, route.section, settingsOpen, sourceConversation, updateRoute]);
+  }, [clearOpen, dateFilterOpen, editor, exportOpen, importOpen, goNext, goPrevious, jumpToEnd, onBack, readingMemory, route.section, settingsOpen, sourceConversation, updateRoute]);
 
   const refreshAfterMutation = (message: string): void => {
     setNotice(message);
@@ -1126,6 +1146,7 @@ export function MemoryBook({ pet, initialState, onStateChange, onBack }: MemoryB
       if (!result.ok) { setImportError(memoryErrorMessage(result.error)); return; }
       setImportOpen(false);
       setUndo(undefined);
+      setDateFilterOpen(false);
       updateRoute({ ...createMemoryBookRouteState(), animationsEnabled: route.animationsEnabled });
       refreshAfterMutation(`已恢复 ${result.value.importedCount} 条记忆，跳过 ${result.value.skippedCount} 条已有记录${result.value.indexState === "pending" ? "；索引待同步" : ""}`);
     } catch {
@@ -1182,6 +1203,7 @@ export function MemoryBook({ pet, initialState, onStateChange, onBack }: MemoryB
             pageIndex: cursors.length - 1
           }));
           setReadingMemory(undefined);
+          setDateFilterOpen(false);
           setNotice(`已定位到“${MEMORY_CHAPTER_META[memory.chapter].label}”第 ${cursors.length} 页`);
           return;
         }
@@ -1215,6 +1237,12 @@ export function MemoryBook({ pet, initialState, onStateChange, onBack }: MemoryB
       : "muted";
 
   const chapterTitle = route.chapter === "all" ? (debouncedQuery ? "搜索结果" : "全部记忆") : MEMORY_CHAPTER_META[route.chapter].label;
+  const hasDateFilter = Boolean(route.fromTime || route.toTime);
+  const hasAnyFilter = Boolean(hasDateFilter || route.query || route.importantOnly);
+  const clearAllFilters = (): void => {
+    updateRoute({ query: "", fromTime: "", toTime: "", importantOnly: false }, true);
+    setDateFilterOpen(false);
+  };
   const pageNumber = route.pageIndex + 1;
   const firstPaperRecords = records.slice(0, singlePage ? records.length : 3);
   const secondPaperRecords = singlePage ? [] : records.slice(3);
@@ -1259,19 +1287,58 @@ export function MemoryBook({ pet, initialState, onStateChange, onBack }: MemoryB
       </header>
 
       <div className="memoryBookToolbar" role="search">
-        <label className="memorySearch"><Search size={17} /><span className="srOnly">搜索记忆</span><input ref={searchRef} value={route.query} onChange={(event) => updateRoute({ query: event.target.value }, true)} placeholder="搜索正文或标签（Ctrl+F）" /></label>
+        <label className="memorySearch">
+          <Search size={15} aria-hidden="true" />
+          <span className="srOnly">搜索记忆</span>
+          <input ref={searchRef} value={route.query} onChange={(event) => updateRoute({ query: event.target.value }, true)} placeholder="搜索正文或标签（Ctrl+F）" />
+        </label>
         <MemorySelect value={route.sort} options={[{ value: "newest", label: "最新在前" }, { value: "oldest", label: "最早在前" }]} onChange={(sort) => updateRoute({ sort }, true)} ariaLabel="记忆排序" />
-        <button className={route.importantOnly ? "memoryToolButton active" : "memoryToolButton"} type="button" aria-pressed={route.importantOnly} onClick={() => updateRoute({ importantOnly: !route.importantOnly }, true)}><Heart size={16} />只看重要</button>
-        <button className="memoryToolButton" type="button" disabled={busy} onClick={() => void selectMemoryBackup()}><Upload size={16} />导入</button>
-        <button className="memoryToolButton" type="button" disabled={busy} onClick={() => { setExportError(undefined); setExportOpen(true); }}><Download size={16} />导出</button>
-        <button className="memoryToolButton" type="button" onClick={() => setEditor({ mode: "create", chapter: initialChapter(route.chapter) })}><Plus size={16} />添加</button>
-      </div>
-
-      <div className="memoryDateFilters">
-        <CalendarDays size={16} aria-hidden="true" />
-        <label>从 <input type="date" value={route.fromTime} max={route.toTime || undefined} onChange={(event) => updateRoute({ fromTime: event.target.value }, true)} /></label>
-        <label>到 <input type="date" value={route.toTime} min={route.fromTime || undefined} onChange={(event) => updateRoute({ toTime: event.target.value }, true)} /></label>
-        {(route.fromTime || route.toTime || route.query || route.importantOnly) ? <button type="button" onClick={() => updateRoute({ query: "", fromTime: "", toTime: "", importantOnly: false }, true)}>清除筛选</button> : null}
+        <div className="memoryDateFilterControl" ref={dateFilterRef}>
+          <button
+            ref={dateFilterTriggerRef}
+            className={dateFilterOpen || hasDateFilter ? "memoryToolButton memoryDateToggle active" : "memoryToolButton memoryDateToggle"}
+            type="button"
+            aria-expanded={dateFilterOpen}
+            aria-controls={dateFilterPanelId}
+            aria-label={hasDateFilter ? "按日期筛选（已启用）" : "按日期筛选"}
+            onClick={() => setDateFilterOpen((current) => !current)}
+          >
+            <CalendarDays size={15} aria-hidden="true" />
+            <span>日期</span>
+            {hasDateFilter ? <span className="memoryFilterDot" aria-hidden="true" /> : null}
+          </button>
+          {dateFilterOpen ? (
+            <div
+              id={dateFilterPanelId}
+              className="memoryDateFilters memoryDatePopover"
+              role="group"
+              aria-label="日期范围筛选"
+              onKeyDown={(event) => {
+                if (event.key === "Escape") {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  setDateFilterOpen(false);
+                  dateFilterTriggerRef.current?.focus();
+                }
+              }}
+            >
+              <div className="memoryDatePopoverFields">
+                <label><span>从</span><input type="date" value={route.fromTime} max={route.toTime || undefined} onChange={(event) => updateRoute({ fromTime: event.target.value }, true)} /></label>
+                <label><span>到</span><input type="date" value={route.toTime} min={route.fromTime || undefined} onChange={(event) => updateRoute({ toTime: event.target.value }, true)} /></label>
+              </div>
+              <div className="memoryDatePopoverActions">
+                {hasDateFilter ? <button className="memoryDateAction" type="button" onClick={() => updateRoute({ fromTime: "", toTime: "" }, true)}>清空日期</button> : <span className="memoryDateHint">按记录时间筛选</span>}
+                <button className="memoryDateDone" type="button" onClick={() => setDateFilterOpen(false)}>完成</button>
+              </div>
+            </div>
+          ) : null}
+        </div>
+        <button className={route.importantOnly ? "memoryToolButton active" : "memoryToolButton"} type="button" aria-pressed={route.importantOnly} onClick={() => updateRoute({ importantOnly: !route.importantOnly }, true)}><Heart size={15} aria-hidden="true" /><span>只看重要</span></button>
+        {hasAnyFilter ? <button className="memoryToolButton memoryClearFiltersButton" type="button" onClick={clearAllFilters} title="清除筛选" aria-label="清除筛选"><X size={14} aria-hidden="true" /><span>清除筛选</span></button> : null}
+        <span className="memoryToolbarDivider" aria-hidden="true" />
+        <button className="memoryToolButton" type="button" disabled={busy} onClick={() => void selectMemoryBackup()}><Upload size={15} aria-hidden="true" /><span>导入</span></button>
+        <button className="memoryToolButton" type="button" disabled={busy} onClick={() => { setExportError(undefined); setExportOpen(true); }}><Download size={15} aria-hidden="true" /><span>导出</span></button>
+        <button className="memoryToolButton memoryAddButton" type="button" onClick={() => setEditor({ mode: "create", chapter: initialChapter(route.chapter) })}><Plus size={15} aria-hidden="true" /><span>添加</span></button>
       </div>
 
       <nav className="memoryBookmarks" aria-label="记忆章节">

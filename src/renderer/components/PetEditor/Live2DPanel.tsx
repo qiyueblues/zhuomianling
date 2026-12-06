@@ -32,6 +32,7 @@ export function Live2DPanel({
   const [previewCanvasKey, setPreviewCanvasKey] = useState(0);
   const [previewModelPath, setPreviewModelPath] = useState<string>();
   const [previewMode, setPreviewMode] = useState<"saved" | "candidate">("saved");
+  const [previewKindFilter, setPreviewKindFilter] = useState<"all" | "motion" | "expression">("all");
   const [autoPreviewPetId, setAutoPreviewPetId] = useState<string>();
   const selectedFolderPath = scanResult?.folderPath;
   const canImport = Boolean(scanResult?.ok && selectedFolderPath && pet.id !== "new-pet");
@@ -59,6 +60,9 @@ export function Live2DPanel({
       index: sources.slice(0, index).filter((item) => item.name === source.name).length
     }));
   const expressionPreviewItems = previewSources.filter((source) => source.kind === "expression");
+  const showPreviewKindFilter = motionPreviewItems.length > 0 && expressionPreviewItems.length > 0;
+  const showMotionGroup = !showPreviewKindFilter || previewKindFilter !== "expression";
+  const showExpressionGroup = !showPreviewKindFilter || previewKindFilter !== "motion";
 
   const ensureCanSelectLive2DFolder = (): boolean => {
     if (pet.id === "new-pet") {
@@ -237,6 +241,7 @@ export function Live2DPanel({
     setPreviewMessage(undefined);
     setPreviewAction(undefined);
     setActivePreviewId(undefined);
+    setPreviewKindFilter("all");
     setPreviewCanvasKey((currentKey) => currentKey + 1);
     setPreviewMode(options.mode);
 
@@ -342,11 +347,12 @@ export function Live2DPanel({
     setPreviewOpen(false);
     setPreviewAction(undefined);
     setActivePreviewId(undefined);
+    setPreviewKindFilter("all");
     setPreviewModelPath(undefined);
   };
 
   return (
-    <div className="editorPanel">
+    <div className="editorPanel live2dEditorPanel">
       <div className="panelTitleRow">
         <div>
           <h2>Live2D 导入</h2>
@@ -360,26 +366,28 @@ export function Live2DPanel({
       {hasModel && !shouldShowImportFlow ? (
         <section className="live2dReadyCard" aria-label="已导入 Live2D 模型">
           <div className="live2dReadyHeader">
-            <span className="readyIcon">
-              <CheckCircle2 size={22} />
+            <span className="readyIcon" aria-hidden="true">
+              <CheckCircle2 size={20} />
             </span>
-            <div>
+            <div className="live2dReadyCopy">
               <h3>Live2D 模型已导入</h3>
               <p>当前桌宠会使用这个模型入口加载 Live2D。</p>
             </div>
-            <button className="secondaryAction compact" type="button" onClick={startSelectingLive2DFolder}>
-              <FolderOpen size={15} />
-              导入新模型
-            </button>
-            <button className="secondaryAction compact" type="button" onClick={() => void openLive2DPreview({ mode: "saved" })}>
-              <Smile size={15} />
-              测试动作/表情
-            </button>
+            <div className="live2dReadyActions">
+              <button className="secondaryAction compact" type="button" onClick={startSelectingLive2DFolder}>
+                <FolderOpen size={15} aria-hidden="true" />
+                导入新模型
+              </button>
+              <button className="secondaryAction compact" type="button" onClick={() => void openLive2DPreview({ mode: "saved" })}>
+                <Smile size={15} aria-hidden="true" />
+                测试动作/表情
+              </button>
+            </div>
           </div>
           <div className="live2dSummaryGrid">
             <span>
               <strong>模型入口</strong>
-              <em>{summaryEntryName}</em>
+              <em title={summaryEntryName}>{summaryEntryName}</em>
             </span>
             <span>
               <strong>贴图</strong>
@@ -402,7 +410,7 @@ export function Live2DPanel({
           {hasModel ? (
             <div className="live2dFlowToolbar">
               <button className="secondaryAction compact" type="button" onClick={returnToImportedModel}>
-                <ChevronRight size={15} className="backChevron" />
+                <ChevronRight size={15} className="backChevron" aria-hidden="true" />
                 返回已导入模型
               </button>
               <span>返回后会保留当前已保存模型；未保存的新选择不会生效。</span>
@@ -410,9 +418,18 @@ export function Live2DPanel({
           ) : null}
 
           <div className="importStepList" aria-label="Live2D 导入步骤">
-            <span className="importStep active">1. 选择模型文件夹</span>
-            <span className={scanResult ? "importStep active" : "importStep"}>2. 检查模型资源</span>
-            <span className={saveStepReady ? "importStep active" : "importStep"}>3. 保存桌宠</span>
+            <span className="importStep active">
+              <span className="editorStepBadge" aria-hidden="true">1</span>
+              <span>选择模型文件夹</span>
+            </span>
+            <span className={scanResult ? "importStep active" : "importStep"}>
+              <span className="editorStepBadge" aria-hidden="true">2</span>
+              <span>检查模型资源</span>
+            </span>
+            <span className={saveStepReady ? "importStep active" : "importStep"}>
+              <span className="editorStepBadge" aria-hidden="true">3</span>
+              <span>保存桌宠</span>
+            </span>
           </div>
 
           <div
@@ -563,59 +580,115 @@ export function Live2DPanel({
             </div>
 
             <div className="live2dPreviewControls">
-              <div className="live2dPreviewStatus">
-                <strong>{previewLoading ? "扫描中" : "可预览"}</strong>
-                <span>{previewMessage ?? "读取当前模型入口中的动作和表情。"}</span>
+              <div className="live2dPreviewStatus" role="status" aria-live="polite">
+                <span className={previewLoading ? "live2dPreviewBadge loading" : "live2dPreviewBadge ready"}>
+                  {previewLoading ? "扫描中" : "可预览"}
+                </span>
+                <span className="live2dPreviewStatusText">
+                  {previewMessage ?? "读取当前模型入口中的动作和表情。"}
+                </span>
               </div>
 
-              <div className="previewControlGroup">
-                <h4>动作</h4>
-                {motionPreviewItems.length ? (
-                  <div className="previewButtonList">
-                    {motionPreviewItems.map((source) => {
-                      const previewId = `motion-${source.name}-${source.file}-${source.index}`;
-
-                      return (
-                        <button
-                          className={activePreviewId === previewId ? "previewTrigger active" : "previewTrigger"}
-                          type="button"
-                          key={previewId}
-                          onClick={() => playPreviewMotion(source, source.index)}
-                        >
-                          <strong>{source.name}</strong>
-                          <span>{source.fileName}</span>
-                        </button>
-                      );
-                    })}
+              {showPreviewKindFilter ? (
+                <div className="live2dPreviewFilterBar">
+                  <div className="editorSegmented live2dPreviewFilter" role="group" aria-label="预览列表筛选">
+                    <button
+                      type="button"
+                      className={previewKindFilter === "all" ? "editorSegmentOption active" : "editorSegmentOption"}
+                      aria-pressed={previewKindFilter === "all"}
+                      onClick={() => setPreviewKindFilter("all")}
+                    >
+                      <span>全部</span>
+                      <em>{motionPreviewItems.length + expressionPreviewItems.length}</em>
+                    </button>
+                    <button
+                      type="button"
+                      className={previewKindFilter === "motion" ? "editorSegmentOption active" : "editorSegmentOption"}
+                      aria-pressed={previewKindFilter === "motion"}
+                      onClick={() => setPreviewKindFilter("motion")}
+                    >
+                      <span>动作</span>
+                      <em>{motionPreviewItems.length}</em>
+                    </button>
+                    <button
+                      type="button"
+                      className={previewKindFilter === "expression" ? "editorSegmentOption active" : "editorSegmentOption"}
+                      aria-pressed={previewKindFilter === "expression"}
+                      onClick={() => setPreviewKindFilter("expression")}
+                    >
+                      <span>表情</span>
+                      <em>{expressionPreviewItems.length}</em>
+                    </button>
                   </div>
-                ) : (
-                  <p className="previewEmptyText">没有扫描到动作。</p>
-                )}
-              </div>
+                </div>
+              ) : null}
 
-              <div className="previewControlGroup">
-                <h4>表情</h4>
-                {expressionPreviewItems.length ? (
-                  <div className="previewButtonList">
-                    {expressionPreviewItems.map((source) => {
-                      const previewId = `expression-${source.name}-${source.file}`;
+              <div className="live2dPreviewListScroll">
+                {showMotionGroup ? (
+                  <div className="previewControlGroup">
+                    <div className="previewGroupHeading">
+                      <h4>动作</h4>
+                      <span>{motionPreviewItems.length}</span>
+                    </div>
+                    {motionPreviewItems.length ? (
+                      <div className="previewButtonList">
+                        {motionPreviewItems.map((source) => {
+                          const previewId = `motion-${source.name}-${source.file}-${source.index}`;
+                          const hasDistinctFile = Boolean(source.fileName && source.fileName !== source.name);
 
-                      return (
-                        <button
-                          className={activePreviewId === previewId ? "previewTrigger active" : "previewTrigger"}
-                          type="button"
-                          key={previewId}
-                          onClick={() => playPreviewExpression(source)}
-                        >
-                          <strong>{source.name}</strong>
-                          <span>{source.fileName}</span>
-                        </button>
-                      );
-                    })}
+                          return (
+                            <button
+                              className={activePreviewId === previewId ? "previewTrigger active" : "previewTrigger"}
+                              type="button"
+                              key={previewId}
+                              title={hasDistinctFile ? `${source.name} · ${source.fileName}` : source.name}
+                              aria-pressed={activePreviewId === previewId}
+                              onClick={() => playPreviewMotion(source, source.index)}
+                            >
+                              <strong>{source.name}</strong>
+                              {hasDistinctFile ? <span>{source.fileName}</span> : null}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <p className="previewEmptyText">没有扫描到动作。</p>
+                    )}
                   </div>
-                ) : (
-                  <p className="previewEmptyText">没有扫描到表情。</p>
-                )}
+                ) : null}
+
+                {showExpressionGroup ? (
+                  <div className="previewControlGroup">
+                    <div className="previewGroupHeading">
+                      <h4>表情</h4>
+                      <span>{expressionPreviewItems.length}</span>
+                    </div>
+                    {expressionPreviewItems.length ? (
+                      <div className="previewButtonList">
+                        {expressionPreviewItems.map((source) => {
+                          const previewId = `expression-${source.name}-${source.file}`;
+                          const hasDistinctFile = Boolean(source.fileName && source.fileName !== source.name);
+
+                          return (
+                            <button
+                              className={activePreviewId === previewId ? "previewTrigger active" : "previewTrigger"}
+                              type="button"
+                              key={previewId}
+                              title={hasDistinctFile ? `${source.name} · ${source.fileName}` : source.name}
+                              aria-pressed={activePreviewId === previewId}
+                              onClick={() => playPreviewExpression(source)}
+                            >
+                              <strong>{source.name}</strong>
+                              {hasDistinctFile ? <span>{source.fileName}</span> : null}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <p className="previewEmptyText">没有扫描到表情。</p>
+                    )}
+                  </div>
+                ) : null}
               </div>
             </div>
           </div>

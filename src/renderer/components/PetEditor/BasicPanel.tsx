@@ -1,4 +1,4 @@
-import { Plus, X } from "lucide-react";
+import { Camera, Check, Plus, X } from "lucide-react";
 import { useEffect, useState, type PointerEvent, type WheelEvent } from "react";
 import type { LocalPetBasicInfoDraft, LocalPetSaveResult, PetDefinition } from "../../../shared/types/pet";
 import { PanelSaveActions } from "./EditorShared";
@@ -197,118 +197,164 @@ export function BasicPanel({
         </div>
       </div>
 
-      <div className="basicEditorLayout">
-        <div className="avatarEditorColumn">
-          <button
-            className="avatarPickerFrame"
-            type="button"
-            aria-label={displayedAvatarImage ? "预览头像" : "选择头像"}
-            title={displayedAvatarImage ? "预览头像" : "选择头像"}
-            onClick={() => {
-              if (displayedAvatarImage) {
-                setPreviewAvatarImage(displayedAvatarImage);
-                return;
-              }
+      <section className="editorSectionCard basicProfileCard" aria-label="形象与资料">
+        <div className="basicEditorLayout">
+          <div className="avatarEditorColumn">
+            <div className="avatarUploadZone">
+              <button
+                className={displayedAvatarImage ? "avatarPickerFrame hasImage" : "avatarPickerFrame"}
+                type="button"
+                aria-label={displayedAvatarImage ? "预览头像" : "选择头像"}
+                title={displayedAvatarImage ? "点击预览头像" : "点击选择头像"}
+                onClick={() => {
+                  if (displayedAvatarImage) {
+                    setPreviewAvatarImage(displayedAvatarImage);
+                    return;
+                  }
 
-              void importAvatar();
-            }}
-          >
-            {displayedAvatarImage ? (
-              <img src={displayedAvatarImage} alt="" />
-            ) : (
-              <span className="avatarPickerPlaceholder">
-                <Plus size={24} />
+                  void importAvatar();
+                }}
+              >
+                {displayedAvatarImage ? (
+                  <img src={displayedAvatarImage} alt="" />
+                ) : (
+                  <span className="avatarPickerPlaceholder">
+                    <Plus size={22} aria-hidden="true" />
+                    <span>上传头像</span>
+                  </span>
+                )}
+              </button>
+              {displayedAvatarImage ? (
+                <button className="avatarChangeButton" type="button" onClick={() => void importAvatar()}>
+                  <Camera size={13} aria-hidden="true" />
+                  <span>修改头像</span>
+                </button>
+              ) : null}
+              <p className="avatarFormatHint">支持 PNG、JPG、JPEG、WebP</p>
+            </div>
+            <label className="formField avatarNameField">
+              <span>名称</span>
+              <input
+                value={draft.name}
+                onChange={(event) => updateDraft("name", event.target.value)}
+                placeholder="给桌宠起个名字"
+              />
+            </label>
+          </div>
+
+          <div className="formGrid basicTextFields">
+            <label className="formField">
+              <span className="basicFieldLabel">
+                简介
+                <em className="basicOptionalTag">选填</em>
               </span>
-            )}
-          </button>
-          <p className="avatarFormatHint">支持 PNG、JPG、JPEG、WebP</p>
-          {displayedAvatarImage ? (
-            <button className="avatarChangeButton" type="button" onClick={() => void importAvatar()}>
-              修改头像
-            </button>
-          ) : null}
-          <label className="formField avatarNameField">
-            <span>名称</span>
-            <input
-              value={draft.name}
-              onChange={(event) => updateDraft("name", event.target.value)}
-              placeholder="给桌宠起个名字"
-            />
-          </label>
+              <textarea
+                rows={2}
+                value={draft.description}
+                onChange={(event) => updateDraft("description", event.target.value)}
+                placeholder="一句话介绍这个桌宠，例如：安静陪你学习的猫耳桌宠。"
+              />
+            </label>
+            <label className="formField">
+              <span className="basicFieldLabel">
+                角色定位
+                <em className="basicOptionalTag">选填</em>
+              </span>
+              <textarea
+                rows={2}
+                value={draft.role}
+                onChange={(event) => updateDraft("role", event.target.value)}
+                placeholder="描述它在桌面上的身份和用途，例如：学习陪伴、工作提醒、聊天伙伴。"
+              />
+            </label>
+            <label className="formField">
+              <span className="basicFieldLabel">
+                性格描述
+                <em className="basicOptionalTag">选填</em>
+              </span>
+              <textarea
+                rows={2}
+                value={draft.personality}
+                onChange={(event) => updateDraft("personality", event.target.value)}
+                placeholder="写下它的说话风格、情绪特点和互动方式，例如：温柔、容易害羞、会小声鼓励用户。"
+              />
+            </label>
+          </div>
         </div>
+      </section>
 
-        <div className="formGrid basicTextFields">
-          <label className="formField">
-            <span>简介</span>
-            <textarea
-              rows={2}
-              value={draft.description}
-              onChange={(event) => updateDraft("description", event.target.value)}
-              placeholder="非必填。一句话介绍这个桌宠，例如：安静陪你学习的猫耳桌宠。"
-            />
-          </label>
-          <label className="formField">
-            <span>角色定位</span>
-            <textarea
-              rows={2}
-              value={draft.role}
-              onChange={(event) => updateDraft("role", event.target.value)}
-              placeholder="非必填。描述它在桌面上的身份和用途，例如：学习陪伴、工作提醒、聊天伙伴。"
-            />
-          </label>
-          <label className="formField">
-            <span>性格描述</span>
-            <textarea
-              rows={2}
-              value={draft.personality}
-              onChange={(event) => updateDraft("personality", event.target.value)}
-              placeholder="非必填。写下它的说话风格、情绪特点和互动方式，例如：温柔、容易害羞、会小声鼓励用户。"
-            />
-          </label>
-        </div>
-      </div>
-
-      <div className="sceneList editorSceneList" aria-label="适合场景">
-        {commonSceneTags.map((scene) => (
-          <button
-            className={draft.scenes.includes(scene) ? "scenePill selected" : "scenePill"}
-            type="button"
-            key={scene}
-            onClick={() => toggleScene(scene)}
+      <section className="editorSectionCard basicSceneCard" aria-labelledby="basic-scene-heading">
+        <div className="basicSceneHeader">
+          <div>
+            <h3 id="basic-scene-heading">适合场景</h3>
+            <p>选择或添加标签，帮助在桌宠详情区展示适用场景。</p>
+          </div>
+          <span
+            className={draft.scenes.length > 0 ? "basicSceneCount active" : "basicSceneCount"}
+            aria-live="polite"
           >
-            {scene}
-          </button>
-        ))}
-        {draft.scenes
-          .filter((scene) => !commonSceneTags.includes(scene))
-          .map((scene) => (
-            <button
-              className="scenePill selected"
-              type="button"
-              key={scene}
-              onClick={() => toggleScene(scene)}
-            >
-              {scene}
-            </button>
-          ))}
-        <div className="customSceneControl">
-          <input
-            value={customScene}
-            onChange={(event) => setCustomScene(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") {
-                event.preventDefault();
-                addCustomScene();
-              }
-            }}
-            placeholder="自定义标签"
-          />
-          <button className="pillAddButton" type="button" onClick={addCustomScene}>
-            <Plus size={14} />
-            添加场景
-          </button>
+            已选 {draft.scenes.length} 项
+          </span>
         </div>
-      </div>
+
+        <div className="sceneList editorSceneList" role="group" aria-label="适合场景">
+          {commonSceneTags.map((scene) => {
+            const selected = draft.scenes.includes(scene);
+
+            return (
+              <button
+                className={selected ? "scenePill selected" : "scenePill"}
+                type="button"
+                key={scene}
+                aria-pressed={selected}
+                onClick={() => toggleScene(scene)}
+              >
+                {selected ? <Check size={13} strokeWidth={2.4} aria-hidden="true" /> : null}
+                <span>{scene}</span>
+              </button>
+            );
+          })}
+          {draft.scenes
+            .filter((scene) => !commonSceneTags.includes(scene))
+            .map((scene) => (
+              <button
+                className="scenePill selected customScenePill"
+                type="button"
+                key={scene}
+                aria-pressed="true"
+                aria-label={`移除自定义场景 ${scene}`}
+                title="点击移除该标签"
+                onClick={() => toggleScene(scene)}
+              >
+                <span>{scene}</span>
+                <X size={12} strokeWidth={2.4} aria-hidden="true" />
+              </button>
+            ))}
+          <div className="customSceneControl">
+            <input
+              value={customScene}
+              aria-label="自定义场景标签"
+              onChange={(event) => setCustomScene(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  addCustomScene();
+                }
+              }}
+              placeholder="输入自定义标签"
+            />
+            <button
+              className="pillAddButton"
+              type="button"
+              disabled={!customScene.trim()}
+              onClick={addCustomScene}
+            >
+              <Plus size={14} aria-hidden="true" />
+              <span>添加场景</span>
+            </button>
+          </div>
+        </div>
+      </section>
 
       <PanelSaveActions
         onSave={() => void saveBasicInfo()}

@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Activity, AlertTriangle, CircleHelp, FolderOpen, MousePointer2, PackageOpen, Plus, Sparkles, Trash2 } from "lucide-react";
+import { Activity, AlertTriangle, CircleHelp, Plus, Sparkles, Store, Trash2 } from "lucide-react";
 import type { LocalPetConfigCorruption, PetDefinition } from "../../shared/types/pet";
 import type { PetWindowState } from "../../shared/types/window";
 import type { MemoryBookRouteState } from "../components/MemoryBook/memoryBookState";
@@ -40,8 +40,8 @@ const AppUpdateControl = lazy(async () => {
 
 type AppView = "selector" | "editor" | "memoryBook" | "timedDiagnosticsTest";
 
-const MIN_STARTUP_SPLASH_MS = 2000;
-const STARTUP_SPLASH_EXIT_MS = 360;
+const MIN_STARTUP_SPLASH_MS = 1850;
+const STARTUP_SPLASH_EXIT_MS = 440;
 const HOME_ICON_SRC = "./icons/home-icon.jpg";
 
 function getRemainingStartupSplashMs(): number {
@@ -200,44 +200,82 @@ function ConfigRecoveryDialog({
 }
 
 function SelectorGuideStage({
-  hasPets,
-  onCreatePet
+  pets,
+  onSelectPet,
+  onCreatePet,
+  onImportPet,
+  importButtonRef
 }: {
-  hasPets: boolean;
+  pets: PetDefinition[];
+  onSelectPet: (petId: string) => void;
   onCreatePet: () => void;
+  onImportPet: () => void;
+  importButtonRef?: React.RefObject<HTMLButtonElement>;
 }): JSX.Element {
+  const hasPets = pets.length > 0;
+  const showcasePets = pets.slice(0, 3);
+
   return (
     <section className="stagePane selectorGuideStage" aria-label={hasPets ? "桌宠详情占位" : "创建桌宠"}>
-      <div className="selectorGuideVisual" aria-hidden="true">
-        <span className="selectorGuideScreen">
-          <Sparkles size={24} />
-        </span>
-        <span className="selectorGuidePet">
-          {hasPets ? <MousePointer2 size={24} /> : <Plus size={26} />}
-        </span>
-      </div>
+      {hasPets ? (
+        <div
+          className={`selectorGuideAvatarFan count-${showcasePets.length}`}
+          aria-label="快速选择桌宠"
+        >
+          {showcasePets.map((pet, index) => (
+            <button
+              key={pet.id}
+              type="button"
+              className={`selectorGuideAvatarCard slot-${index}`}
+              title={`查看 ${pet.name}`}
+              aria-label={`查看 ${pet.name}`}
+              onClick={() => onSelectPet(pet.id)}
+            >
+              {pet.avatarImage ? (
+                <img src={pet.avatarImage} alt="" draggable={false} />
+              ) : (
+                <span>{pet.avatar ?? pet.name.slice(0, 2).toUpperCase()}</span>
+              )}
+            </button>
+          ))}
+        </div>
+      ) : (
+        <div className="selectorGuideVisual" aria-hidden="true">
+          <span className="selectorGuideScreen">
+            <Sparkles size={24} />
+          </span>
+          <span className="selectorGuidePet">
+            <Plus size={26} />
+          </span>
+        </div>
+      )}
 
       <div className="selectorGuideCopy">
-        <h2>{hasPets ? "选择一只桌宠" : "还没有桌宠"}</h2>
+        <h2>{hasPets ? "选择一只桌宠" : "欢迎使用桌面灵"}</h2>
         <p>
           {hasPets
-            ? "点选左侧列表后，这里会显示预览、启用状态和编辑入口。"
-            : "创建后可以导入 Live2D 模型，并为它配置对话、表现和声音。"}
+            ? "点选左侧列表或上方头像，查看展示台、开启语音或翻开记忆书。"
+            : "还没有桌宠。你可以从在线桌宠库下载、导入本地文件，或从零创建。"}
         </p>
       </div>
 
-      <div className="selectorGuideActions">
-        {hasPets ? (
-          <span className="selectorGuideHint">
-            <FolderOpen size={16} />
-            等待选择
-          </span>
-        ) : null}
-        <button className="primaryAction" type="button" onClick={onCreatePet}>
-          <Plus size={17} />
-          {hasPets ? "创建新桌宠" : "创建第一只桌宠"}
-        </button>
-      </div>
+      {!hasPets ? (
+        <div className="selectorGuideActions">
+          <button
+            ref={importButtonRef}
+            className="primaryAction"
+            type="button"
+            onClick={onImportPet}
+          >
+            <Store size={16} />
+            获取桌宠
+          </button>
+          <button className="secondaryAction" type="button" onClick={onCreatePet}>
+            <Plus size={17} />
+            创建第一只桌宠
+          </button>
+        </div>
+      ) : null}
     </section>
   );
 }
@@ -856,6 +894,7 @@ export function App(): JSX.Element {
   }
 
   const activePet = availablePets.find((pet) => pet.id === activePetId);
+  const hasPets = availablePets.length > 0;
 
   return (
     <main className="appShell homeShell">
@@ -873,11 +912,15 @@ export function App(): JSX.Element {
           ) : null}
         </div>
         <div className="topbarActionGroup">
-          <button ref={importButtonRef} className="topbarImportButton" type="button" onClick={() => setImportDialogOpen(true)}>
-            <PackageOpen size={16} />
-            导入桌宠
-          </button>
-          <span className="topbarDivider" aria-hidden="true" />
+          {hasPets ? (
+            <>
+              <button ref={importButtonRef} className="topbarImportButton" type="button" onClick={() => setImportDialogOpen(true)}>
+                <Store size={16} />
+                获取桌宠
+              </button>
+              <span className="topbarDivider" aria-hidden="true" />
+            </>
+          ) : null}
           {TIMED_DIAGNOSTICS_TEST_ENABLED ? (
             <button
               className="topbarIconButton timedDiagnosticsTopbarButton"
@@ -905,57 +948,73 @@ export function App(): JSX.Element {
         </div>
       </header>
 
-      <div className="workspace detailsOpen">
-        <PetSelector
-          pets={availablePets}
-          selectedPetId={selectedPet?.id}
-          activePetId={activePetId}
-          onSelectPet={setSelectedPetId}
-          onTogglePet={togglePet}
-          onCreatePet={() => {
-            openEditorPage({ mode: "create" });
-          }}
-        />
+      {hasPets ? (
+        <div className="workspace detailsOpen">
+          <PetSelector
+            pets={availablePets}
+            selectedPetId={selectedPet?.id}
+            activePetId={activePetId}
+            onSelectPet={setSelectedPetId}
+            onTogglePet={togglePet}
+            onCreatePet={() => {
+              openEditorPage({ mode: "create" });
+            }}
+          />
 
-        <div className="rightColumn">
-          {selectedPet ? (
-            <DeferredViewBoundary
-              resetKey={`details:${selectedPet.id}`}
-              title="桌宠详情加载失败"
-              onBack={() => setSelectedPetId(undefined)}
-            >
-              <Suspense fallback={<DeferredViewFallback label="正在载入桌宠详情" />}>
-                <PetStage
-                  pet={selectedPet}
-                  isActive={selectedPet.id === activePetId}
-                  petWindowState={petWindowState}
-                  onActivate={() => activatePet(selectedPet.id)}
-                  onDeactivate={async () => {
-                    await deactivatePet();
-                  }}
-                  onEditPet={(initialPanel) => openEditorPage({
-                    mode: "edit",
-                    petId: selectedPet.id,
-                    initialPanel
-                  })}
-                  onOpenMemoryBook={() => openMemoryBook(selectedPet.id)}
-                  onDeletePet={() => deletePet(selectedPet)}
-                  onCloseDetails={() => setSelectedPetId(undefined)}
-                  onVoiceConnected={refreshPets}
-                  onPreviewImageCached={handlePreviewImageCached}
-                />
-              </Suspense>
-            </DeferredViewBoundary>
-          ) : (
-            <SelectorGuideStage
-              hasPets={Boolean(availablePets.length)}
-              onCreatePet={() => {
-                openEditorPage({ mode: "create" });
-              }}
-            />
-          )}
+          <div className="rightColumn">
+            {selectedPet ? (
+              <DeferredViewBoundary
+                resetKey={`details:${selectedPet.id}`}
+                title="桌宠详情加载失败"
+                onBack={() => setSelectedPetId(undefined)}
+              >
+                <Suspense fallback={<DeferredViewFallback label="正在载入桌宠详情" />}>
+                  <PetStage
+                    pet={selectedPet}
+                    isActive={selectedPet.id === activePetId}
+                    petWindowState={petWindowState}
+                    onActivate={() => activatePet(selectedPet.id)}
+                    onDeactivate={async () => {
+                      await deactivatePet();
+                    }}
+                    onEditPet={(initialPanel) => openEditorPage({
+                      mode: "edit",
+                      petId: selectedPet.id,
+                      initialPanel
+                    })}
+                    onOpenMemoryBook={() => openMemoryBook(selectedPet.id)}
+                    onDeletePet={() => deletePet(selectedPet)}
+                    onCloseDetails={() => setSelectedPetId(undefined)}
+                    onVoiceConnected={refreshPets}
+                    onPreviewImageCached={handlePreviewImageCached}
+                  />
+                </Suspense>
+              </DeferredViewBoundary>
+            ) : (
+              <SelectorGuideStage
+                pets={availablePets}
+                onSelectPet={setSelectedPetId}
+                onCreatePet={() => {
+                  openEditorPage({ mode: "create" });
+                }}
+                onImportPet={() => setImportDialogOpen(true)}
+              />
+            )}
+          </div>
         </div>
-      </div>
+      ) : (
+        <div className="workspace emptyOnboarding">
+          <SelectorGuideStage
+            pets={availablePets}
+            onSelectPet={setSelectedPetId}
+            onCreatePet={() => {
+              openEditorPage({ mode: "create" });
+            }}
+            onImportPet={() => setImportDialogOpen(true)}
+            importButtonRef={importButtonRef}
+          />
+        </div>
+      )}
 
       {toastText ? <div className="launchToast">{toastText}</div> : null}
       {deleteTargetPet ? (

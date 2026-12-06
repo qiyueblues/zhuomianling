@@ -492,11 +492,11 @@ export function AiPanel({
       </div>
 
       <div className="llmConfigFlow">
-        <section className="llmSection" aria-labelledby="llm-connection-title">
+        <section className="editorSectionCard llmSection" aria-labelledby="llm-connection-title">
           <div className="llmSectionHeader">
             <div className="llmSectionHeading">
-              <span className="llmStep" aria-hidden="true">1</span>
-              <div>
+              <span className="editorStepBadge" aria-hidden="true">1</span>
+              <div className="llmSectionHeadingCopy">
                 <h3 id="llm-connection-title">连接信息</h3>
                 <p>先选择服务商，再填写接口地址和 API Key。</p>
               </div>
@@ -521,6 +521,8 @@ export function AiPanel({
                 type="url"
                 value={form.baseUrl}
                 disabled={formDisabled}
+                autoComplete="off"
+                spellCheck={false}
                 onChange={(event) => updateField("baseUrl", event.target.value)}
                 placeholder="https://api.example.com"
               />
@@ -533,11 +535,13 @@ export function AiPanel({
             <label className="settingsField">
               <span>API Key</span>
               <div className="secretInputWrap">
-                <KeyRound size={16} aria-hidden="true" />
+                <KeyRound size={15} aria-hidden="true" />
                 <input
                   type={showApiKey ? "text" : "password"}
                   value={form.apiKey}
                   disabled={formDisabled}
+                  autoComplete="new-password"
+                  spellCheck={false}
                   onChange={(event) => updateField("apiKey", event.target.value)}
                   placeholder={loadingSummary ? "正在读取已保存配置" : "输入当前接口的 API Key"}
                 />
@@ -549,7 +553,7 @@ export function AiPanel({
                   title={showApiKey ? "隐藏 API Key" : "显示 API Key"}
                   onClick={() => setShowApiKey((visible) => !visible)}
                 >
-                  {showApiKey ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
+                  {showApiKey ? <EyeOff size={15} aria-hidden="true" /> : <Eye size={15} aria-hidden="true" />}
                 </button>
               </div>
               <p className={savedKeyBelongsToAnotherEndpoint ? "llmFieldHint warning" : "llmFieldHint"}>
@@ -566,11 +570,11 @@ export function AiPanel({
           </div>
         </section>
 
-        <section className="llmSection" aria-labelledby="llm-model-title">
+        <section className="editorSectionCard llmSection" aria-labelledby="llm-model-title">
           <div className="llmSectionHeader">
             <div className="llmSectionHeading">
-              <span className="llmStep" aria-hidden="true">2</span>
-              <div>
+              <span className="editorStepBadge" aria-hidden="true">2</span>
+              <div className="llmSectionHeadingCopy">
                 <h3 id="llm-model-title">选择模型</h3>
                 <p>先获取服务提供的模型列表，再从中选择要使用的模型。</p>
               </div>
@@ -581,8 +585,8 @@ export function AiPanel({
               disabled={formDisabled || !hasUsableApiKey}
               onClick={() => void connectModels()}
             >
-              <List size={17} aria-hidden="true" />
-              {connecting ? "获取中" : "获取模型列表"}
+              <List size={15} aria-hidden="true" />
+              {connecting ? "获取中…" : "获取模型列表"}
             </button>
           </div>
 
@@ -606,12 +610,13 @@ export function AiPanel({
           </label>
         </section>
 
-        <section className="llmSection" aria-labelledby="llm-capability-title">
+        <section className="editorSectionCard llmSection" aria-labelledby="llm-capability-title">
           <div className="llmSectionHeader">
             <div className="llmSectionHeading">
-              <span className="llmStep" aria-hidden="true">3</span>
-              <div>
+              <span className="editorStepBadge" aria-hidden="true">3</span>
+              <div className="llmSectionHeadingCopy">
                 <h3 id="llm-capability-title">当前能力</h3>
+                <p>验证当前模型是否支持结构化回复、语义表情与流式输出。</p>
               </div>
             </div>
             <button
@@ -620,17 +625,27 @@ export function AiPanel({
               disabled={testOutputDisabled}
               onClick={() => void testOutputCapability()}
             >
-              <PlugZap size={17} aria-hidden="true" />
-              {testingOutput ? "测试中" : "测试 AI 回复"}
+              <PlugZap size={15} aria-hidden="true" />
+              {testingOutput ? "测试中…" : "测试 AI 回复"}
             </button>
           </div>
 
-          <div className="llmCapabilityCard">
+          <div
+            className={
+              activeOutputCapability
+                ? activeOutputCapability.protocolTier === "full"
+                  ? "llmCapabilityCard verified"
+                  : "llmCapabilityCard compat"
+                : "llmCapabilityCard pending"
+            }
+          >
             {activeOutputCapability ? (
               <>
                 <div className="llmCapabilitySummary">
-                  <CheckCircle2 size={20} aria-hidden="true" />
-                  <div>
+                  <span className="llmCapabilityIcon" aria-hidden="true">
+                    <CheckCircle2 size={17} />
+                  </span>
+                  <div className="llmCapabilityCopy">
                     <strong>{getCapabilityStatusLabel(activeOutputCapability)}</strong>
                     <span>当前模型已完成固定格式探测，聊天会按以下能力工作。</span>
                   </div>
@@ -641,8 +656,10 @@ export function AiPanel({
               </>
             ) : (
               <div className="llmCapabilitySummary pending">
-                <Info size={20} aria-hidden="true" />
-                <div>
+                <span className="llmCapabilityIcon" aria-hidden="true">
+                  <Info size={17} />
+                </span>
+                <div className="llmCapabilityCopy">
                   <strong>{outputResult ? "这次测试没有完成" : "还没有验证当前模型"}</strong>
                   <span>{outputResult?.message ?? "点击“测试 AI 回复”即可验证；保存时也会自动验证。"}</span>
                 </div>
@@ -654,14 +671,14 @@ export function AiPanel({
 
       {credentialMessage ? (
         <div className="settingsResult error" role="alert">
-          <XCircle size={17} aria-hidden="true" />
+          <XCircle size={16} aria-hidden="true" />
           <span>{credentialMessage}</span>
         </div>
       ) : null}
 
       {asyncError ? (
         <div className="settingsResult error" role="alert">
-          <XCircle size={17} aria-hidden="true" />
+          <XCircle size={16} aria-hidden="true" />
           <span>{asyncError}</span>
         </div>
       ) : null}
@@ -674,7 +691,7 @@ export function AiPanel({
 
       {modelResult && !modelResult.ok ? (
         <div className="settingsResult error" role="alert">
-          <XCircle size={17} aria-hidden="true" />
+          <XCircle size={16} aria-hidden="true" />
           <span>{modelResult.message}</span>
         </div>
       ) : null}
@@ -683,20 +700,20 @@ export function AiPanel({
 
       {result && !result.test.ok ? (
         <div className="settingsResult error" role="alert">
-          <XCircle size={17} aria-hidden="true" />
+          <XCircle size={16} aria-hidden="true" />
           <span>{result.test.message}</span>
         </div>
       ) : null}
 
-      <div className="settingsActions llmSettingsActions">
+      <div className="panelSaveActions llmSettingsActions">
         <button
           className="primaryAction"
           type="button"
           disabled={saving || connecting || testingOutput || loadingSummary || !form.model || !hasUsableApiKey}
           onClick={() => void saveSettings()}
         >
-          <Save size={17} aria-hidden="true" />
-          {saving ? "保存中" : "保存并应用"}
+          <Save size={16} aria-hidden="true" />
+          {saving ? "保存中…" : "保存并应用"}
         </button>
       </div>
     </div>

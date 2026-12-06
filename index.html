@@ -11,8 +11,8 @@
     <link rel="icon" type="image/png" href="./icons/app-icon.png" />
     <style>
       :root {
-        color: #111827;
-        background: #f5f7fb;
+        color: #161c2c;
+        background: #f5f2ff;
         font-family:
           "Segoe UI", "Microsoft YaHei", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
       }
@@ -26,13 +26,14 @@
         min-width: 800px;
         min-height: 540px;
         background:
-          radial-gradient(circle at 50% 34%, rgba(255, 255, 255, 0.96), transparent 30%),
-          radial-gradient(circle at 43% 39%, rgba(179, 132, 255, 0.22), transparent 28%),
-          radial-gradient(circle at 58% 55%, rgba(109, 218, 230, 0.16), transparent 25%),
-          linear-gradient(145deg, rgba(249, 247, 255, 0.98), rgba(238, 246, 251, 0.98));
+          radial-gradient(ellipse 68% 60% at 50% 42%, rgba(255, 255, 255, 0.96), transparent 72%),
+          radial-gradient(circle at 30% 28%, rgba(182, 142, 255, 0.24), transparent 46%),
+          radial-gradient(circle at 72% 72%, rgba(108, 214, 234, 0.2), transparent 48%),
+          linear-gradient(148deg, #faf8ff 0%, #f1edff 48%, #ebf5fc 100%);
       }
 
       .startupSplash {
+        --startup-elapsed: 0ms;
         position: fixed;
         inset: 0;
         z-index: 120;
@@ -40,453 +41,619 @@
         place-items: center;
         overflow: hidden;
         background:
-          radial-gradient(circle at 50% 34%, rgba(255, 255, 255, 0.96), transparent 30%),
-          radial-gradient(circle at 43% 39%, rgba(179, 132, 255, 0.22), transparent 28%),
-          radial-gradient(circle at 58% 55%, rgba(109, 218, 230, 0.16), transparent 25%),
-          linear-gradient(145deg, rgba(249, 247, 255, 0.98), rgba(238, 246, 251, 0.98));
-        color: #111827;
+          radial-gradient(ellipse 68% 60% at 50% 42%, rgba(255, 255, 255, 0.96), transparent 72%),
+          radial-gradient(circle at 30% 28%, rgba(182, 142, 255, 0.24), transparent 46%),
+          radial-gradient(circle at 72% 72%, rgba(108, 214, 234, 0.2), transparent 48%),
+          radial-gradient(circle at 68% 24%, rgba(255, 178, 210, 0.14), transparent 40%),
+          linear-gradient(148deg, #faf8ff 0%, #f1edff 48%, #ebf5fc 100%);
+        color: #161c2c;
+        pointer-events: all;
+        user-select: none;
+      }
+
+      .startupGrid {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background-image: radial-gradient(rgba(96, 76, 158, 0.1) 1px, transparent 1px);
+        background-size: 24px 24px;
+        -webkit-mask-image: radial-gradient(ellipse 56% 58% at 50% 48%, rgba(0, 0, 0, 0.45), transparent 78%);
+        mask-image: radial-gradient(ellipse 56% 58% at 50% 48%, rgba(0, 0, 0, 0.45), transparent 78%);
       }
 
       .startupAura {
         position: absolute;
-        width: 360px;
-        height: 360px;
+        width: min(520px, 92vw);
+        height: min(520px, 92vw);
         border-radius: 999px;
+        pointer-events: none;
         background:
-          radial-gradient(circle, rgba(255, 255, 255, 0.84), transparent 39%),
-          conic-gradient(from 120deg, rgba(175, 126, 255, 0.2), rgba(95, 211, 225, 0.14), rgba(175, 126, 255, 0.2));
-        filter: blur(14px);
-        opacity: 0.9;
-        animation: startupAuraPulse 1.9s ease-in-out infinite alternate;
+          radial-gradient(closest-side, rgba(255, 255, 255, 0.92) 0%, rgba(206, 178, 255, 0.26) 44%, rgba(126, 216, 236, 0.14) 68%, transparent 100%);
+        opacity: 0.92;
+        will-change: transform, opacity;
       }
 
-      .startupCard {
+      .startupRing {
+        position: absolute;
+        width: 240px;
+        height: 240px;
+        border: 1.5px solid rgba(139, 108, 214, 0.22);
+        border-radius: 999px;
+        pointer-events: none;
+        opacity: 0;
+        will-change: transform, opacity;
+      }
+
+      .startupRing.r2 {
+        border-color: rgba(102, 206, 224, 0.22);
+      }
+
+      .startupStage {
         position: relative;
+        z-index: 2;
         display: grid;
-        width: min(360px, calc(100vw - 56px));
-        min-height: 352px;
-        align-content: center;
+        width: min(390px, calc(100vw - 48px));
         justify-items: center;
-        gap: 18px;
-        border: 1px solid rgba(255, 255, 255, 0.78);
-        border-radius: 24px;
-        padding: 30px 28px 28px;
-        background:
-          radial-gradient(circle at 50% 18%, rgba(255, 255, 255, 0.9), transparent 32%),
-          linear-gradient(145deg, rgba(255, 255, 255, 0.84), rgba(246, 250, 255, 0.58)),
-          rgba(255, 255, 255, 0.64);
-        box-shadow:
-          inset 0 1px 0 rgba(255, 255, 255, 0.76),
-          0 28px 74px rgba(28, 39, 54, 0.16);
+        gap: 12px;
+        padding: 12px 16px;
+        will-change: transform, opacity;
       }
 
       .startupMascot {
         position: relative;
-        width: 248px;
-        height: 198px;
-        transform: translateY(4px);
+        display: grid;
+        width: min(312px, 78vw);
+        aspect-ratio: 320 / 236;
+        place-items: center;
       }
 
-      .startupScreen {
-        position: absolute;
-        right: 4px;
-        bottom: 6px;
-        z-index: 4;
-        width: 158px;
-        height: 118px;
-        overflow: hidden;
-        border: 6px solid #5e5980;
-        border-right-width: 9px;
-        border-bottom-width: 9px;
-        border-radius: 28px 12px 16px 12px;
-        background:
-          linear-gradient(145deg, rgba(255, 255, 255, 0.78), rgba(237, 232, 255, 0.64)),
-          rgba(255, 255, 255, 0.72);
-        box-shadow:
-          inset 0 0 0 4px rgba(139, 126, 179, 0.18),
-          0 18px 38px rgba(68, 58, 112, 0.18);
+      .startupMascotSvg {
+        display: block;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
       }
 
-      .startupScreen::before {
-        position: absolute;
-        inset: 9px;
-        border: 2px solid rgba(255, 255, 255, 0.7);
-        border-radius: 18px 8px 10px 8px;
-        content: "";
+      .startupMascotSvg .startupFloorShadow,
+      .startupMascotSvg .startupScreenGroup,
+      .startupMascotSvg .startupScreenBoot,
+      .startupMascotSvg .startupScreenMark,
+      .startupMascotSvg .startupScreenSheen,
+      .startupMascotSvg .startupSpiritGroup,
+      .startupMascotSvg .startupSpiritFloat,
+      .startupMascotSvg .startupAntennaGroup,
+      .startupMascotSvg .startupAntennaGems,
+      .startupMascotSvg .startupAntennaSpark,
+      .startupMascotSvg .startupEye,
+      .startupMascotSvg .startupFootGroup,
+      .startupMascotSvg .startupFootArcs,
+      .startupMascotSvg .startupPawLeft,
+      .startupMascotSvg .startupPawTop,
+      .startupMascotSvg .startupSpark {
+        transform-box: fill-box;
+        transform-origin: center;
       }
 
-      .startupScreenGlow {
-        position: absolute;
-        top: 18px;
-        right: 16px;
-        width: 52px;
-        height: 40px;
-        border-radius: 999px;
-        background: rgba(180, 156, 255, 0.18);
-        filter: blur(10px);
+      .startupMascotSvg .startupSpiritGroup {
+        transform-box: view-box;
+        transform-origin: 132px 128px;
       }
 
-      .startupSpirit {
-        position: absolute;
-        left: 6px;
-        top: 24px;
-        z-index: 2;
-        width: 150px;
-        height: 150px;
-        border: 4px solid rgba(150, 118, 206, 0.72);
-        border-radius: 52% 52% 48% 50% / 48% 48% 54% 54%;
-        background:
-          radial-gradient(circle at 58% 18%, rgba(255, 255, 255, 0.92) 0 12%, transparent 13%),
-          radial-gradient(circle at 75% 32%, rgba(255, 255, 255, 0.72) 0 6%, transparent 7%),
-          radial-gradient(circle at 27% 74%, rgba(102, 216, 220, 0.18), transparent 24%),
-          radial-gradient(circle at 73% 62%, rgba(252, 154, 189, 0.16), transparent 21%),
-          linear-gradient(145deg, #ffffff 0%, #fbfbff 48%, #eee8ff 100%);
-        box-shadow:
-          inset -12px -18px 28px rgba(177, 140, 238, 0.2),
-          inset 10px 12px 24px rgba(255, 255, 255, 0.9),
-          0 0 34px rgba(186, 137, 255, 0.34),
-          0 22px 40px rgba(83, 65, 130, 0.12);
+      .startupMascotSvg .startupAntennaGroup {
+        transform-box: view-box;
+        transform-origin: 115px 74px;
       }
 
-      .startupSpirit::before {
-        position: absolute;
-        right: 13px;
-        bottom: 35px;
-        z-index: 7;
-        width: 34px;
-        height: 22px;
-        border-radius: 999px;
-        background:
-          radial-gradient(circle at 50% 20%, rgba(255, 255, 255, 0.94), transparent 36%),
-          linear-gradient(180deg, #ffffff, #eadfff);
-        box-shadow:
-          inset -5px -6px 10px rgba(167, 118, 218, 0.18),
-          0 8px 16px rgba(74, 55, 112, 0.14);
-        content: "";
+      .startupMascotSvg .startupAntennaGems {
+        transform-box: view-box;
+        transform-origin: 144px 39px;
       }
 
-      .startupSpirit::after {
-        position: absolute;
-        left: 32px;
-        bottom: -8px;
-        width: 38px;
-        height: 24px;
-        border-radius: 0 0 999px 999px;
-        background:
-          radial-gradient(circle at 48% 20%, rgba(255, 255, 255, 0.9), transparent 34%),
-          linear-gradient(180deg, #f8f2ff, #eadfff);
-        box-shadow: inset -5px -8px 10px rgba(159, 119, 211, 0.2);
-        content: "";
+      .startupMascotSvg .startupFootGroup {
+        transform-box: view-box;
+        transform-origin: 131px 176px;
       }
 
-      .startupSpiritGlow {
-        position: absolute;
-        inset: -18px;
-        z-index: -1;
-        border-radius: inherit;
-        background:
-          radial-gradient(circle at 48% 58%, rgba(184, 137, 255, 0.28), transparent 58%),
-          radial-gradient(circle at 25% 75%, rgba(94, 221, 222, 0.18), transparent 35%);
-        filter: blur(14px);
+      .startupMascotSvg .startupPawLeft {
+        transform-box: view-box;
+        transform-origin: 148px 164px;
       }
 
-      .startupAntenna {
-        position: absolute;
-        left: 82px;
-        top: -62px;
-        width: 62px;
-        height: 78px;
-        transform-origin: 8px 74px;
-        animation: startupAntennaBob 1.8s ease-in-out infinite;
+      .startupMascotSvg .startupPawTop {
+        transform-box: view-box;
+        transform-origin: 192px 129px;
       }
 
-      .startupAntennaStem {
-        position: absolute;
-        left: 0;
-        bottom: 0;
-        width: 48px;
-        height: 76px;
-        border-top: 5px solid rgba(150, 118, 206, 0.8);
-        border-left: 5px solid rgba(150, 118, 206, 0.8);
-        border-radius: 42px 0 0;
-        transform: rotate(10deg);
-        transform-origin: left bottom;
+      .startupMascotSvg .startupScreenGroup {
+        transform-box: view-box;
+        transform-origin: 222px 173px;
       }
 
-      .startupAntennaSquare {
-        position: absolute;
-        border-radius: 7px;
-        transform: rotate(-5deg);
+      .startupMascotSvg .startupEyeClosed {
+        opacity: 0;
       }
 
-      .startupAntennaSquare.outline {
-        top: 4px;
-        left: 20px;
-        width: 38px;
-        height: 38px;
-        border: 5px solid rgba(150, 118, 206, 0.8);
-        background: rgba(255, 255, 255, 0.68);
-      }
-
-      .startupAntennaSquare.solid {
-        top: 38px;
-        left: 49px;
-        width: 31px;
-        height: 31px;
-        border: 4px solid rgba(150, 118, 206, 0.6);
-        background: linear-gradient(145deg, #c59bff, #a477e8);
-        box-shadow: 0 8px 18px rgba(150, 118, 206, 0.24);
-      }
-
-      .startupEye {
-        position: absolute;
-        z-index: 6;
-        width: 25px;
-        height: 34px;
-        border-radius: 999px;
-        background:
-          radial-gradient(circle at 35% 28%, #ffffff 0 9%, transparent 10%),
-          radial-gradient(circle at 59% 38%, rgba(255, 255, 255, 0.72) 0 7%, transparent 8%),
-          linear-gradient(180deg, #6b4b9c, #3c296e);
-        box-shadow:
-          inset -3px -6px 8px rgba(24, 15, 62, 0.28),
-          0 4px 8px rgba(62, 42, 108, 0.2);
-        transform-origin: center center;
-        animation: startupBlink 1.8s ease-in-out infinite;
-      }
-
-      .startupEye.left {
-        left: 54px;
-        top: 65px;
-        transform: rotate(-8deg);
-      }
-
-      .startupEye.right {
-        left: 110px;
-        top: 51px;
-        transform: rotate(-10deg);
-      }
-
-      .startupBlush {
-        position: absolute;
-        z-index: 5;
-        width: 30px;
-        height: 18px;
-        border-radius: 999px;
-        background:
-          repeating-linear-gradient(100deg, transparent 0 7px, rgba(240, 121, 166, 0.46) 8px 11px, transparent 12px 15px),
-          radial-gradient(circle, rgba(255, 151, 183, 0.34), transparent 68%);
-        opacity: 0.9;
-      }
-
-      .startupBlush.left {
-        left: 29px;
-        top: 91px;
-      }
-
-      .startupBlush.right {
-        left: 118px;
-        top: 78px;
-      }
-
-      .startupPaw {
-        position: absolute;
-        z-index: 6;
-        width: 28px;
-        height: 46px;
-        border-radius: 999px;
-        background:
-          radial-gradient(circle at 50% 18%, rgba(255, 255, 255, 0.94), transparent 31%),
-          linear-gradient(180deg, #ffffff, #eadfff);
-        box-shadow:
-          inset -5px -9px 12px rgba(167, 118, 218, 0.18),
-          0 8px 16px rgba(74, 55, 112, 0.12);
-      }
-
-      .startupPaw.left {
-        right: -2px;
-        bottom: 28px;
-        transform: rotate(50deg);
-      }
-
-      .startupPaw.right {
-        right: -76px;
-        bottom: 45px;
-        width: 37px;
-        height: 26px;
-        transform: rotate(2deg);
-      }
-
-      .startupFoot {
-        position: absolute;
-        left: 35px;
-        bottom: -24px;
-        width: 42px;
-        height: 42px;
-        border-radius: 999px;
-        border-bottom: 5px solid rgba(150, 118, 206, 0.74);
-        border-left: 5px solid rgba(150, 118, 206, 0.74);
-        transform: rotate(-28deg);
-      }
-
-      .startupPeekLine {
-        position: absolute;
-        left: 36px;
-        bottom: 17px;
-        z-index: 1;
-        width: 36px;
-        height: 30px;
-        border-bottom: 5px solid rgba(150, 118, 206, 0.68);
-        border-left: 5px solid rgba(150, 118, 206, 0.68);
-        border-radius: 0 0 0 26px;
-        opacity: 0.84;
+      .startupMascotSvg .startupScreenSheen {
+        opacity: 0;
       }
 
       .startupCopy {
         display: grid;
         justify-items: center;
-        gap: 6px;
+        gap: 5px;
         text-align: center;
+        margin-top: -2px;
       }
 
-      .startupCopy strong {
-        color: #111827;
-        font-size: 30px;
-        font-weight: 860;
-        line-height: 1;
+      .startupBrandName {
+        font-size: 25px;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        line-height: 1.2;
+        background: linear-gradient(125deg, #2b2248 0%, #5b439b 56%, #3f7ea8 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
       }
 
-      .startupCopy span {
-        color: #5f6b7a;
-        font-size: 13px;
-        font-weight: 760;
-        line-height: 1.35;
+      .startupStatusText {
+        color: #6b6885;
+        font-size: 12.5px;
+        font-weight: 600;
+        letter-spacing: 0.06em;
       }
 
       .startupProgress {
         position: relative;
-        width: 176px;
-        height: 8px;
+        width: 148px;
+        height: 4px;
+        margin-top: 6px;
         overflow: hidden;
         border-radius: 999px;
-        border: 1px solid rgba(255, 255, 255, 0.74);
-        background:
-          linear-gradient(180deg, rgba(255, 255, 255, 0.68), rgba(255, 255, 255, 0.24)),
-          rgba(110, 93, 150, 0.08);
-        box-shadow:
-          inset 0 1px 1px rgba(255, 255, 255, 0.78),
-          inset 0 -1px 2px rgba(93, 74, 139, 0.08);
+        background: rgba(124, 92, 196, 0.13);
+        box-shadow: inset 0 1px 1px rgba(48, 36, 92, 0.06);
       }
 
       .startupProgress span {
         position: absolute;
-        top: 1px;
-        bottom: 1px;
-        left: 0;
-        width: 58px;
+        inset: 0 auto 0 0;
+        width: 56px;
         border-radius: inherit;
-        background:
-          radial-gradient(circle at 80% 50%, rgba(255, 255, 255, 0.96) 0 10%, transparent 24%),
-          linear-gradient(90deg, transparent 0%, rgba(170, 116, 242, 0.16) 22%, rgba(155, 114, 231, 0.72) 52%, rgba(72, 209, 188, 0.76) 78%, transparent 100%);
-        filter: drop-shadow(0 0 8px rgba(149, 112, 232, 0.32));
-        animation: startupProgressRun 1.58s cubic-bezier(0.45, 0, 0.18, 1) infinite;
+        background: linear-gradient(90deg, transparent 0%, #a57cf5 32%, #71d2e3 72%, transparent 100%);
+        transform: translateX(46px);
+        will-change: transform;
       }
 
-      html:not(.startupAnimationsActive) .startupAura,
-      html:not(.startupAnimationsActive) .startupAntenna,
-      html:not(.startupAnimationsActive) .startupEye,
-      html:not(.startupAnimationsActive) .startupProgress span {
-        animation-play-state: paused;
+      @media (prefers-reduced-motion: no-preference) {
+        .startupAura {
+          animation: startupAuraFloat 2.8s ease-in-out calc(0ms - var(--startup-elapsed)) infinite alternate;
+        }
+        .startupRing.r1 {
+          animation: startupRingRipple 1.65s cubic-bezier(0.16, 0.84, 0.32, 1) calc(220ms - var(--startup-elapsed)) both;
+        }
+        .startupRing.r2 {
+          animation: startupRingRipple 1.75s cubic-bezier(0.16, 0.84, 0.32, 1) calc(460ms - var(--startup-elapsed)) both;
+        }
+        .startupFloorShadow {
+          animation: startupShadowIn 460ms cubic-bezier(0.22, 1, 0.36, 1) calc(0ms - var(--startup-elapsed)) both;
+        }
+        .startupScreenGroup {
+          animation: startupScreenEnter 480ms cubic-bezier(0.22, 1.12, 0.36, 1) calc(0ms - var(--startup-elapsed)) both;
+        }
+        .startupScreenBoot {
+          animation: startupScreenGlowUp 520ms ease-out calc(110ms - var(--startup-elapsed)) both;
+        }
+        .startupScreenMark {
+          animation: startupBootSpark 900ms cubic-bezier(0.22, 1, 0.36, 1) calc(140ms - var(--startup-elapsed)) both;
+        }
+        .startupScreenSheen {
+          animation: startupSheenSweep 760ms cubic-bezier(0.25, 0.8, 0.25, 1) calc(160ms - var(--startup-elapsed)) both;
+        }
+        .startupSpiritGroup {
+          animation: startupSpiritPeek 680ms cubic-bezier(0.2, 1.24, 0.34, 1) calc(230ms - var(--startup-elapsed)) both;
+        }
+        .startupSpiritFloat {
+          animation: startupSpiritBreathe 2.3s ease-in-out calc(920ms - var(--startup-elapsed)) infinite alternate;
+        }
+        .startupPawLeft {
+          animation: startupPawPop 360ms cubic-bezier(0.2, 1.32, 0.35, 1) calc(520ms - var(--startup-elapsed)) both;
+        }
+        .startupPawTop {
+          animation: startupPawPopTop 360ms cubic-bezier(0.2, 1.32, 0.35, 1) calc(590ms - var(--startup-elapsed)) both;
+        }
+        .startupAntennaGroup {
+          animation:
+            startupAntennaBounce 620ms cubic-bezier(0.26, 1.26, 0.42, 1) calc(420ms - var(--startup-elapsed)) both,
+            startupAntennaIdle 2.1s ease-in-out calc(1080ms - var(--startup-elapsed)) infinite alternate;
+        }
+        .startupAntennaGems {
+          animation: startupGemsPop 420ms cubic-bezier(0.2, 1.38, 0.34, 1) calc(620ms - var(--startup-elapsed)) both;
+        }
+        .startupAntennaSpark {
+          animation:
+            startupSparkPop 420ms cubic-bezier(0.2, 1.36, 0.35, 1) calc(740ms - var(--startup-elapsed)) both,
+            startupSparkTwinkle 1.8s ease-in-out calc(1160ms - var(--startup-elapsed)) infinite alternate;
+        }
+        .startupEye {
+          animation: startupEyeBlink 2.4s ease-in-out calc(920ms - var(--startup-elapsed)) infinite;
+        }
+        .startupEyeClosed {
+          animation: startupEyeClosedBlink 2.4s ease-in-out calc(920ms - var(--startup-elapsed)) infinite;
+        }
+        .startupFootGroup {
+          animation: startupFootKick 1.35s ease-in-out calc(640ms - var(--startup-elapsed)) infinite;
+        }
+        .startupFootArcs {
+          animation: startupArcsPulse 1.35s ease-in-out calc(640ms - var(--startup-elapsed)) infinite;
+        }
+        .startupSpark.s1 {
+          animation:
+            startupSparkPop 420ms cubic-bezier(0.2, 1.35, 0.35, 1) calc(580ms - var(--startup-elapsed)) both,
+            startupSparkTwinkle 2.1s ease-in-out calc(1000ms - var(--startup-elapsed)) infinite alternate;
+        }
+        .startupSpark.s2 {
+          animation:
+            startupSparkPop 420ms cubic-bezier(0.2, 1.35, 0.35, 1) calc(680ms - var(--startup-elapsed)) both,
+            startupSparkTwinkle 1.9s ease-in-out calc(1100ms - var(--startup-elapsed)) infinite alternate;
+        }
+        .startupSpark.s3 {
+          animation:
+            startupSparkPop 420ms cubic-bezier(0.2, 1.35, 0.35, 1) calc(760ms - var(--startup-elapsed)) both,
+            startupSparkTwinkle 2.3s ease-in-out calc(1180ms - var(--startup-elapsed)) infinite alternate;
+        }
+        .startupSpark.s4 {
+          animation:
+            startupSparkPop 420ms cubic-bezier(0.2, 1.35, 0.35, 1) calc(830ms - var(--startup-elapsed)) both,
+            startupSparkTwinkle 2s ease-in-out calc(1250ms - var(--startup-elapsed)) infinite alternate;
+        }
+        .startupBrandName {
+          animation: startupCopyRise 480ms cubic-bezier(0.22, 1, 0.36, 1) calc(280ms - var(--startup-elapsed)) both;
+        }
+        .startupStatusText {
+          animation: startupCopyRise 480ms cubic-bezier(0.22, 1, 0.36, 1) calc(380ms - var(--startup-elapsed)) both;
+        }
+        .startupProgress {
+          animation: startupCopyRise 440ms cubic-bezier(0.22, 1, 0.36, 1) calc(440ms - var(--startup-elapsed)) both;
+        }
+        .startupProgress span {
+          transform: translateX(-60px);
+          animation: startupProgressRun 1.32s cubic-bezier(0.42, 0, 0.2, 1) calc(440ms - var(--startup-elapsed)) infinite;
+        }
       }
 
-      @keyframes startupAuraPulse {
-        from {
-          transform: scale(0.9) rotate(0deg);
-        }
-
-        to {
-          transform: scale(1.04) rotate(18deg);
-        }
+      html:not(.startupAnimationsActive) .startupSplash * {
+        animation-play-state: paused !important;
       }
 
-      @keyframes startupAntennaBob {
-        0%,
-        100% {
-          transform: rotate(0deg) translateY(0);
-        }
-
-        50% {
-          transform: rotate(3deg) translateY(-2px);
-        }
+      @keyframes startupAuraFloat {
+        from { transform: scale(0.94) rotate(0deg); opacity: 0.84; }
+        to { transform: scale(1.06) rotate(12deg); opacity: 1; }
       }
-
-      @keyframes startupBlink {
-        0%,
-        54%,
-        72%,
-        100% {
-          scale: 1 1;
-        }
-
-        62% {
-          scale: 1 0.12;
-        }
+      @keyframes startupRingRipple {
+        0% { transform: scale(0.55); opacity: 0; }
+        22% { opacity: 0.72; }
+        100% { transform: scale(1.92); opacity: 0; }
       }
-
+      @keyframes startupShadowIn {
+        from { transform: scaleX(0.68); opacity: 0; }
+        to { transform: scaleX(1); opacity: 1; }
+      }
+      @keyframes startupScreenEnter {
+        0% { transform: translateY(14px) scale(0.9); opacity: 0; }
+        100% { transform: translateY(0) scale(1); opacity: 1; }
+      }
+      @keyframes startupScreenGlowUp {
+        0% { opacity: 0.14; }
+        100% { opacity: 1; }
+      }
+      @keyframes startupBootSpark {
+        0% { transform: scale(0.2) rotate(-25deg); opacity: 0; }
+        38% { transform: scale(1.14) rotate(0deg); opacity: 0.95; }
+        70% { transform: scale(0.96) rotate(6deg); opacity: 0.65; }
+        100% { transform: scale(1) rotate(0deg); opacity: 0.32; }
+      }
+      @keyframes startupSheenSweep {
+        0% { transform: translateX(-110px); opacity: 0; }
+        20% { opacity: 0.78; }
+        80% { opacity: 0.52; }
+        100% { transform: translateX(150px); opacity: 0; }
+      }
+      @keyframes startupSpiritPeek {
+        0% { transform: translate(86px, 46px) scale(0.58) rotate(13deg); opacity: 0; }
+        18% { opacity: 1; }
+        72% { transform: translate(-4px, -5px) scale(1.03) rotate(-2.5deg); opacity: 1; }
+        100% { transform: translate(0, 0) scale(1) rotate(0deg); opacity: 1; }
+      }
+      @keyframes startupSpiritBreathe {
+        from { transform: translateY(0); }
+        to { transform: translateY(-2.6px); }
+      }
+      @keyframes startupPawPop {
+        0% { transform: translate(-12px, 6px) scale(0.35); opacity: 0; }
+        100% { transform: translate(0, 0) scale(1); opacity: 1; }
+      }
+      @keyframes startupPawPopTop {
+        0% { transform: translate(-6px, 10px) scale(0.35); opacity: 0; }
+        100% { transform: translate(0, 0) scale(1); opacity: 1; }
+      }
+      @keyframes startupAntennaBounce {
+        0% { transform: rotate(-16deg) scaleY(0.86); }
+        58% { transform: rotate(8deg) scaleY(1.05); }
+        100% { transform: rotate(0deg) scaleY(1); }
+      }
+      @keyframes startupAntennaIdle {
+        from { transform: rotate(-1.5deg); }
+        to { transform: rotate(4deg); }
+      }
+      @keyframes startupGemsPop {
+        0% { transform: scale(0.55) rotate(-14deg); }
+        100% { transform: scale(1) rotate(0deg); }
+      }
+      @keyframes startupEyeBlink {
+        0%, 7%, 19%, 100% { transform: scaleY(1); opacity: 1; }
+        11%, 15% { transform: scaleY(0.18); opacity: 0; }
+      }
+      @keyframes startupEyeClosedBlink {
+        0%, 9%, 17%, 100% { opacity: 0; }
+        12%, 14% { opacity: 1; }
+      }
+      @keyframes startupFootKick {
+        0%, 100% { transform: rotate(0deg); }
+        20% { transform: rotate(12deg); }
+        42% { transform: rotate(-8deg); }
+        62% { transform: rotate(7deg); }
+        80% { transform: rotate(-2deg); }
+      }
+      @keyframes startupArcsPulse {
+        0%, 100% { opacity: 0.4; transform: translate(0, 0); }
+        22%, 62% { opacity: 0.98; transform: translate(-2px, 1.5px); }
+      }
+      @keyframes startupSparkPop {
+        0% { transform: scale(0) rotate(-35deg); opacity: 0; }
+        100% { transform: scale(1) rotate(0deg); opacity: 0.95; }
+      }
+      @keyframes startupSparkTwinkle {
+        from { transform: scale(0.82) rotate(-6deg); opacity: 0.58; }
+        to { transform: scale(1.08) rotate(8deg); opacity: 1; }
+      }
+      @keyframes startupCopyRise {
+        from { transform: translateY(10px); opacity: 0; }
+        to { transform: translateY(0); opacity: 1; }
+      }
       @keyframes startupProgressRun {
-        from {
-          transform: translateX(-58px);
-        }
-
-        to {
-          transform: translateX(176px);
-        }
-      }
-
-      @media (prefers-reduced-motion: reduce) {
-        .startupAura,
-        .startupAntenna,
-        .startupEye,
-        .startupProgress span {
-          animation: none;
-        }
-
-        .startupProgress span {
-          transform: translateX(59px);
-        }
+        from { transform: translateX(-60px); }
+        to { transform: translateX(156px); }
       }
     </style>
   </head>
   <body>
     <div id="root">
       <div class="startupSplash" role="status" aria-live="polite" aria-label="正在唤醒本地桌宠">
+        <div class="startupGrid" aria-hidden="true"></div>
         <div class="startupAura" aria-hidden="true"></div>
-        <div class="startupCard">
+        <div class="startupRing r1" aria-hidden="true"></div>
+        <div class="startupRing r2" aria-hidden="true"></div>
+
+        <div class="startupStage">
           <div class="startupMascot" aria-hidden="true">
-            <div class="startupScreen">
-              <span class="startupScreenGlow"></span>
-            </div>
-            <div class="startupSpirit">
-              <span class="startupSpiritGlow"></span>
-              <span class="startupAntenna">
-                <span class="startupAntennaStem"></span>
-                <span class="startupAntennaSquare outline"></span>
-                <span class="startupAntennaSquare solid"></span>
-              </span>
-              <span class="startupEye left"></span>
-              <span class="startupEye right"></span>
-              <span class="startupBlush left"></span>
-              <span class="startupBlush right"></span>
-              <span class="startupPaw left"></span>
-              <span class="startupPaw right"></span>
-              <span class="startupFoot"></span>
-            </div>
-            <span class="startupPeekLine"></span>
+            <svg class="startupMascotSvg" viewBox="20 0 320 236" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <radialGradient id="sp-shadow-grad" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#635394" stop-opacity="0.22" />
+                  <stop offset="60%" stop-color="#635394" stop-opacity="0.08" />
+                  <stop offset="100%" stop-color="#635394" stop-opacity="0" />
+                </radialGradient>
+                <radialGradient id="sp-body-grad" cx="42%" cy="30%" r="72%">
+                  <stop offset="0%" stop-color="#ffffff" />
+                  <stop offset="60%" stop-color="#fcfbff" />
+                  <stop offset="86%" stop-color="#efe8ff" />
+                  <stop offset="100%" stop-color="#dfd3fc" />
+                </radialGradient>
+                <radialGradient id="sp-rim-cyan" cx="24%" cy="82%" r="56%">
+                  <stop offset="0%" stop-color="#8ce8f2" stop-opacity="0.32" />
+                  <stop offset="100%" stop-color="#8ce8f2" stop-opacity="0" />
+                </radialGradient>
+                <radialGradient id="sp-body-shade" cx="76%" cy="76%" r="54%">
+                  <stop offset="0%" stop-color="#b79bf0" stop-opacity="0.3" />
+                  <stop offset="100%" stop-color="#b79bf0" stop-opacity="0" />
+                </radialGradient>
+                <linearGradient id="sp-stem-grad" x1="108" y1="76" x2="144" y2="38" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#ffffff" />
+                  <stop offset="100%" stop-color="#f3edff" />
+                </linearGradient>
+                <linearGradient id="sp-gem-light" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#ffffff" />
+                  <stop offset="100%" stop-color="#efe8ff" />
+                </linearGradient>
+                <linearGradient id="sp-gem-purple" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#ebd4ff" />
+                  <stop offset="52%" stop-color="#c59cf8" />
+                  <stop offset="100%" stop-color="#9f74e8" />
+                </linearGradient>
+                <linearGradient id="sp-eye-grad" x1="50%" y1="0%" x2="50%" y2="100%">
+                  <stop offset="0%" stop-color="#26174d" />
+                  <stop offset="56%" stop-color="#432880" />
+                  <stop offset="100%" stop-color="#6541b0" />
+                </linearGradient>
+                <radialGradient id="sp-eye-iris" cx="50%" cy="68%" r="54%">
+                  <stop offset="0%" stop-color="#b594ff" stop-opacity="0.72" />
+                  <stop offset="100%" stop-color="#b594ff" stop-opacity="0" />
+                </radialGradient>
+                <radialGradient id="sp-blush-grad" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#ff9bb0" stop-opacity="0.56" />
+                  <stop offset="58%" stop-color="#ffa5b8" stop-opacity="0.24" />
+                  <stop offset="100%" stop-color="#ffa5b8" stop-opacity="0" />
+                </radialGradient>
+                <radialGradient id="sp-paw-grad" cx="42%" cy="28%" r="72%">
+                  <stop offset="0%" stop-color="#ffffff" />
+                  <stop offset="68%" stop-color="#faf7ff" />
+                  <stop offset="100%" stop-color="#e2d6fc" />
+                </radialGradient>
+                <linearGradient id="sp-bezel-grad" x1="148" y1="118" x2="286" y2="212" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#857ca8" />
+                  <stop offset="48%" stop-color="#6c648f" />
+                  <stop offset="100%" stop-color="#524a73" />
+                </linearGradient>
+                <linearGradient id="sp-bezel-rim" x1="148" y1="118" x2="250" y2="206" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#ffffff" stop-opacity="0.72" />
+                  <stop offset="36%" stop-color="#ffffff" stop-opacity="0.14" />
+                  <stop offset="100%" stop-color="#2f284a" stop-opacity="0.32" />
+                </linearGradient>
+                <linearGradient id="sp-screen-off" x1="162" y1="132" x2="272" y2="198" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#e5dff7" />
+                  <stop offset="100%" stop-color="#d0c8ec" />
+                </linearGradient>
+                <linearGradient id="sp-screen-on" x1="162" y1="132" x2="272" y2="198" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#ffffff" />
+                  <stop offset="46%" stop-color="#f5f1ff" />
+                  <stop offset="100%" stop-color="#dff0ff" />
+                </linearGradient>
+                <linearGradient id="sp-sheen-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#ffffff" stop-opacity="0" />
+                  <stop offset="50%" stop-color="#ffffff" stop-opacity="0.78" />
+                  <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+                </linearGradient>
+                <filter id="sp-screen-shadow" x="-16%" y="-18%" width="136%" height="148%">
+                  <feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#463875" flood-opacity="0.14" />
+                </filter>
+                <filter id="sp-spirit-glow" x="-18%" y="-18%" width="136%" height="136%">
+                  <feDropShadow dx="0" dy="8" stdDeviation="9" flood-color="#7c5cc4" flood-opacity="0.14" />
+                </filter>
+                <clipPath id="sp-body-clip">
+                  <ellipse cx="132" cy="128" rx="58" ry="55" />
+                </clipPath>
+                <clipPath id="sp-screen-clip">
+                  <rect x="170" y="142" width="104" height="62" rx="11" />
+                </clipPath>
+              </defs>
+
+              <ellipse class="startupFloorShadow" cx="192" cy="224" rx="96" ry="11" fill="url(#sp-shadow-grad)" />
+
+              <g class="startupSpark s1">
+                <path d="M54 84 C55.6 77.5, 57.5 75.6, 64 74 C57.5 72.4, 55.6 70.5, 54 64 C52.4 70.5, 50.5 72.4, 44 74 C50.5 75.6, 52.4 77.5, 54 84 Z" fill="#b892ff" />
+              </g>
+              <g class="startupSpark s2">
+                <path d="M206 58 C207 53.5, 208.5 52, 213 51 C208.5 50, 207 48.5, 206 44 C205 48.5, 203.5 50, 199 51 C203.5 52, 205 53.5, 206 58 Z" fill="#6ed4e5" />
+              </g>
+              <g class="startupSpark s3">
+                <circle cx="272" cy="96" r="3.4" fill="#ffb1c6" />
+              </g>
+              <g class="startupSpark s4">
+                <circle cx="62" cy="166" r="2.8" fill="#82dcf0" />
+              </g>
+
+              <g class="startupSpiritGroup" filter="url(#sp-spirit-glow)">
+                <g class="startupSpiritFloat">
+                  <g class="startupFootGroup">
+                    <path d="M117 176 C115 193, 123 201, 132 200 C141 199, 146 192, 146 179 Z" fill="url(#sp-body-grad)" />
+                    <path d="M117 178 C115 193, 123 201, 132 200 C141 199, 146 192, 146 180" stroke="#7b5cc4" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
+                    <ellipse cx="131" cy="193" rx="4.5" ry="2.8" fill="#ffffff" opacity="0.72" />
+                  </g>
+                  <g class="startupFootArcs" stroke="#8869cf" stroke-width="2.4" stroke-linecap="round">
+                    <path d="M107 190 C108 197, 113 202, 119 204" />
+                    <path d="M101 194 C103 202, 109 208, 116 210" opacity="0.72" />
+                  </g>
+
+                  <ellipse cx="132" cy="128" rx="60" ry="57" fill="url(#sp-body-grad)" stroke="#7b5cc4" stroke-width="3.8" />
+                  <g clip-path="url(#sp-body-clip)">
+                    <circle cx="94" cy="158" r="46" fill="url(#sp-rim-cyan)" />
+                    <ellipse cx="164" cy="164" rx="46" ry="38" fill="url(#sp-body-shade)" />
+                  </g>
+                  <ellipse cx="145" cy="86" rx="13.5" ry="6.6" transform="rotate(14 145 86)" fill="#ffffff" opacity="0.92" />
+                  <ellipse cx="164" cy="95" rx="5.2" ry="3" transform="rotate(24 164 95)" fill="#ffffff" opacity="0.82" />
+
+                  <g class="startupAntennaGroup">
+                    <path d="M106 78 C108 55, 121 40, 141 35 L147 45 C132 48, 123 58, 123 74 Z" fill="url(#sp-stem-grad)" />
+                    <path d="M107 79 C112 72, 120 71, 123 76 Z" fill="#fefeff" />
+                    <path d="M106 78 C108 55, 121 40, 141 35" stroke="#7b5cc4" stroke-width="3.6" stroke-linecap="round" />
+                    <path d="M123 74 C123 58, 132 48, 147 45" stroke="#7b5cc4" stroke-width="3.6" stroke-linecap="round" />
+
+                    <g class="startupAntennaGems">
+                      <rect x="126" y="19" width="18.5" height="18.5" rx="3.8" transform="rotate(-12 135.2 28.2)" fill="url(#sp-gem-light)" stroke="#8a6cd2" stroke-width="3.1" />
+                      <rect x="144" y="36" width="18.5" height="18.5" rx="3.8" transform="rotate(-10 153.2 45.2)" fill="url(#sp-gem-purple)" stroke="#7b5cc4" stroke-width="3.1" />
+                      <rect x="147.5" y="39.5" width="6" height="3" rx="1.5" transform="rotate(-10 150.5 41)" fill="#ffffff" opacity="0.55" />
+                    </g>
+
+                    <g class="startupAntennaSpark">
+                      <path d="M174 30 C175.4 24.4, 177.4 22.4, 183 21 C177.4 19.6, 175.4 17.6, 174 12 C172.6 17.6, 170.6 19.6, 165 21 C170.6 22.4, 172.6 24.4, 174 30 Z" fill="#a980f8" />
+                    </g>
+                  </g>
+
+                  <g transform="rotate(-11 132 128)">
+                    <ellipse cx="95" cy="145" rx="14.5" ry="10.2" fill="url(#sp-blush-grad)" />
+                    <g stroke="#ee8198" stroke-width="1.9" stroke-linecap="round" opacity="0.72">
+                      <path d="M90 147 L91.8 142.6" />
+                      <path d="M95 147.6 L96.8 143.2" />
+                      <path d="M100 147.2 L101.8 142.8" />
+                    </g>
+                    <ellipse cx="87.5" cy="140" rx="3.4" ry="1.8" transform="rotate(-8 87.5 140)" fill="#ffffff" opacity="0.9" />
+
+                    <ellipse cx="166" cy="138" rx="13.5" ry="9.4" fill="url(#sp-blush-grad)" />
+                    <g stroke="#ee8198" stroke-width="1.9" stroke-linecap="round" opacity="0.72">
+                      <path d="M160.5 140.4 L162.3 136" />
+                      <path d="M165.3 140.6 L167.1 136.2" />
+                      <path d="M170.1 140 L171.9 135.6" />
+                    </g>
+                    <ellipse cx="171.8" cy="132.5" rx="3.2" ry="1.7" transform="rotate(-8 171.8 132.5)" fill="#ffffff" opacity="0.9" />
+
+                    <g class="startupEye left">
+                      <ellipse cx="109" cy="127" rx="11.2" ry="14.6" fill="url(#sp-eye-grad)" stroke="#2b1954" stroke-width="1.6" />
+                      <ellipse cx="109.8" cy="133.5" rx="6.8" ry="6" fill="url(#sp-eye-iris)" />
+                      <rect x="103" y="118.4" width="7.2" height="7.2" rx="1.9" transform="rotate(-8 106.6 122)" fill="#ffffff" />
+                      <circle cx="113.5" cy="125.4" r="2.1" fill="#ffffff" />
+                    </g>
+                    <path class="startupEyeClosed left" d="M99.5 129.5 Q109 121.5 118.5 129.5" stroke="#341f66" stroke-width="3.4" stroke-linecap="round" />
+
+                    <g class="startupEye right">
+                      <ellipse cx="153" cy="122" rx="10.9" ry="14.2" fill="url(#sp-eye-grad)" stroke="#2b1954" stroke-width="1.6" />
+                      <ellipse cx="153.8" cy="128.3" rx="6.5" ry="5.8" fill="url(#sp-eye-iris)" />
+                      <rect x="147.2" y="113.8" width="7" height="7" rx="1.9" transform="rotate(-8 150.7 117.3)" fill="#ffffff" />
+                      <circle cx="157.4" cy="120.4" r="2" fill="#ffffff" />
+                    </g>
+                    <path class="startupEyeClosed right" d="M143.8 124.5 Q153 116.8 162.2 124.5" stroke="#341f66" stroke-width="3.4" stroke-linecap="round" />
+                  </g>
+                </g>
+              </g>
+
+              <g class="startupScreenGroup" filter="url(#sp-screen-shadow)">
+                <rect x="156" y="128" width="132" height="90" rx="22" fill="url(#sp-bezel-grad)" stroke="#433b63" stroke-width="2.8" />
+                <rect x="159.5" y="131.5" width="125" height="83" rx="18.5" stroke="url(#sp-bezel-rim)" stroke-width="2" />
+                <rect x="167.5" y="139.5" width="109" height="67" rx="13.5" fill="#40385e" opacity="0.34" />
+                <g clip-path="url(#sp-screen-clip)">
+                  <rect x="170" y="142" width="104" height="62" rx="11" fill="url(#sp-screen-off)" />
+                  <g class="startupScreenBoot">
+                    <rect x="170" y="142" width="104" height="62" rx="11" fill="url(#sp-screen-on)" />
+                    <path d="M175 174 L175 150 C175 146.8, 177.8 144.5, 181.5 144.5 L204 144.5 C189 149.2, 179.5 159, 175 174 Z" fill="#ffffff" opacity="0.88" />
+                    <circle cx="246" cy="182" r="32" fill="#9bd8ff" opacity="0.16" />
+                  </g>
+                  <g class="startupScreenMark" opacity="0.32">
+                    <path d="M222 182.5 C223.7 176, 225 174.7, 231.5 173 C225 171.3, 223.7 170, 222 163.5 C220.3 170, 219 171.3, 212.5 173 C219 174.7, 220.3 176, 222 182.5 Z" fill="#9b7df0" />
+                  </g>
+                  <g class="startupScreenSheen">
+                    <rect x="190" y="120" width="42" height="112" transform="rotate(24 211 176)" fill="url(#sp-sheen-grad)" />
+                  </g>
+                </g>
+              </g>
+
+              <g class="startupPawsGroup">
+                <g class="startupPawLeft">
+                  <path d="M142 155 C153 145, 169 151, 168 164 C167 175, 155 181, 144 179 Z" fill="url(#sp-paw-grad)" />
+                  <path d="M143 155 C153 145, 169 151, 168 164 C167 175, 155 181, 145 179" stroke="#7b5cc4" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
+                  <ellipse cx="156" cy="158" rx="4.5" ry="2.4" transform="rotate(-18 156 158)" fill="#ffffff" opacity="0.88" />
+                </g>
+                <g class="startupPawTop">
+                  <ellipse cx="192" cy="129" rx="13.8" ry="10" transform="rotate(6 192 129)" fill="url(#sp-paw-grad)" stroke="#7b5cc4" stroke-width="3.5" />
+                  <ellipse cx="190" cy="124.8" rx="5.2" ry="2.2" transform="rotate(6 190 124.8)" fill="#ffffff" opacity="0.9" />
+                </g>
+              </g>
+            </svg>
           </div>
+
           <div class="startupCopy">
-            <strong>桌面灵</strong>
-            <span>正在唤醒本地桌宠</span>
+            <strong class="startupBrandName">桌面灵</strong>
+            <span class="startupStatusText">正在唤醒本地桌宠</span>
           </div>
+
           <div class="startupProgress" aria-hidden="true"><span></span></div>
         </div>
       </div>

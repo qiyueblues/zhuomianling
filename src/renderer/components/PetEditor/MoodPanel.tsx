@@ -196,7 +196,7 @@ export function MoodPanel({ pet, onSavedPet, onDirtyChange }: { pet: PetDefiniti
       <div className="moodRangeEditorBody">
         <section className="moodSettingBlock moodEnterSettingBlock" aria-labelledby="mood-enter-source-title">
           <div className="moodSettingHeading">
-            <span className="moodSettingNumber">01</span>
+            <span className="editorStepBadge" aria-hidden="true">01</span>
             <div><h4 id="mood-enter-source-title">进入区间时的表现</h4><p>切换到此区间时，可播放动作或表情，并显示一句专属台词。</p></div>
           </div>
           <button
@@ -252,7 +252,7 @@ export function MoodPanel({ pet, onSavedPet, onDirtyChange }: { pet: PetDefiniti
 
         <section className="moodSettingBlock" aria-labelledby="mood-voice-title">
           <div className="moodSettingHeading">
-            <span className="moodSettingNumber">02</span>
+            <span className="editorStepBadge" aria-hidden="true">02</span>
             <div><h4 id="mood-voice-title">区间语音参考</h4><p>{isCalmRange ? "未设置时，使用声音模型中配置的默认参考音频。" : "为此心情提供独立参考音频，未设置时会向平静方向降级。"}</p></div>
           </div>
           <div className={voice ? "moodVoiceFile ready" : "moodVoiceFile"}>

@@ -1,0 +1,1672 @@
+/*
+ * Standalone polish pass (Apple-Material baseline alignment).
+ * Covers MemoryBook, ThemePanel, MoodPanel, PresetVoicePanel, and package choice controls.
+ * Reuses shared tokens and primitives from 89-editor-foundation.css without importance overrides.
+ */
+
+/* --------------------------------------------------------------------------
+ * 1. MemoryBook: single-row sleek toolbar, collapsible date popover,
+ *    lightened parchment-frosted chapter tabs, and single-viewport book framing
+ * -------------------------------------------------------------------------- */
+.memoryBookViewShell .memoryBookShell {
+  padding-bottom: 18px;
+}
+
+.memoryBookViewShell .memoryBookShell::before {
+  inset: 50px 0 0;
+}
+
+.memoryBookViewShell .memoryBookTopbar {
+  min-height: 50px;
+  padding: 6px clamp(16px, 3.6vw, 44px);
+  border-bottom: 1px solid rgba(42, 56, 86, 0.1);
+  background: color-mix(in srgb, var(--ui-bg) 88%, transparent);
+  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  box-shadow: 0 4px 18px rgba(34, 48, 77, 0.04);
+}
+
+.memoryBookViewShell .memoryBackButton {
+  min-height: 34px;
+  padding: 0 10px;
+  gap: 6px;
+  border-radius: var(--ui-radius-control, 10px);
+  font-size: 13px;
+  font-weight: var(--ui-weight-medium, 500);
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.memoryBookViewShell .memoryBookIdentity {
+  gap: 7px;
+  font-size: 14.5px;
+  font-weight: var(--ui-weight-heading, 700);
+  letter-spacing: -0.015em;
+}
+
+.memoryBookViewShell .memoryIconButton {
+  width: 34px;
+  min-width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.memoryBookViewShell .memoryStatusPill {
+  min-height: 26px;
+  padding: 0 10px;
+  gap: 6px;
+  border: 1px solid rgba(42, 56, 86, 0.1);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.68);
+  font-size: 11.5px;
+  font-weight: var(--ui-weight-medium, 500);
+}
+
+.memoryBookViewShell .memoryStatusPill > span {
+  width: 6px;
+  height: 6px;
+}
+
+/* Single-row toolbar */
+.memoryBookViewShell .memoryBookToolbar {
+  position: relative;
+  z-index: 14;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  width: min(1160px, calc(100% - 36px));
+  margin: 10px auto 0;
+  padding: 6px 8px;
+  border: 1px solid rgba(50, 65, 98, 0.11);
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(18px) saturate(145%);
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 1px 2px rgba(15, 23, 42, 0.03),
+    0 6px 18px rgba(34, 48, 77, 0.05);
+}
+
+.memoryBookViewShell .memoryBookToolbar:has(.memorySelectMenu),
+.memoryBookViewShell .memoryBookToolbar:has(.memoryDatePopover) {
+  z-index: 18;
+}
+
+.memoryBookViewShell .memorySearch {
+  flex: 1 1 220px;
+  min-width: 150px;
+  height: 34px;
+  min-height: 34px;
+  gap: 7px;
+  padding: 0 11px;
+  border: 1px solid rgba(47, 61, 93, 0.13);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: var(--ui-shadow-control, inset 0 1px 0 rgba(255, 255, 255, 0.94), 0 1px 2px rgba(15, 23, 42, 0.04));
+  transition: border-color 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
+}
+
+.memoryBookViewShell .memorySearch:focus-within {
+  border-color: color-mix(in srgb, var(--memory-accent, #52699f) 56%, transparent);
+  background: #ffffff;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--memory-accent, #52699f) 16%, transparent);
+}
+
+.memoryBookViewShell .memorySearch input {
+  font-size: 12.5px;
+  font-weight: var(--ui-weight-control, 450);
+  line-height: 1.4;
+}
+
+.memoryBookViewShell .memorySearch input::placeholder {
+  color: var(--ui-soft, #7d879a);
+  font-weight: var(--ui-weight-body, 400);
+}
+
+.memoryBookViewShell .memoryBookToolbar .memorySelectControl {
+  min-width: 106px;
+  flex: 0 0 auto;
+}
+
+.memoryBookViewShell .memoryBookToolbar .memorySelectTrigger {
+  height: 34px;
+  min-height: 34px;
+  padding: 0 28px 0 10px;
+  border: 1px solid rgba(47, 61, 93, 0.13);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: var(--ui-shadow-control, inset 0 1px 0 rgba(255, 255, 255, 0.94), 0 1px 2px rgba(15, 23, 42, 0.04));
+  font-size: 12.5px;
+  font-weight: var(--ui-weight-medium, 500);
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.memoryBookViewShell .memoryBookToolbar .memorySelectTrigger:hover {
+  border-color: rgba(82, 105, 159, 0.34);
+  background: rgba(255, 255, 255, 0.98);
+}
+
+.memoryBookViewShell .memoryBookToolbar .memorySelectTrigger > svg {
+  right: 8px;
+  width: 14px;
+  height: 14px;
+}
+
+.memoryBookViewShell .memorySelectMenu button {
+  min-height: 32px;
+  font-size: 12.5px;
+  font-weight: var(--ui-weight-control, 450);
+}
+
+.memoryBookViewShell .memorySelectMenu button[aria-selected="true"] {
+  font-weight: var(--ui-weight-label, 600);
+}
+
+.memoryBookViewShell .memoryToolButton {
+  height: 34px;
+  min-height: 34px;
+  gap: 5px;
+  padding: 0 10px;
+  border: 1px solid rgba(47, 61, 93, 0.12);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.88);
+  color: var(--ui-ink, #19243c);
+  font-size: 12.5px;
+  font-weight: var(--ui-weight-medium, 500);
+  white-space: nowrap;
+  box-shadow: var(--ui-shadow-control, inset 0 1px 0 rgba(255, 255, 255, 0.92), 0 1px 2px rgba(15, 23, 42, 0.03));
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.memoryBookViewShell .memoryToolButton:hover:not(:disabled) {
+  border-color: rgba(82, 105, 159, 0.34);
+  background: rgba(238, 243, 252, 0.96);
+  color: var(--memory-accent, #354c82);
+}
+
+.memoryBookViewShell .memoryToolButton.active {
+  border-color: rgba(82, 105, 159, 0.38);
+  background: rgba(82, 105, 159, 0.12);
+  color: var(--memory-accent, #354c82);
+  font-weight: var(--ui-weight-label, 600);
+}
+
+.memoryBookViewShell .memoryToolButton.memoryClearFiltersButton {
+  padding: 0 9px;
+  border-color: transparent;
+  background: rgba(82, 105, 159, 0.09);
+  color: var(--memory-accent, #354c82);
+  box-shadow: none;
+}
+
+.memoryBookViewShell .memoryToolButton.memoryClearFiltersButton:hover:not(:disabled) {
+  border-color: rgba(82, 105, 159, 0.24);
+  background: rgba(82, 105, 159, 0.16);
+}
+
+.memoryBookViewShell .memoryToolbarDivider {
+  width: 1px;
+  height: 18px;
+  flex: 0 0 auto;
+  margin: 0 2px;
+  background: rgba(47, 61, 93, 0.13);
+}
+
+.memoryBookViewShell .memoryToolButton.memoryAddButton {
+  padding: 0 12px;
+  border-color: rgba(53, 76, 130, 0.28);
+  background: linear-gradient(180deg, #5c74ab, #445a8d);
+  color: #f8fafd;
+  font-weight: var(--ui-weight-label, 600);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.26),
+    0 3px 10px rgba(43, 58, 94, 0.18);
+}
+
+.memoryBookViewShell .memoryToolButton.memoryAddButton:hover:not(:disabled) {
+  border-color: rgba(53, 76, 130, 0.44);
+  background: linear-gradient(180deg, #657db5, #4b6399);
+  color: #ffffff;
+}
+
+.memoryBookViewShell .memoryToolButton:focus-visible,
+.memoryBookViewShell .memoryBackButton:focus-visible,
+.memoryBookViewShell .memoryIconButton:focus-visible,
+.memoryBookViewShell .memorySelectTrigger:focus-visible,
+.memoryBookViewShell .memoryBookmarks button:focus-visible,
+.memoryBookViewShell .memoryDatePopover button:focus-visible {
+  outline: 2px solid var(--memory-accent, #52699f);
+  outline-offset: 2px;
+}
+
+/* Collapsible date-range popover */
+.memoryBookViewShell .memoryDateFilterControl {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.memoryBookViewShell .memoryDateToggle {
+  position: relative;
+}
+
+.memoryBookViewShell .memoryFilterDot {
+  width: 6px;
+  height: 6px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--memory-accent, #354c82);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85);
+}
+
+.memoryBookViewShell .memoryDateFilters.memoryDatePopover {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 8px);
+  right: 0;
+  left: auto;
+  display: grid;
+  width: 316px;
+  max-width: calc(100vw - 32px);
+  min-height: 0;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 13px;
+  border: 1px solid rgba(50, 65, 98, 0.15);
+  border-radius: 13px;
+  background: rgba(252, 253, 255, 0.97);
+  backdrop-filter: blur(22px) saturate(155%);
+  -webkit-backdrop-filter: blur(22px) saturate(155%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 16px 36px rgba(28, 41, 68, 0.16),
+    0 2px 8px rgba(28, 41, 68, 0.06);
+  color: var(--ui-muted, #5d687d);
+  font-size: 12px;
+}
+
+.memoryBookViewShell .memoryDatePopoverFields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.memoryBookViewShell .memoryDatePopoverFields label {
+  display: grid;
+  gap: 4px;
+  color: var(--ui-muted, #5d687d);
+  font-size: 11.5px;
+  font-weight: var(--ui-weight-label, 600);
+}
+
+.memoryBookViewShell .memoryDatePopoverFields input[type="date"] {
+  width: 100%;
+  min-width: 0;
+  height: 32px;
+  min-height: 32px;
+  box-sizing: border-box;
+  padding: 0 7px;
+  border: 1px solid rgba(47, 61, 93, 0.16);
+  border-radius: 8px;
+  background: #ffffff;
+  color: var(--ui-ink, #19243c);
+  font-size: 12px;
+  font-weight: var(--ui-weight-control, 450);
+  font-variant-numeric: tabular-nums;
+  box-shadow: var(--ui-shadow-control, inset 0 1px 0 rgba(255, 255, 255, 0.9));
+}
+
+.memoryBookViewShell .memoryDatePopoverFields input[type="date"]:focus {
+  border-color: color-mix(in srgb, var(--memory-accent, #52699f) 60%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--memory-accent, #52699f) 16%, transparent);
+  outline: none;
+}
+
+.memoryBookViewShell .memoryDatePopoverActions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(47, 61, 93, 0.08);
+}
+
+.memoryBookViewShell .memoryDateHint {
+  color: var(--ui-soft, #7d879a);
+  font-size: 11.5px;
+  font-weight: var(--ui-weight-body, 400);
+}
+
+.memoryBookViewShell .memoryDateAction,
+.memoryBookViewShell .memoryDateDone {
+  min-height: 26px;
+  padding: 0 9px;
+  border-radius: 7px;
+  font-size: 11.5px;
+  font-weight: var(--ui-weight-label, 600);
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.memoryBookViewShell .memoryDateAction {
+  border: 0;
+  background: transparent;
+  color: var(--memory-accent, #354c82);
+}
+
+.memoryBookViewShell .memoryDateAction:hover {
+  background: rgba(82, 105, 159, 0.1);
+}
+
+.memoryBookViewShell .memoryDateDone {
+  border: 1px solid rgba(47, 61, 93, 0.12);
+  background: rgba(242, 245, 251, 0.92);
+  color: var(--ui-ink, #19243c);
+}
+
+.memoryBookViewShell .memoryDateDone:hover {
+  border-color: rgba(82, 105, 159, 0.3);
+  background: rgba(232, 238, 249, 0.98);
+  color: var(--memory-accent, #354c82);
+}
+
+/* Lightened parchment-frosted chapter tabs harmonizing with the book */
+.memoryBookViewShell .memoryBookmarks {
+  top: 56px;
+  z-index: 12;
+  display: flex;
+  width: fit-content;
+  max-width: calc(100% - 28px);
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  margin: 10px auto 0;
+  padding: 3px;
+  border: 1px solid rgba(50, 65, 98, 0.1);
+  border-radius: 11px;
+  background: rgba(240, 244, 251, 0.8);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.88),
+    0 4px 12px rgba(34, 48, 77, 0.045);
+}
+
+.memoryBookViewShell .memoryBookmarks button {
+  min-width: 72px;
+  min-height: 30px;
+  gap: 6px;
+  padding: 0 11px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--memory-muted, #5d687d);
+  font-size: 12.5px;
+  font-weight: var(--ui-weight-medium, 500);
+  box-shadow: none;
+  transform: none;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.memoryBookViewShell .memoryBookmarks button::after {
+  display: none;
+}
+
+.memoryBookViewShell .memoryBookmarks button:hover {
+  background: rgba(255, 255, 255, 0.68);
+  color: var(--memory-night, #19243c);
+  filter: none;
+  transform: none;
+}
+
+.memoryBookViewShell .memoryBookmarks button.active {
+  border-color: rgba(82, 105, 159, 0.22);
+  background: var(--memory-paper, #fffdf9);
+  color: var(--memory-accent, #354c82);
+  font-weight: var(--ui-weight-label, 600);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 2px 7px rgba(34, 48, 77, 0.08);
+  transform: none;
+}
+
+.memoryBookViewShell .memoryBookmarks strong {
+  display: inline-flex;
+  min-width: 18px;
+  height: 17px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: rgba(50, 65, 98, 0.075);
+  color: var(--ui-soft, #64748b);
+  font-size: 10.5px;
+  font-weight: var(--ui-weight-label, 600);
+  font-variant-numeric: tabular-nums;
+  opacity: 1;
+}
+
+.memoryBookViewShell .memoryBookmarks button.active strong {
+  background: rgba(82, 105, 159, 0.13);
+  color: var(--memory-accent, #354c82);
+}
+
+/* Single-viewport cover & reading spread framing */
+.memoryBookViewShell .memoryCoverScene {
+  width: min(1080px, calc(100% - 48px));
+  min-height: calc(100dvh - 196px);
+  gap: clamp(28px, 5vw, 76px);
+  padding: 18px 0 22px;
+}
+
+.memoryBookViewShell .memoryCover {
+  width: min(322px, 100%);
+}
+
+.memoryBookViewShell .memoryContents > h2 {
+  margin: 4px 0 18px;
+  font-size: clamp(24px, 2.7vw, 34px);
+  font-weight: var(--ui-weight-display, 760);
+}
+
+.memoryBookViewShell .memoryContents > button {
+  min-height: 62px;
+  padding: 8px 4px;
+}
+
+.memoryBookViewShell .memoryContents > button strong {
+  font-weight: var(--ui-weight-heading, 700);
+}
+
+.memoryBookViewShell .memoryContents small {
+  font-weight: var(--ui-weight-body, 400);
+}
+
+.memoryBookViewShell .memoryReadingArea {
+  padding: 14px 0 18px;
+}
+
+.memoryBookViewShell .memoryReadingHeader {
+  margin: 0 auto 12px;
+}
+
+.memoryBookViewShell .memoryReadingHeader h1 {
+  margin: 0 0 2px;
+  font-size: clamp(22px, 2.3vw, 29px);
+  font-weight: var(--ui-weight-display, 760);
+}
+
+.memoryBookViewShell .memoryReadingHeader p {
+  font-size: 12.5px;
+  font-weight: var(--ui-weight-body, 400);
+}
+
+.memoryBookViewShell .memoryViewControls {
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid rgba(50, 65, 98, 0.11);
+  border-radius: 10px;
+  background: rgba(240, 244, 251, 0.82);
+}
+
+.memoryBookViewShell .memoryViewControls button {
+  min-height: 30px;
+  padding: 0 10px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: var(--ui-weight-medium, 500);
+  transition: background 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.memoryBookViewShell .memoryViewControls button.active {
+  background: var(--memory-paper, #fffdf9);
+  color: var(--memory-accent, #354c82);
+  font-weight: var(--ui-weight-label, 600);
+  box-shadow: 0 1px 4px rgba(34, 48, 77, 0.1);
+}
+
+.memoryBookViewShell .memorySpread {
+  height: clamp(460px, calc(100dvh - 266px), 636px);
+  padding: 14px 16px 18px;
+}
+
+.memoryBookViewShell .memoryBookFooter {
+  margin-top: 6px;
+  padding-top: 10px;
+  font-size: 12px;
+  font-weight: var(--ui-weight-body, 400);
+}
+
+.memoryBookViewShell .memoryBookFooter button {
+  min-height: 30px;
+  font-size: 12px;
+  font-weight: var(--ui-weight-medium, 500);
+}
+
+/* --------------------------------------------------------------------------
+ * 2. ThemePanel: softer scope badge, bottom clearance & fade above sticky bar,
+ *    clean typography weights, and tucked right-bottom custom delete control
+ * -------------------------------------------------------------------------- */
+.editorShell .themePanel .themePanelTitleRow {
+  align-items: center;
+  gap: 16px;
+}
+
+.editorShell .themePanel .themePanelTitleActions {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.editorShell .themePanel .themeScopeBadge {
+  min-height: 24px;
+  padding: 0 9px;
+  gap: 6px;
+  border: 1px solid rgba(30, 41, 59, 0.065);
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.035);
+  color: var(--ui-soft, #64748b);
+  font-size: 11.5px;
+  font-weight: var(--ui-weight-medium, 500);
+  box-shadow: none;
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+}
+
+.editorShell .themePanel .themeScopeBadge::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: rgba(100, 116, 139, 0.52);
+}
+
+.editorShell .themePanel .uiThemeSection {
+  gap: 16px;
+}
+
+.editorShell .themePanel .uiThemeGrid {
+  gap: 14px;
+  padding-bottom: 24px;
+}
+
+.editorShell .themePanel .uiThemeCard {
+  gap: 8px;
+  padding: 12px 12px 14px;
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: var(--ui-radius-section);
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow: var(--ui-shadow-section);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+}
+
+.editorShell .themePanel .uiThemeCard:hover {
+  border-color: rgba(0, 122, 255, 0.28);
+  background: #ffffff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 6px 18px rgba(15, 23, 42, 0.055);
+}
+
+.editorShell .themePanel .uiThemeCard:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 2px;
+}
+
+.editorShell .themePanel .uiThemeCard.selected {
+  border-color: rgba(0, 122, 255, 0.48);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(242, 247, 255, 0.94));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 0 0 3px rgba(0, 122, 255, 0.12),
+    0 6px 18px rgba(0, 122, 255, 0.08);
+}
+
+.editorShell .themePanel .uiThemePreview {
+  height: 108px;
+  border-radius: 10px;
+}
+
+.editorShell .themePanel .uiThemePreview.theme-pixel {
+  border-radius: 0;
+}
+
+.editorShell .themePanel .uiThemeCard strong {
+  color: var(--ui-ink);
+  font-size: 13.5px;
+  font-weight: var(--ui-weight-heading);
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+}
+
+.editorShell .themePanel .uiThemeCard > span:not(.uiThemePreview) {
+  color: var(--ui-muted);
+  font-size: 12px;
+  font-weight: var(--ui-weight-body);
+  line-height: 1.48;
+}
+
+/* Keep imported card height uniform with built-in cards; reserve bottom-right width for delete button */
+.editorShell .themePanel .uiThemeCardWrap.hasDelete .uiThemeCard {
+  padding-bottom: 14px;
+}
+
+.editorShell .themePanel .uiThemeCardWrap.hasDelete .uiThemeCard strong,
+.editorShell .themePanel .uiThemeCardWrap.hasDelete .uiThemeCard > span:not(.uiThemePreview) {
+  padding-right: 36px;
+}
+
+.editorShell .themePanel .themeCardDelete {
+  right: 11px;
+  bottom: 11px;
+  width: 28px;
+  height: 28px;
+  border: 1px solid rgba(30, 41, 59, 0.09);
+  border-radius: 8px;
+  background: rgba(248, 250, 252, 0.92);
+  color: var(--ui-muted);
+  opacity: 0.86;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  transition:
+    opacity 0.15s ease,
+    border-color 0.15s ease,
+    background 0.15s ease,
+    color 0.15s ease,
+    transform 0.12s ease;
+}
+
+.editorShell .themePanel .uiThemeCardWrap:hover .themeCardDelete,
+.editorShell .themePanel .themeCardDelete:focus-visible {
+  opacity: 1;
+}
+
+.editorShell .themePanel .themeCardDelete:hover {
+  border-color: rgba(217, 45, 32, 0.34);
+  background: rgba(255, 241, 240, 0.98);
+  color: var(--ui-danger);
+}
+
+.editorShell .themePanel .themeCardDelete:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 2px;
+}
+
+/* Soft fade transition above sticky save bar so row-2 titles are never hard-clipped */
+.editorShell .themePanel .panelSaveActions {
+  position: sticky;
+  bottom: 0;
+  margin-top: 8px;
+  background: linear-gradient(180deg, rgba(250, 252, 255, 0.92), rgba(253, 254, 255, 0.99) 38%);
+  box-shadow: 0 -8px 20px rgba(255, 255, 255, 0.72);
+}
+
+.editorShell .themePanel .panelSaveActions::before {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  left: 0;
+  height: 22px;
+  content: "";
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0), rgba(252, 253, 255, 0.88));
+  pointer-events: none;
+}
+
+/* Portaled theme import & delete dialogs */
+.themeImportDialog {
+  border: 1px solid rgba(255, 255, 255, 0.84);
+  border-radius: 18px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.94),
+    0 24px 60px rgba(15, 23, 42, 0.22);
+}
+
+.themeImportHeader h3 {
+  font-weight: var(--ui-weight-heading, 700);
+}
+
+.themeImportHeader p,
+.themeImportCopy span,
+.themeImportSuccess span {
+  font-weight: var(--ui-weight-body, 400);
+}
+
+/* --------------------------------------------------------------------------
+ * 3. MoodPanel: shared .editorStepBadge alignment, 7-range timeline spacing,
+ *    typography weight normalization, and bottom bar alignment
+ * -------------------------------------------------------------------------- */
+.editorShell .moodPanel {
+  gap: 16px;
+}
+
+.editorShell .moodPanel .moodHero {
+  padding: 2px 0 0;
+  gap: 20px;
+}
+
+.editorShell .moodPanel .moodHeroTitle {
+  gap: 12px;
+}
+
+.editorShell .moodPanel .moodHeroIcon {
+  width: 42px;
+  height: 42px;
+  border: 0;
+  border-radius: 12px;
+  background: rgba(0, 122, 255, 0.1);
+  color: var(--ui-accent-ink);
+}
+
+.editorShell .moodPanel .moodHero h2 {
+  font-size: 18px;
+  font-weight: var(--ui-weight-display);
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.editorShell .moodPanel .moodHeroTitle p {
+  margin-top: 3px;
+  font-size: 12.5px;
+  font-weight: var(--ui-weight-body);
+  line-height: 1.5;
+}
+
+.editorShell .moodPanel .moodCurrent {
+  padding: 4px 14px 4px 20px;
+  border-left: 1px solid var(--ui-border-subtle);
+  column-gap: 8px;
+}
+
+.editorShell .moodPanel .moodCurrent > span {
+  font-size: 11px;
+  font-weight: var(--ui-weight-medium);
+  color: var(--ui-soft);
+}
+
+.editorShell .moodPanel .moodCurrent strong {
+  font-size: 30px;
+  font-weight: var(--ui-weight-display);
+  letter-spacing: -0.03em;
+}
+
+.editorShell .moodPanel .moodCurrent em {
+  margin-bottom: 2px;
+  color: var(--ui-accent-ink);
+  font-size: 13px;
+  font-weight: var(--ui-weight-label);
+}
+
+.editorShell .moodPanel .moodOverview {
+  padding: 16px 18px 14px;
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: var(--ui-radius-section);
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: var(--ui-shadow-section);
+}
+
+.editorShell .moodPanel .moodOverviewMeta {
+  margin-bottom: 24px;
+}
+
+.editorShell .moodPanel .moodOverviewMeta strong {
+  font-size: 13.5px;
+  font-weight: var(--ui-weight-heading);
+}
+
+.editorShell .moodPanel .moodOverviewMeta span {
+  font-size: 12px;
+  font-weight: var(--ui-weight-body);
+  font-variant-numeric: tabular-nums;
+}
+
+.editorShell .moodPanel .moodScale {
+  grid-template-columns: repeat(7, minmax(66px, 1fr));
+  min-width: 540px;
+  gap: 4px;
+  padding-top: 2px;
+}
+
+.editorShell .moodPanel .moodScaleTrack {
+  top: 10px;
+  height: 2px;
+  background: rgba(30, 41, 59, 0.12);
+}
+
+.editorShell .moodPanel .moodValueMarker::before {
+  bottom: calc(100% + 5px);
+  min-width: 26px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: var(--ui-weight-label);
+  box-shadow: 0 2px 6px rgba(0, 122, 255, 0.25);
+}
+
+.editorShell .moodPanel .moodScaleOption {
+  min-height: 62px;
+  padding: 2px 4px 8px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.editorShell .moodPanel .moodScaleOption:hover {
+  background: rgba(15, 23, 42, 0.035);
+}
+
+.editorShell .moodPanel .moodScaleOption.selected {
+  border-color: rgba(0, 122, 255, 0.16);
+  background: rgba(0, 122, 255, 0.075);
+}
+
+.editorShell .moodPanel .moodScaleDot {
+  border-color: #ffffff;
+  background: rgba(100, 116, 139, 0.3);
+  box-shadow: 0 0 0 1px rgba(30, 41, 59, 0.14);
+}
+
+.editorShell .moodPanel .moodScaleOption.configured .moodScaleDot {
+  background: rgba(0, 122, 255, 0.56);
+}
+
+.editorShell .moodPanel .moodScaleOption.selected .moodScaleDot {
+  background: var(--ui-accent);
+  box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.18);
+}
+
+.editorShell .moodPanel .moodScaleOption strong {
+  margin-top: 7px;
+  font-size: 12.5px;
+  font-weight: var(--ui-weight-medium);
+}
+
+.editorShell .moodPanel .moodScaleOption.selected strong {
+  color: var(--ui-accent-ink);
+  font-weight: var(--ui-weight-label);
+}
+
+.editorShell .moodPanel .moodScaleOption small {
+  margin-top: 2px;
+  color: var(--ui-soft);
+  font-size: 10.5px;
+  font-weight: var(--ui-weight-body);
+}
+
+.editorShell .moodPanel .moodRangeEditor {
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: var(--ui-radius-section);
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: var(--ui-shadow-section);
+}
+
+.editorShell .moodPanel .moodRangeEditorHeader {
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--ui-border-subtle);
+  border-radius: var(--ui-radius-section) var(--ui-radius-section) 0 0;
+  background: var(--ui-surface-subtle);
+}
+
+.editorShell .moodPanel .moodRangeEditorHeader > div:first-child > span {
+  font-size: 11px;
+  font-weight: var(--ui-weight-medium);
+  color: var(--ui-soft);
+}
+
+.editorShell .moodPanel .moodRangeEditorHeader h3 {
+  font-size: 19px;
+  font-weight: var(--ui-weight-display);
+  letter-spacing: -0.02em;
+}
+
+.editorShell .moodPanel .moodRangeEditorHeader p {
+  font-size: 12px;
+  font-weight: var(--ui-weight-body);
+}
+
+.editorShell .moodPanel .moodRangeBadges span {
+  padding: 4px 10px;
+  border: 1px solid var(--ui-border-subtle);
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--ui-muted);
+  font-size: 11px;
+  font-weight: var(--ui-weight-medium);
+}
+
+.editorShell .moodPanel .moodRangeBadges span.ready {
+  border-color: rgba(0, 122, 255, 0.22);
+  background: rgba(0, 122, 255, 0.08);
+  color: var(--ui-accent-ink);
+  font-weight: var(--ui-weight-label);
+}
+
+.editorShell .moodPanel .moodSettingBlock {
+  gap: 13px;
+  padding: 18px;
+}
+
+.editorShell .moodPanel .moodSettingBlock + .moodSettingBlock {
+  border-left-color: var(--ui-border-subtle);
+}
+
+.editorShell .moodPanel .moodSettingHeading {
+  gap: 10px;
+}
+
+.editorShell .moodPanel .moodSettingHeading .editorStepBadge {
+  margin-top: 1px;
+  font-size: 11px;
+}
+
+.editorShell .moodPanel .moodSettingBlock h4 {
+  font-size: 13.5px;
+  font-weight: var(--ui-weight-heading);
+}
+
+.editorShell .moodPanel .moodSettingHeading p {
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: var(--ui-weight-body);
+  line-height: 1.48;
+}
+
+.editorShell .moodPanel .moodPreviewIcon {
+  top: 16px;
+  right: 16px;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: 9px;
+  background: var(--ui-surface-control);
+  box-shadow: var(--ui-shadow-control);
+}
+
+.editorShell .moodPanel .moodFieldLabel {
+  gap: 6px;
+  color: #334155;
+  font-size: 12.5px;
+  font-weight: var(--ui-weight-label);
+}
+
+.editorShell .moodPanel .moodTextField {
+  min-height: 38px;
+  padding: 8px 11px;
+  border: 1px solid var(--ui-border-control);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-surface-control);
+  font-size: 13px;
+  font-weight: var(--ui-weight-control);
+  box-shadow: var(--ui-shadow-control);
+}
+
+.editorShell .moodPanel .moodTextField:focus {
+  border-color: var(--ui-border-focus);
+  box-shadow: var(--ui-focus-ring);
+}
+
+.editorShell .moodPanel .moodTextField::placeholder {
+  color: #8c99a8;
+  font-weight: var(--ui-weight-body);
+  opacity: 1;
+}
+
+.editorShell .moodPanel .moodEmptyHint,
+.editorShell .moodPanel .moodPresetVoiceStatus {
+  font-size: 12px;
+  font-weight: var(--ui-weight-medium);
+}
+
+.editorShell .moodPanel .moodEmptyHint {
+  font-weight: var(--ui-weight-body);
+}
+
+.editorShell .moodPanel .moodVoiceFile {
+  min-height: 56px;
+  padding: 10px 12px;
+  border: 1px dashed rgba(30, 41, 59, 0.16);
+  border-radius: 12px;
+  background: var(--ui-surface-subtle);
+}
+
+.editorShell .moodPanel .moodVoiceFile.ready {
+  border-style: solid;
+  border-color: rgba(0, 122, 255, 0.24);
+  background: rgba(255, 255, 255, 0.96);
+}
+
+.editorShell .moodPanel .moodVoiceFile > span {
+  background: rgba(0, 122, 255, 0.1);
+  color: var(--ui-accent-ink);
+}
+
+.editorShell .moodPanel .moodVoiceFile strong {
+  font-size: 12.5px;
+  font-weight: var(--ui-weight-label);
+}
+
+.editorShell .moodPanel .moodVoiceFile small {
+  font-size: 11.5px;
+  font-weight: var(--ui-weight-body);
+}
+
+.editorShell .moodPanel .moodVoiceActions .secondaryAction {
+  min-height: 32px;
+  padding: 0 11px;
+  font-size: 12px;
+}
+
+.editorShell .moodPanel .moodVoiceActions .iconButton {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+}
+
+.editorShell .moodPanel .moodConnectionHint {
+  padding: 10px 13px;
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-surface-subtle);
+  color: var(--ui-muted);
+  font-size: 12px;
+  font-weight: var(--ui-weight-body);
+}
+
+.editorShell .moodPanel .moodConnectionHint svg {
+  color: var(--ui-soft);
+}
+
+.editorShell .moodPanel .panelSaveActions {
+  margin-top: 2px;
+}
+
+/* --------------------------------------------------------------------------
+ * 4. PresetVoicePanel: summary bar, .editorSegmented filter tabs,
+ *    search input alignment, and clean row typography weights
+ * -------------------------------------------------------------------------- */
+.editorShell .presetVoicePanel .presetVoiceTitleRow {
+  align-items: center;
+  gap: 16px;
+}
+
+.editorShell .presetVoicePanel .presetVoiceTitleActions {
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.editorShell .presetVoicePanel .presetVoiceOverview {
+  gap: 18px;
+  padding: 15px 18px;
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: var(--ui-radius-section);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.96), rgba(240, 246, 255, 0.82));
+  box-shadow: var(--ui-shadow-section);
+}
+
+.editorShell .presetVoicePanel .presetVoiceOverviewIcon {
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 11px;
+  background: rgba(0, 122, 255, 0.1);
+  color: var(--ui-accent-ink);
+}
+
+.editorShell .presetVoicePanel .presetVoiceOverviewCopy span {
+  color: var(--ui-muted);
+  font-size: 11.5px;
+  font-weight: var(--ui-weight-medium);
+}
+
+.editorShell .presetVoicePanel .presetVoiceOverviewCopy strong {
+  color: var(--ui-ink);
+  font-size: 17px;
+  font-weight: var(--ui-weight-display);
+  letter-spacing: -0.015em;
+}
+
+.editorShell .presetVoicePanel .presetVoiceProgressTrack {
+  height: 6px;
+  background: rgba(30, 41, 59, 0.085);
+}
+
+.editorShell .presetVoicePanel .presetVoiceProgressTrack > span {
+  background: linear-gradient(90deg, #007aff, #38bdf8);
+}
+
+.editorShell .presetVoicePanel .presetVoiceCoverageMeta {
+  color: var(--ui-muted);
+  font-size: 11.5px;
+  font-weight: var(--ui-weight-body);
+}
+
+.editorShell .presetVoicePanel .presetVoiceCoverageMeta strong {
+  color: #334155;
+  font-size: 12px;
+  font-weight: var(--ui-weight-label);
+}
+
+.editorShell .presetVoicePanel .presetVoiceGenerateButton.primaryAction {
+  min-height: 36px;
+  padding: 0 15px;
+  border: 1px solid rgba(0, 122, 255, 0.22);
+  border-radius: var(--ui-radius-control);
+  background: linear-gradient(180deg, #1b86ff, #006ee6);
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: var(--ui-weight-label);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 4px 12px rgba(0, 122, 255, 0.2);
+}
+
+.editorShell .presetVoicePanel .presetVoiceGenerateButton.primaryAction:hover:not(:disabled) {
+  border-color: rgba(0, 122, 255, 0.34);
+  background: linear-gradient(180deg, #278eff, #0674ec);
+  color: #ffffff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    0 6px 16px rgba(0, 122, 255, 0.26);
+}
+
+.editorShell .presetVoicePanel .presetVoiceTask {
+  border-color: rgba(0, 122, 255, 0.18);
+  border-radius: 12px;
+  background: rgba(239, 246, 255, 0.92);
+  color: var(--ui-accent-ink);
+}
+
+.editorShell .presetVoicePanel .presetVoiceTask strong {
+  font-weight: var(--ui-weight-label);
+}
+
+.editorShell .presetVoicePanel .presetVoiceTask span {
+  font-weight: var(--ui-weight-body);
+}
+
+.editorShell .presetVoicePanel .presetVoiceTaskResult {
+  border-radius: var(--ui-radius-control);
+  font-size: 12.5px;
+  font-weight: var(--ui-weight-medium);
+}
+
+/* Segmented filter tabs (.editorSegmented) & unified search input */
+.editorShell .presetVoicePanel .presetVoiceToolbar {
+  grid-template-columns: auto minmax(220px, 290px);
+  align-items: center;
+  gap: 12px;
+}
+
+.editorShell .presetVoicePanel .presetVoiceFilters.editorSegmented {
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: 11px;
+  background: rgba(235, 241, 249, 0.86);
+}
+
+.editorShell .presetVoicePanel .presetVoiceFilters .editorSegmentOption {
+  min-height: 30px;
+  padding: 0 11px;
+  gap: 5px;
+  cursor: pointer;
+}
+
+.editorShell .presetVoicePanel .presetVoiceFilters .editorSegmentOption:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 1px;
+}
+
+.editorShell .presetVoicePanel .presetVoiceFilterCount {
+  font-style: normal;
+  font-size: 11px;
+  font-weight: var(--ui-weight-medium);
+  font-variant-numeric: tabular-nums;
+  opacity: 0.72;
+}
+
+.editorShell .presetVoicePanel .presetVoiceFilters .editorSegmentOption.active .presetVoiceFilterCount {
+  opacity: 0.92;
+}
+
+.editorShell .presetVoicePanel .presetVoiceSearch {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 7px;
+  height: 38px;
+  min-height: 38px;
+  box-sizing: border-box;
+  padding: 0 8px 0 11px;
+  border: 1px solid var(--ui-border-control);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-surface-control);
+  color: var(--ui-soft);
+  box-shadow: var(--ui-shadow-control);
+  transition: border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.editorShell .presetVoicePanel .presetVoiceSearch:focus-within {
+  border-color: var(--ui-border-focus);
+  box-shadow: var(--ui-focus-ring);
+}
+
+/* Higher specificity beats 89-editor-foundation.css's .editorShell input:not(...) so no double border/shadow */
+.editorShell .presetVoicePanel .presetVoiceSearch input:not([type="range"]):not([type="checkbox"]):not([type="radio"]) {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ui-ink);
+  font-size: 13px;
+  font-weight: var(--ui-weight-control);
+  line-height: 1.4;
+  box-shadow: none;
+}
+
+.editorShell .presetVoicePanel .presetVoiceSearch input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):focus {
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.editorShell .presetVoicePanel .presetVoiceSearchClear {
+  display: inline-grid;
+  width: 22px;
+  height: 22px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ui-soft);
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.editorShell .presetVoicePanel .presetVoiceSearchClear:hover {
+  background: rgba(15, 23, 42, 0.06);
+  color: var(--ui-ink);
+}
+
+.editorShell .presetVoicePanel .presetVoiceSearchClear:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 1px;
+}
+
+/* Grouped line rows */
+.editorShell .presetVoicePanel .presetVoiceGroup {
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: var(--ui-radius-section);
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow: var(--ui-shadow-section);
+}
+
+.editorShell .presetVoicePanel .presetVoiceGroup > header {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--ui-border-subtle);
+  background: var(--ui-surface-subtle);
+}
+
+.editorShell .presetVoicePanel .presetVoiceGroup > header strong {
+  color: var(--ui-ink);
+  font-size: 12.5px;
+  font-weight: var(--ui-weight-heading);
+}
+
+.editorShell .presetVoicePanel .presetVoiceGroup > header span {
+  color: var(--ui-muted);
+  font-size: 11.5px;
+  font-weight: var(--ui-weight-medium);
+}
+
+.editorShell .presetVoicePanel .presetVoiceLine {
+  min-height: 54px;
+  padding: 10px 14px;
+  transition: background 0.14s ease;
+}
+
+.editorShell .presetVoicePanel .presetVoiceLine:hover {
+  background: rgba(246, 249, 253, 0.68);
+}
+
+.editorShell .presetVoicePanel .presetVoiceLine + .presetVoiceLine {
+  border-top-color: var(--ui-border-subtle);
+}
+
+.editorShell .presetVoicePanel .presetVoiceLine > div > strong {
+  color: var(--ui-ink);
+  font-size: 13px;
+  font-weight: var(--ui-weight-medium);
+  line-height: 1.5;
+}
+
+.editorShell .presetVoicePanel .presetVoiceStatus {
+  color: var(--ui-muted);
+  font-size: 11.5px;
+  font-weight: var(--ui-weight-medium);
+}
+
+.editorShell .presetVoicePanel .presetVoiceStatus.ready {
+  color: var(--ui-success);
+}
+
+.editorShell .presetVoicePanel .presetVoiceStatus.stale,
+.editorShell .presetVoicePanel .presetVoiceStatus.invalid {
+  color: var(--ui-warning);
+}
+
+.editorShell .presetVoicePanel .presetVoiceSingleGenerate {
+  min-height: 32px;
+  padding: 0 11px;
+  font-size: 12px;
+  font-weight: var(--ui-weight-label);
+}
+
+.editorShell .presetVoicePanel .presetVoiceLine .iconButton {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+}
+
+.editorShell .presetVoicePanel .presetVoiceEmpty {
+  border-color: rgba(30, 41, 59, 0.14);
+  border-radius: var(--ui-radius-section);
+  background: var(--ui-surface-subtle);
+  color: var(--ui-muted);
+  font-size: 13px;
+  font-weight: var(--ui-weight-medium);
+}
+
+/* Portaled preset voice generation & delete dialogs */
+.presetVoiceDialogBackdrop .presetVoiceDialog {
+  border: 1px solid rgba(255, 255, 255, 0.84);
+  border-radius: 18px;
+  background: rgba(252, 253, 255, 0.97);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.94),
+    0 24px 64px rgba(15, 23, 42, 0.22);
+}
+
+.presetVoiceDialogBackdrop .presetVoiceDialog h3 {
+  font-weight: var(--ui-weight-display, 760);
+  letter-spacing: -0.015em;
+}
+
+.presetVoiceDialogBackdrop .presetVoiceDialog p,
+.presetVoiceDialogBackdrop .presetVoiceDialog small {
+  font-weight: var(--ui-weight-body, 400);
+}
+
+.presetVoiceDialogBackdrop .presetVoiceDialog legend {
+  font-size: 12.5px;
+  font-weight: var(--ui-weight-heading, 700);
+}
+
+.presetVoiceDialogBackdrop .presetVoiceDialog label strong,
+.presetVoiceDialogBackdrop .presetVoiceDialogTarget span,
+.presetVoiceDialogBackdrop .presetVoiceLanguageSelect {
+  font-weight: var(--ui-weight-label, 600);
+}
+
+.presetVoiceDialogBackdrop .presetVoiceDialogTarget strong {
+  font-weight: var(--ui-weight-medium, 500);
+}
+
+/* --------------------------------------------------------------------------
+ * 5. PetPackage cascade weight & control polish (after 83-pet-package-import)
+ * -------------------------------------------------------------------------- */
+.petPackageDialog .packageChoiceField {
+  color: #334155;
+  font-size: 12.5px;
+  font-weight: var(--ui-weight-label, 600);
+}
+
+.petPackageDialog .packageChoiceButton,
+.petPackageDialog .packageChoiceInputWrap {
+  min-height: 38px;
+  border-color: var(--ui-border-control, rgba(30, 41, 59, 0.13));
+  border-radius: var(--ui-radius-control, 10px);
+  background: var(--ui-surface-control, rgba(255, 255, 255, 0.96));
+  box-shadow: var(--ui-shadow-control, inset 0 1px 0 rgba(255, 255, 255, 0.94), 0 1px 2px rgba(15, 23, 42, 0.04));
+}
+
+.petPackageDialog .packageChoiceButton,
+.petPackageDialog .packageChoiceInputWrap input {
+  font-size: 13px;
+  font-weight: var(--ui-weight-control, 450);
+}
+
+.petPackageDialog .packageChoiceInputWrap input::placeholder {
+  font-weight: var(--ui-weight-body, 400);
+}
+
+.petPackageDialog .packageChoiceButton:focus-visible,
+.petPackageDialog .packageChoice.open .packageChoiceButton,
+.petPackageDialog .packageChoiceInputWrap:focus-within {
+  border-color: var(--ui-border-focus, rgba(0, 122, 255, 0.48));
+  box-shadow: var(--ui-focus-ring, 0 0 0 3px rgba(0, 122, 255, 0.2));
+}
+
+.packageChoiceMenu .packageChoiceOption {
+  min-height: 34px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: var(--ui-weight-control, 450);
+}
+
+.packageChoiceMenu .packageChoiceOption.selected {
+  font-weight: var(--ui-weight-label, 600);
+}
+
+.petPackageDialog .packageModelCount {
+  color: var(--ui-success, #248a3d);
+  font-size: 11.5px;
+  font-weight: var(--ui-weight-medium, 500);
+}
+
+.petPackageDialog .packageSourceTab {
+  min-height: 32px;
+  font-size: 12.5px;
+  font-weight: var(--ui-weight-medium, 500);
+}
+
+.petPackageDialog .packageSourceTab.active {
+  font-weight: var(--ui-weight-label, 600);
+}
+
+.petPackageDialog .packageLocalDropCard h3 {
+  font-weight: var(--ui-weight-heading, 700);
+}
+
+.petPackageDialog .packageLocalDropCard p,
+.petPackageDialog .packageLocalHint {
+  font-weight: var(--ui-weight-body, 400);
+}
+
+/* --------------------------------------------------------------------------
+ * 6. Dark mode for MemoryBook polish
+ * -------------------------------------------------------------------------- */
+@media (prefers-color-scheme: dark) {
+  .memoryBookViewShell .memoryStatusPill {
+    border-color: rgba(217, 225, 239, 0.14);
+    background: rgba(31, 40, 57, 0.8);
+  }
+
+  .memoryBookViewShell .memoryBookToolbar {
+    border-color: rgba(217, 225, 239, 0.12);
+    background: rgba(24, 32, 48, 0.78);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.06),
+      0 8px 22px rgba(4, 9, 20, 0.28);
+  }
+
+  .memoryBookViewShell .memorySearch,
+  .memoryBookViewShell .memoryBookToolbar .memorySelectTrigger,
+  .memoryBookViewShell .memoryToolButton {
+    border-color: rgba(217, 225, 239, 0.14);
+    background: rgba(35, 45, 65, 0.86);
+    color: var(--ui-ink, #edf1f7);
+    box-shadow: none;
+  }
+
+  .memoryBookViewShell .memoryToolButton:hover:not(:disabled),
+  .memoryBookViewShell .memoryBookToolbar .memorySelectTrigger:hover {
+    border-color: rgba(143, 164, 211, 0.36);
+    background: rgba(45, 58, 84, 0.92);
+    color: var(--ui-accent-ink, #b7c5e3);
+  }
+
+  .memoryBookViewShell .memoryToolButton.active {
+    border-color: rgba(143, 164, 211, 0.42);
+    background: rgba(143, 164, 211, 0.18);
+    color: #dbe5f9;
+  }
+
+  .memoryBookViewShell .memoryToolButton.memoryAddButton {
+    border-color: rgba(143, 164, 211, 0.34);
+    background: linear-gradient(180deg, #5c76b0, #435b8f);
+    color: #f8fafd;
+  }
+
+  .memoryBookViewShell .memoryToolbarDivider {
+    background: rgba(217, 225, 239, 0.14);
+  }
+
+  .memoryBookViewShell .memoryFilterDot {
+    box-shadow: 0 0 0 2px rgba(24, 32, 48, 0.9);
+  }
+
+  .memoryBookViewShell .memoryDateFilters.memoryDatePopover {
+    border-color: rgba(217, 225, 239, 0.16);
+    background: rgba(24, 32, 48, 0.96);
+    box-shadow: 0 18px 40px rgba(4, 8, 18, 0.48);
+  }
+
+  .memoryBookViewShell .memoryDatePopoverFields input[type="date"] {
+    color-scheme: dark;
+    border-color: rgba(217, 225, 239, 0.16);
+    background: rgba(36, 46, 66, 0.92);
+    color: var(--ui-ink, #edf1f7);
+  }
+
+  .memoryBookViewShell .memoryDatePopoverActions {
+    border-top-color: rgba(217, 225, 239, 0.1);
+  }
+
+  .memoryBookViewShell .memoryDateDone {
+    border-color: rgba(217, 225, 239, 0.14);
+    background: rgba(40, 51, 74, 0.9);
+    color: var(--ui-ink, #edf1f7);
+  }
+
+  .memoryBookViewShell .memoryBookmarks,
+  .memoryBookViewShell .memoryViewControls {
+    border-color: rgba(217, 225, 239, 0.12);
+    background: rgba(24, 32, 48, 0.8);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  }
+
+  .memoryBookViewShell .memoryBookmarks button:hover {
+    background: rgba(255, 255, 255, 0.07);
+    color: #f0f4fb;
+  }
+
+  .memoryBookViewShell .memoryBookmarks button.active,
+  .memoryBookViewShell .memoryViewControls button.active {
+    border-color: rgba(143, 164, 211, 0.28);
+    background: rgba(45, 58, 84, 0.96);
+    color: #dbe5f9;
+    box-shadow: 0 2px 8px rgba(4, 8, 18, 0.3);
+  }
+
+  .memoryBookViewShell .memoryBookmarks strong {
+    background: rgba(217, 225, 239, 0.1);
+    color: #9da8bc;
+  }
+
+  .memoryBookViewShell .memoryBookmarks button.active strong {
+    background: rgba(143, 164, 211, 0.22);
+    color: #e6eefc;
+  }
+}
+
+/* --------------------------------------------------------------------------
+ * 7. Responsive breakpoints & reduced motion
+ * -------------------------------------------------------------------------- */
+@media (max-width: 980px) {
+  .memoryBookViewShell .memoryBookToolbar {
+    flex-wrap: wrap;
+  }
+
+  .memoryBookViewShell .memoryToolbarDivider {
+    display: none;
+  }
+}
+
+@media (max-width: 700px) {
+  .memoryBookViewShell .memoryBookToolbar {
+    width: calc(100% - 24px);
+    padding: 6px;
+  }
+
+  .memoryBookViewShell .memorySearch {
+    flex: 1 1 100%;
+  }
+
+  .memoryBookViewShell .memoryDateFilterControl {
+    position: static;
+  }
+
+  .memoryBookViewShell .memoryDateFilters.memoryDatePopover {
+    right: 6px;
+    left: 6px;
+    width: auto;
+    max-width: none;
+  }
+
+  .memoryBookViewShell .memoryDatePopoverFields {
+    grid-template-columns: 1fr;
+  }
+
+  .memoryBookViewShell .memoryBookmarks {
+    top: 54px;
+    justify-content: flex-start;
+    overflow-x: auto;
+    padding: 3px;
+  }
+
+  .editorShell .themePanel .themePanelTitleRow,
+  .editorShell .presetVoicePanel .presetVoiceTitleRow {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .editorShell .themePanel .themePanelTitleActions,
+  .editorShell .presetVoicePanel .presetVoiceTitleActions {
+    justify-content: flex-start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .memoryBookViewShell .memoryBackButton,
+  .memoryBookViewShell .memoryIconButton,
+  .memoryBookViewShell .memorySearch,
+  .memoryBookViewShell .memoryBookToolbar .memorySelectTrigger,
+  .memoryBookViewShell .memoryToolButton,
+  .memoryBookViewShell .memoryDateAction,
+  .memoryBookViewShell .memoryDateDone,
+  .memoryBookViewShell .memoryBookmarks button,
+  .memoryBookViewShell .memoryViewControls button,
+  .editorShell .themePanel .uiThemeCard,
+  .editorShell .themePanel .themeCardDelete,
+  .editorShell .moodPanel .moodScaleOption,
+  .editorShell .presetVoicePanel .presetVoiceSearch,
+  .editorShell .presetVoicePanel .presetVoiceSearchClear,
+  .editorShell .presetVoicePanel .presetVoiceLine {
+    transition: none;
+  }
+}

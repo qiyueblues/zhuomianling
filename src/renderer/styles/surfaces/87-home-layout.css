@@ -132,6 +132,49 @@
   padding: 14px 18px 16px;
 }
 
+/* Full-Page Centered Welcome When No Pets Exist */
+.homeShell .workspace.emptyOnboarding {
+  display: flex;
+  flex: 1;
+  width: 100%;
+  max-width: 1420px;
+  min-height: 0;
+  margin: 0 auto;
+  padding: 14px 18px 16px;
+}
+
+.homeShell .workspace.emptyOnboarding .selectorGuideStage {
+  flex: 1;
+  gap: 22px;
+  padding: 40px 28px;
+}
+
+.homeShell .workspace.emptyOnboarding .selectorGuideVisual {
+  width: min(292px, 76%);
+}
+
+.homeShell .workspace.emptyOnboarding .selectorGuideCopy {
+  max-width: 420px;
+}
+
+.homeShell .workspace.emptyOnboarding .selectorGuideCopy h2 {
+  font-size: 24px;
+}
+
+.homeShell .workspace.emptyOnboarding .selectorGuideActions {
+  margin-top: 4px;
+  gap: 10px;
+}
+
+.homeShell .workspace.emptyOnboarding .selectorGuideActions .primaryAction,
+.homeShell .workspace.emptyOnboarding .selectorGuideActions .secondaryAction {
+  min-height: 40px;
+  padding: 0 20px;
+  border-radius: 12px;
+  font-size: 13.5px;
+  font-weight: 720;
+}
+
 .homeShell .selectorPane {
   display: flex;
   flex-direction: column;
@@ -361,6 +404,169 @@
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: rgba(76, 92, 112, 0.24) transparent;
+}
+
+/* Keep welcome / loading / error placeholder strictly centered inside homeShell */
+.homeShell .stagePane.selectorGuideStage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  gap: 20px;
+  padding: 32px;
+  overflow: hidden;
+  text-align: center;
+  background:
+    radial-gradient(ellipse 62% 58% at 50% 42%, rgba(255, 255, 255, 0.96), transparent 72%),
+    radial-gradient(circle at 26% 24%, rgba(125, 106, 199, 0.13), transparent 52%),
+    radial-gradient(circle at 76% 76%, rgba(56, 189, 248, 0.13), transparent 54%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.88), rgba(242, 246, 253, 0.8));
+}
+
+.homeShell .stagePane.selectorGuideStage::before {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  content: "";
+  background-image: radial-gradient(rgba(30, 41, 59, 0.075) 1px, transparent 1px);
+  background-size: 24px 24px;
+  -webkit-mask-image: radial-gradient(ellipse 64% 64% at 50% 48%, rgba(0, 0, 0, 0.5), transparent 80%);
+  mask-image: radial-gradient(ellipse 64% 64% at 50% 48%, rgba(0, 0, 0, 0.5), transparent 80%);
+}
+
+.homeShell .stagePane.selectorGuideStage > * {
+  position: relative;
+  z-index: 1;
+}
+
+.homeShell .selectorGuideVisual {
+  width: min(260px, 76%);
+  margin: 0 auto;
+}
+
+.selectorGuideAvatarFan {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 112px;
+  padding: 8px 14px;
+}
+
+.selectorGuideAvatarFan::before {
+  position: absolute;
+  width: 240px;
+  height: 110px;
+  border-radius: 999px;
+  background:
+    radial-gradient(circle at 32% 50%, rgba(168, 85, 247, 0.18), transparent 62%),
+    radial-gradient(circle at 68% 50%, rgba(56, 189, 248, 0.2), transparent 62%);
+  filter: blur(22px);
+  pointer-events: none;
+  content: "";
+}
+
+.selectorGuideAvatarCard {
+  position: relative;
+  display: grid;
+  width: 82px;
+  height: 82px;
+  place-items: center;
+  overflow: hidden;
+  padding: 0;
+  border: 3px solid rgba(255, 255, 255, 0.96);
+  border-radius: 22px;
+  background: linear-gradient(135deg, #d8cff8, #93c5fd);
+  color: #ffffff;
+  font-size: 22px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow:
+    0 14px 30px rgba(28, 39, 54, 0.14),
+    0 2px 6px rgba(28, 39, 54, 0.08);
+  transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.selectorGuideAvatarCard img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.selectorGuideAvatarFan.count-2 .slot-0 {
+  margin-right: -12px;
+  transform: rotate(-7deg) translateY(3px);
+  z-index: 1;
+}
+
+.selectorGuideAvatarFan.count-2 .slot-1 {
+  margin-left: -12px;
+  transform: rotate(7deg) translateY(-2px);
+  z-index: 2;
+}
+
+.selectorGuideAvatarFan.count-3 .slot-0 {
+  margin-right: -18px;
+  transform: rotate(-10deg) translateY(8px);
+  z-index: 1;
+}
+
+.selectorGuideAvatarFan.count-3 .slot-1 {
+  width: 90px;
+  height: 90px;
+  border-radius: 24px;
+  transform: translateY(-6px);
+  z-index: 3;
+}
+
+.selectorGuideAvatarFan.count-3 .slot-2 {
+  margin-left: -18px;
+  transform: rotate(10deg) translateY(8px);
+  z-index: 2;
+}
+
+.selectorGuideAvatarCard:hover,
+.selectorGuideAvatarCard:focus-visible {
+  z-index: 5 !important;
+  border-color: #ffffff;
+  transform: translateY(-10px) scale(1.07) rotate(0deg) !important;
+  box-shadow:
+    0 20px 38px rgba(0, 122, 255, 0.22),
+    0 4px 10px rgba(28, 39, 54, 0.1);
+  outline: none;
+}
+
+.selectorGuideAvatarCard:focus-visible {
+  outline: 3px solid rgba(0, 122, 255, 0.34);
+  outline-offset: 3px;
+}
+
+.homeShell .selectorGuideCopy {
+  max-width: 360px;
+  gap: 8px;
+  margin: 0 auto;
+}
+
+.homeShell .selectorGuideCopy h2 {
+  font-size: 21px;
+  font-weight: 780;
+  letter-spacing: -0.02em;
+}
+
+.homeShell .selectorGuideCopy p {
+  font-size: 13px;
+  font-weight: 560;
+  line-height: 1.62;
+  color: var(--ui-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .selectorGuideAvatarCard {
+    transition: none;
+  }
 }
 
 .homeShell .stageToolbar {

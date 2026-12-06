@@ -305,24 +305,24 @@ export function PresetVoicePanel({
     </p> : null}
 
     <div className="presetVoiceToolbar">
-      <div className="presetVoiceFilters" role="group" aria-label="台词类型筛选">
+      <div className="editorSegmented presetVoiceFilters" role="group" aria-label="台词类型筛选">
         {([
-          ["all", `全部 ${overview?.summary.total ?? 0}`],
-          ["event-line", `事件 ${overview?.summary.eventTotal ?? 0}`],
-          ["mood-enter-line", `心情 ${overview?.summary.moodTotal ?? 0}`]
-        ] as const).map(([value, label]) => <button
-          className={filter === value ? "secondaryAction active" : "secondaryAction"}
+          ["all", "全部", overview?.summary.total ?? 0],
+          ["event-line", "事件", overview?.summary.eventTotal ?? 0],
+          ["mood-enter-line", "心情", overview?.summary.moodTotal ?? 0]
+        ] as const).map(([value, label, count]) => <button
+          className={filter === value ? "editorSegmentOption active" : "editorSegmentOption"}
           type="button"
           key={value}
           aria-pressed={filter === value}
           onClick={() => setFilter(value)}
-        >{label}</button>)}
+        ><span>{label}</span><em className="presetVoiceFilterCount">{count}</em></button>)}
       </div>
-      <label className="presetVoiceSearch">
-        <Search size={16} aria-hidden="true" />
-        <span className="srOnly">搜索台词</span>
+      <div className="presetVoiceSearch">
+        <Search size={15} aria-hidden="true" />
         <input aria-label="搜索台词" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜索台词或事件" />
-      </label>
+        {query ? <button className="presetVoiceSearchClear" type="button" aria-label="清除搜索" onClick={() => setQuery("")}><X size={13} aria-hidden="true" /></button> : null}
+      </div>
     </div>
 
     <div className="presetVoiceGroups" aria-busy={loading}>

@@ -62,9 +62,11 @@ function removePetLineAt(previousLines: PetLine[], index: number): PetLine[] {
 }
 
 function AutoGrowEventLineTextarea({
+  ariaLabel,
   value,
   onChange
 }: {
+  ariaLabel: string;
   value: string;
   onChange: (value: string) => void;
 }): JSX.Element {
@@ -84,6 +86,7 @@ function AutoGrowEventLineTextarea({
   return (
     <textarea
       value={value}
+      aria-label={ariaLabel}
       placeholder="触发事件时随机选择一条"
       ref={textareaRef}
       rows={1}
@@ -117,6 +120,16 @@ export function EventLinesPanel({
     eventLabels.filter((_, index) => index % 2 === 0),
     eventLabels.filter((_, index) => index % 2 === 1)
   ];
+  const configuredEventCount = eventLabels.filter((event) => {
+    const eventDraft = draft.events.find((draftEvent) => draftEvent.event === event.id);
+    if (!eventDraft) {
+      return false;
+    }
+    return Boolean(
+      eventDraft.source ||
+      eventDraft.lines.some((line) => getPetLineText(line).trim())
+    );
+  }).length;
 
   useEffect(() => {
     const nextDraft = createEventSettingsDraft(pet);
@@ -239,15 +252,20 @@ export function EventLinesPanel({
           <h2>事件配置</h2>
           <p>为加载、点击、拖拽、穿透、关闭等事件绑定动作 / 表情和候选台词。</p>
         </div>
+        <span className="eventSummaryBadge">
+          {configuredEventCount} / {eventLabels.length} 已配置
+        </span>
       </div>
 
       {!hasExpressionSources ? (
-        <div className="settingsHint">
-          <Smile size={16} />
+        <div className="settingsHint eventSettingsHint">
+          <Smile size={15} aria-hidden="true" />
           <span>当前还没有可绑定的动作 / 表情源。请先在 Live2D 导入页保存模型。</span>
         </div>
       ) : null}
-      {previewMessage ? <p className="eventPreviewMessage">{previewMessage}</p> : null}
+      {previewMessage ? (
+        <p className="eventPreviewMessage" role="status" aria-live="polite">{previewMessage}</p>
+      ) : null}
 
       <div className="eventGrid">
         {eventColumns.map((columnEvents, columnIndex) => (
@@ -295,7 +313,11 @@ export function EventLinesPanel({
                       <AppleSelect
                         value={selectedSourceKind === "motion" && selectedSource ? getSourceValue(selectedSource) : ""}
                         ariaLabel={`${event.label} 动作`}
-                        className="eventExpressionSelect"
+                        className={
+                          selectedSourceKind === "motion" && selectedSource
+                            ? "eventExpressionSelect hasValue"
+                            : "eventExpressionSelect"
+                        }
                         menuBoundarySelector=".eventTile"
                         placeholder="动作"
                         options={[
@@ -315,7 +337,11 @@ export function EventLinesPanel({
                       <AppleSelect
                         value={selectedSourceKind === "expression" && selectedSource ? getSourceValue(selectedSource) : ""}
                         ariaLabel={`${event.label} 表情`}
-                        className="eventExpressionSelect"
+                        className={
+                          selectedSourceKind === "expression" && selectedSource
+                            ? "eventExpressionSelect hasValue"
+                            : "eventExpressionSelect"
+                        }
                         menuBoundarySelector=".eventTile"
                         placeholder="表情"
                         options={[
@@ -356,15 +382,27 @@ export function EventLinesPanel({
                   ) : null}
                   <div className="eventLinesField">
                     <div className="eventLinesHeader">
-                      <span>
-                        候选台词
-                        <em>{candidateLineCount} 条</em>
-                        {presetTargets.length ? <em className="eventPresetVoiceCoverage">语音 {readyPresetCount} / {presetTargets.length}</em> : null}
-                      </span>
+                      <div className="eventLinesMeta">
+                        <span className="eventLinesTitle">候选台词</span>
+                        <span className="eventLinesBadgeGroup">
+                          <em className="eventLineCountBadge">{candidateLineCount} 条</em>
+                          {presetTargets.length ? (
+                            <em
+                              className={
+                                readyPresetCount === presetTargets.length
+                                  ? "eventPresetVoiceCoverage ready"
+                                  : "eventPresetVoiceCoverage"
+                              }
+                            >
+                              语音 {readyPresetCount}/{presetTargets.length}
+                            </em>
+                          ) : null}
+                        </span>
+                      </div>
                       <div className="eventLinesHeaderActions">
-                        <span className="eventSubtitleToggle">
+                        <label className="eventSubtitleToggle" title={`${event.label}触发时显示台词气泡`}>
                           <span>显示气泡</span>
-                          <label className="settingsSwitch" title={`${event.label}触发时显示台词气泡`}>
+                          <span className="settingsSwitch">
                             <input
                               type="checkbox"
                               checked={eventDraft?.showSubtitle !== false}
@@ -376,8 +414,9 @@ export function EventLinesPanel({
                               }
                             />
                             <span aria-hidden="true" />
-                          </label>
-                        </span>
+                          </span>
+                        </label>
+                        <span className="eventLinesActionDivider" aria-hidden="true" />
                         <button
                           className="eventAddLineButton"
                           type="button"
@@ -387,8 +426,8 @@ export function EventLinesPanel({
                             })
                           }
                         >
-                          <Plus size={14} />
-                          新增
+                          <Plus size={13} aria-hidden="true" />
+                          <span>新增</span>
                         </button>
                       </div>
                     </div>
@@ -400,6 +439,7 @@ export function EventLinesPanel({
                         return (
                           <div className="eventLineItem" key={`${event.id}-line-${index}`}>
                             <AutoGrowEventLineTextarea
+                              ariaLabel={`${event.label} 候选台词 ${index + 1}`}
                               value={lineText}
                               onChange={(value) =>
                                 updateEvent(event.id, {
@@ -419,7 +459,7 @@ export function EventLinesPanel({
                                 })
                               }
                             >
-                              <X size={14} />
+                              <X size={13} aria-hidden="true" />
                             </button>
                           </div>
                         );

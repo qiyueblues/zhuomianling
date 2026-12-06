@@ -1,6 +1,5 @@
-import { ChevronDown, Play, Shuffle, X } from "lucide-react";
+import { ChevronDown, Lock, Play, Search, Shuffle, X } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { Live2DImportedSource } from "../../../shared/types/live2dImport";
 import { AI_PROMPT_LIMITS } from "../../../shared/aiContract";
 import type {
   LocalPetSaveResult,
@@ -303,6 +302,9 @@ export function ExpressionPanel({
   );
   const [saving, setSaving] = useState(false);
   const [activeSourceKind, setActiveSourceKind] = useState<MappingRowDraft["sourceKind"]>("motion");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [boundOnly, setBoundOnly] = useState(false);
+  const [pinnedRowIds, setPinnedRowIds] = useState<Set<string>>(() => new Set());
   const [expressionSelectionMode, setExpressionSelectionMode] = useState(
     pet.expressionSelectionMode ?? "semantic"
   );
@@ -329,8 +331,51 @@ export function ExpressionPanel({
     }),
     { motion: 0, expression: 0 } as Record<MappingRowDraft["sourceKind"], number>
   );
-  const visibleMappingRows = mappingRows.filter((row) => row.sourceKind === activeSourceKind);
+  const boundKindCounts = mappingRows.reduce(
+    (counts, row) => ({
+      ...counts,
+      [row.sourceKind]: counts[row.sourceKind] + (row.mappingKey.trim() ? 1 : 0)
+    }),
+    { motion: 0, expression: 0 } as Record<MappingRowDraft["sourceKind"], number>
+  );
+  const totalBoundCount = boundKindCounts.motion + boundKindCounts.expression;
+  const activeKindRows = mappingRows.filter((row) => row.sourceKind === activeSourceKind);
+  const activeBoundCount = boundKindCounts[activeSourceKind];
+  const normalizedSearchQuery = searchQuery.trim().toLowerCase();
+  const hasActiveFilter = Boolean(normalizedSearchQuery || boundOnly);
+  const visibleMappingRows = activeKindRows.filter((row) => {
+    if (pinnedRowIds.has(row.id)) {
+      return true;
+    }
+
+    if (boundOnly && !row.mappingKey.trim()) {
+      return false;
+    }
+
+    if (!normalizedSearchQuery) {
+      return true;
+    }
+
+    return (
+      row.sourceFileName.toLowerCase().includes(normalizedSearchQuery) ||
+      row.mappingKey.toLowerCase().includes(normalizedSearchQuery) ||
+      row.description.toLowerCase().includes(normalizedSearchQuery)
+    );
+  });
+  const visibleRowIds = new Set(visibleMappingRows.map((row) => row.id));
+  const hiddenInvalidCount = randomMode
+    ? 0
+    : [...validation.invalidRowIds].filter((rowId) => !visibleRowIds.has(rowId)).length;
   const activeSourceLabel = activeSourceKind === "motion" ? "动作" : "表情";
+  const randomScopeLabel =
+    expressionRandomScope === "motion"
+      ? "动作"
+      : expressionRandomScope === "expression"
+        ? "表情"
+        : "全部";
+  const descriptionLimitExceeded =
+    !randomMode &&
+    savedDescriptionCharacters > AI_PROMPT_LIMITS.expressionDescriptionsTotalCharacters;
   const randomScopeCounts = sourceKindCounts;
   const randomScopeTotal = randomScopeCounts.motion + randomScopeCounts.expression;
   const selectedRandomScopeCount =
@@ -350,6 +395,7 @@ export function ExpressionPanel({
     const nextRows = createExpressionMappingRows(pet);
 
     setMappingRows(nextRows);
+    setPinnedRowIds((current) => (current.size ? new Set() : current));
     setActiveSourceKind((current) => getPreferredSourceKind(nextRows, current));
     setExpressionSelectionMode(pet.expressionSelectionMode ?? "semantic");
     setExpressionRandomScope(pet.expressionRandomScope ?? "all");
@@ -358,6 +404,31 @@ export function ExpressionPanel({
     setSaveResult(undefined);
     onDirtyChange(false);
   }, [onDirtyChange, pet]);
+
+  useEffect(() => {
+    setSearchQuery("");
+    setBoundOnly(false);
+    setPinnedRowIds((current) => (current.size ? new Set() : current));
+  }, [pet.id]);
+
+  useEffect(() => {
+    setPinnedRowIds((current) => (current.size ? new Set() : current));
+  }, [activeSourceKind, boundOnly, searchQuery]);
+
+  useEffect(() => {
+    if (!randomDialogOpen) {
+      return;
+    }
+
+    const closeOnEscape = (event: KeyboardEvent): void => {
+      if (event.key === "Escape") {
+        setRandomDialogOpen(false);
+      }
+    };
+
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [randomDialogOpen]);
 
   useEffect(() => {
     return window.desktopPet?.petWindow.onSourcePreviewFinished(({ id }) => {
@@ -394,6 +465,16 @@ export function ExpressionPanel({
   };
 
   const updateMappingRow = (id: string, nextDraft: Partial<MappingRowDraft>): void => {
+    if (hasActiveFilter) {
+      setPinnedRowIds((current) => {
+        if (current.has(id)) {
+          return current;
+        }
+        const next = new Set(current);
+        next.add(id);
+        return next;
+      });
+    }
     setMappingRows((rows) =>
       rows.map((row) => (row.id === id ? { ...row, ...nextDraft } : row))
     );
@@ -455,6 +536,7 @@ export function ExpressionPanel({
     setSaveResult(result);
 
     if (result?.ok) {
+      setPinnedRowIds((current) => (current.size ? new Set() : current));
       onDirtyChange(false);
 
       if (result.pet) {
@@ -485,6 +567,33 @@ export function ExpressionPanel({
     onDirtyChange(true);
   };
 
+  const clearFilters = (): void => {
+    setSearchQuery("");
+    setBoundOnly(false);
+    setPinnedRowIds((current) => (current.size ? new Set() : current));
+  };
+
+  const revealHiddenInvalidRows = (): void => {
+    const hasHiddenInvalidInActiveKind = mappingRows.some(
+      (row) =>
+        row.sourceKind === activeSourceKind &&
+        validation.invalidRowIds.has(row.id) &&
+        !visibleRowIds.has(row.id)
+    );
+    setSearchQuery("");
+    setBoundOnly(false);
+    setPinnedRowIds((current) => (current.size ? new Set() : current));
+    if (hasHiddenInvalidInActiveKind) {
+      return;
+    }
+    const firstHiddenInvalidRow = mappingRows.find(
+      (row) => validation.invalidRowIds.has(row.id) && !visibleRowIds.has(row.id)
+    );
+    if (firstHiddenInvalidRow && firstHiddenInvalidRow.sourceKind !== activeSourceKind) {
+      setActiveSourceKind(firstHiddenInvalidRow.sourceKind);
+    }
+  };
+
   return (
     <div className="editorPanel expressionMappingPanel">
       <div className="panelTitleRow">
@@ -496,66 +605,155 @@ export function ExpressionPanel({
           className={randomMode ? "mappingRandomToggle active" : "mappingRandomToggle"}
           type="button"
           title="随机表现"
+          aria-pressed={randomMode}
           onClick={openRandomDialog}
         >
-          <Shuffle size={16} />
-          随机
+          <Shuffle size={15} aria-hidden="true" />
+          <span>随机</span>
+          {randomMode ? <span className="mappingRandomDot" aria-hidden="true" /> : null}
         </button>
+      </div>
+
+      {randomMode ? (
+        <div className="mappingRandomBanner" role="status" aria-live="polite">
+          <span className="mappingRandomBannerIcon" aria-hidden="true">
+            <Lock size={15} />
+          </span>
+          <div className="mappingRandomBannerCopy">
+            <strong>随机表现已开启，映射编辑已锁定</strong>
+            <span>
+              当前范围：{randomScopeLabel}（{selectedRandomScopeCount} 个）。AI 回复时将随机播放，仍可点击「预览」测试源文件。
+            </span>
+          </div>
+          <div className="mappingRandomBannerActions">
+            <button className="secondaryAction compact" type="button" onClick={openRandomDialog}>
+              调整范围
+            </button>
+            <button className="secondaryAction compact" type="button" onClick={disableRandomMode}>
+              关闭随机
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      <div className="mappingToolbar">
+        <div className="editorSegmented mappingSourceSwitch" role="group" aria-label="源文件类型">
+          <button
+            className={
+              activeSourceKind === "motion"
+                ? "editorSegmentOption mappingSourceButton active"
+                : "editorSegmentOption mappingSourceButton"
+            }
+            type="button"
+            aria-pressed={activeSourceKind === "motion"}
+            onClick={() => setActiveSourceKind("motion")}
+          >
+            <span>动作</span>
+            <strong className="mappingCountBadge">{sourceKindCounts.motion}</strong>
+          </button>
+          <button
+            className={
+              activeSourceKind === "expression"
+                ? "editorSegmentOption mappingSourceButton active"
+                : "editorSegmentOption mappingSourceButton"
+            }
+            type="button"
+            aria-pressed={activeSourceKind === "expression"}
+            onClick={() => setActiveSourceKind("expression")}
+          >
+            <span>表情</span>
+            <strong className="mappingCountBadge">{sourceKindCounts.expression}</strong>
+          </button>
+        </div>
+
+        <div className="mappingFilterControls">
+          <div className="mappingSearchField">
+            <Search size={14} className="mappingSearchIcon" aria-hidden="true" />
+            <input
+              type="search"
+              className="mappingSearchInput"
+              value={searchQuery}
+              placeholder="搜索文件名、key 或描述"
+              aria-label="筛选动作或表情"
+              onChange={(event) => setSearchQuery(event.target.value)}
+            />
+            {searchQuery ? (
+              <button
+                type="button"
+                className="mappingSearchClear"
+                aria-label="清空搜索"
+                title="清空搜索"
+                onClick={() => setSearchQuery("")}
+              >
+                <X size={13} aria-hidden="true" />
+              </button>
+            ) : null}
+          </div>
+
+          <button
+            type="button"
+            className={boundOnly ? "mappingBoundToggle active" : "mappingBoundToggle"}
+            aria-pressed={boundOnly}
+            onClick={() => setBoundOnly((current) => !current)}
+          >
+            <span>仅看已绑定</span>
+            <strong className="mappingCountBadge">{activeBoundCount}</strong>
+          </button>
+        </div>
       </div>
 
       <div className="mappingMetaRow">
-        <p className="mappingSourceSummary">
-          {pet.modelPath
-            ? `已自动识别：${sourceKindCounts.motion} 个动作 · ${sourceKindCounts.expression} 个表情`
-            : "导入 Live2D 模型后会自动识别动作和表情。"}
-        </p>
-        {randomMode ? (
-          <p className="mappingRandomStatus">
-            随机：
-            {expressionRandomScope === "motion" ? "动作" : expressionRandomScope === "expression" ? "表情" : "全部"}
-            · {selectedRandomScopeCount} 个（编辑已锁定）
+        <div className="mappingMetaLead">
+          <p className="mappingSourceSummary">
+            {pet.modelPath
+              ? `已自动识别 ${sourceKindCounts.motion} 动作 · ${sourceKindCounts.expression} 表情 · 已绑定 ${totalBoundCount} 项`
+              : "导入 Live2D 模型后会自动识别动作和表情。"}
           </p>
-        ) : previewMessage ? <p className="mappingPreviewMessage">{previewMessage}</p> : null}
-      </div>
-
-      <div className="mappingSourceSwitch" aria-label="源文件类型">
-        <button
-          className={activeSourceKind === "motion" ? "mappingSourceButton active" : "mappingSourceButton"}
-          type="button"
-          aria-pressed={activeSourceKind === "motion"}
-          onClick={() => setActiveSourceKind("motion")}
-        >
-          <span>动作</span>
-          <strong>{sourceKindCounts.motion}</strong>
-        </button>
-        <button
-          className={activeSourceKind === "expression" ? "mappingSourceButton active" : "mappingSourceButton"}
-          type="button"
-          aria-pressed={activeSourceKind === "expression"}
-          onClick={() => setActiveSourceKind("expression")}
-        >
-          <span>表情</span>
-          <strong>{sourceKindCounts.expression}</strong>
-        </button>
+          {hasActiveFilter && activeKindRows.length > 0 ? (
+            <span className="mappingFilterStat">
+              显示 {visibleMappingRows.length} / {activeKindRows.length}
+              <button type="button" className="mappingInlineLink" onClick={clearFilters}>
+                重置
+              </button>
+            </span>
+          ) : null}
+        </div>
+        {hiddenInvalidCount > 0 ? (
+          <p className="mappingHiddenErrorHint" role="alert">
+            另有 {hiddenInvalidCount} 项映射 key 有误
+            <button type="button" className="mappingInlineLink danger" onClick={revealHiddenInvalidRows}>
+              定位查看
+            </button>
+          </p>
+        ) : previewMessage ? (
+          <p className="mappingPreviewMessage" role="status" aria-live="polite">{previewMessage}</p>
+        ) : null}
       </div>
 
       <div className={randomMode ? "mappingEditArea randomLocked" : "mappingEditArea"}>
         <div className="mappingHeaderRow" aria-hidden="true">
           <span>源文件</span>
-          <span>预览</span>
+          <span className="mappingHeaderCenter">预览</span>
           <span>映射 key</span>
           <span>{activeSourceLabel}描述</span>
         </div>
 
         <div className="mappingList">
         {visibleMappingRows.length ? visibleMappingRows.map((row) => {
+          const bound = Boolean(row.mappingKey.trim());
           const invalid = !randomMode && validation.invalidRowIds.has(row.id);
+          const rowClassName = [
+            "mappingRow",
+            bound ? "bound" : "",
+            invalid ? "invalid" : ""
+          ].filter(Boolean).join(" ");
 
           return (
-          <div className={invalid ? "mappingRow invalid" : "mappingRow"} key={row.id}>
+          <div className={rowClassName} key={row.id}>
             <input
               className="expressionSourceInput"
               value={row.sourceFileName}
+              title={row.sourceFileName}
               readOnly
               disabled={randomMode}
               placeholder="导入后显示源文件"
@@ -568,7 +766,7 @@ export function ExpressionPanel({
               title="在桌面桌宠中预览"
               onClick={() => void previewSource(row)}
             >
-              <Play size={14} fill="currentColor" aria-hidden="true" />
+              <Play size={12} fill="currentColor" aria-hidden="true" />
               预览
             </button>
             <MappingKeyInput
@@ -586,12 +784,19 @@ export function ExpressionPanel({
             />
             {invalid ? (
               <span className="mappingRowErrorIcon" title="映射 key 只能填写英文且不能重复" aria-label="映射 key 错误">
-                <X size={14} />
+                <X size={13} aria-hidden="true" />
               </span>
             ) : null}
           </div>
           );
-        }) : (
+        }) : activeKindRows.length > 0 && hasActiveFilter ? (
+          <div className="mappingEmptyState filtered">
+            <span>没有符合筛选条件的{activeSourceLabel}。</span>
+            <button className="secondaryAction compact" type="button" onClick={clearFilters}>
+              清空筛选
+            </button>
+          </div>
+        ) : (
           <div className="mappingEmptyState">
             {pet.modelPath ? `没有识别到${activeSourceLabel}源文件。` : "导入模型后显示源文件。"}
           </div>
@@ -650,7 +855,7 @@ export function ExpressionPanel({
       ) : null}
 
       {!randomMode ? (
-        <p className="panelSubtleNote">
+        <p className={descriptionLimitExceeded ? "panelSubtleNote mappingCharNote overLimit" : "panelSubtleNote mappingCharNote"}>
           已填写描述 {savedDescriptionCharacters}/{AI_PROMPT_LIMITS.expressionDescriptionsTotalCharacters} 字符；单项最多 {AI_PROMPT_LIMITS.expressionDescriptionCharacters} 字符。
         </p>
       ) : null}

@@ -1,3 +1,4 @@
+import { RotateCcw } from "lucide-react";
 import { useEffect, useState, type CSSProperties } from "react";
 import type { LocalPetSaveResult, PetDefinition } from "../../../shared/types/pet";
 import {
@@ -135,7 +136,7 @@ export function QuickActionsPanel({
   };
 
   return (
-    <div className="editorPanel">
+    <div className="editorPanel quickActionsEditorPanel">
       <div className="panelTitleRow">
         <div>
           <h2>快捷操作</h2>
@@ -162,10 +163,11 @@ export function QuickActionsPanel({
                 });
               }}
             >
-              恢复 100%
+              <RotateCcw size={13} aria-hidden="true" />
+              <span>恢复 100%</span>
             </button>
           </div>
-          <div className="desktopScaleRangeControl">
+          <div className="desktopScaleRangeControl quickActionSliderRow">
             <span aria-hidden="true">70%</span>
             <input
               id="desktop-pet-scale"
@@ -196,13 +198,15 @@ export function QuickActionsPanel({
               }}
             />
             <span aria-hidden="true">150%</span>
-            <strong aria-live="polite">{Math.round(selectedDesktopScale * 100)}%</strong>
+            <strong className="quickActionValuePill" aria-live="polite">
+              {Math.round(selectedDesktopScale * 100)}%
+            </strong>
           </div>
           <p className="settingsFieldNote" id="desktop-pet-scale-note">
             可调范围 70%–150%，每档 5%；屏幕空间不足时会自动等比缩小。
           </p>
         </fieldset>
-        <fieldset className="settingsField">
+        <fieldset className="settingsField quickActionOpacityField">
           <legend>点击穿透</legend>
           <div className="quickActionFieldHeader">
             <p>开启穿透时，聊天框会关闭，桌宠会保持可见但不遮挡后方文字。</p>
@@ -210,7 +214,8 @@ export function QuickActionsPanel({
           <label className="quickActionRangeLabel" htmlFor="click-through-opacity">
             穿透后透明度
           </label>
-          <div className="rangeControl">
+          <div className="rangeControl quickActionSliderRow">
+            <span aria-hidden="true">20%</span>
             <input
               id="click-through-opacity"
               className="editorSlider"
@@ -236,14 +241,17 @@ export function QuickActionsPanel({
                 });
               }}
             />
-            <strong>{Math.round(selectedOpacity * 100)}%</strong>
+            <span aria-hidden="true">100%</span>
+            <strong className="quickActionValuePill" aria-live="polite">
+              {Math.round(selectedOpacity * 100)}%
+            </strong>
           </div>
           <p className="settingsFieldNote" id="click-through-opacity-note">
             数值越低，开启穿透后越容易看清桌宠后方的内容。
           </p>
         </fieldset>
         <div className="settingsToggleRow">
-          <div>
+          <div className="quickActionToggleCopy">
             <h3>鼠标光标跟随</h3>
             <p>开启后，模型会随桌面鼠标光标转头和移动视线；关闭不影响拖拽。</p>
           </div>
@@ -266,8 +274,14 @@ export function QuickActionsPanel({
             <span aria-hidden="true" />
           </button>
         </div>
-        <PanelSaveActions onSave={() => void saveQuickActions()} saving={saving} result={result} />
       </section>
+
+      <PanelSaveActions
+        onSave={() => void saveQuickActions()}
+        saving={saving}
+        result={result}
+        saved={Boolean(result?.ok)}
+      />
     </div>
   );
 }
