@@ -14,11 +14,18 @@ vi.mock("../config/petConfigStore", () => ({
   testLocalPetVoiceModelConnection: vi.fn(), validateReferenceAudioDuration: vi.fn()
 }));
 vi.mock("../ai/aiSettings", () => ({
-  deleteAiConnectionWhilePetConfigLocked: vi.fn(), listAiModels: vi.fn(), saveAiConnectionWhilePetConfigLocked: vi.fn(), testAiOutputCapability: vi.fn()
+  deleteAiConnectionWhilePetConfigLocked: vi.fn(),
+  getAiConnectionConfig: vi.fn(),
+  listAiConnectionSummaries: vi.fn(async () => []),
+  listAiModels: vi.fn(),
+  saveAiConnectionWhilePetConfigLocked: vi.fn(),
+  testAiOutputCapability: vi.fn()
 }));
 // TIMED DIAGNOSTICS TEST MODULE: screen-vision capability import coverage.
 vi.mock("../screen/ScreenVisionConnectionStore", () => ({
   clearChatVisionCapabilityWhilePetConfigLocked: vi.fn(),
+  getChatVisionCapability: vi.fn(),
+  isVisionCapabilityCurrent: vi.fn(() => false),
   saveChatVisionCapabilityWhilePetConfigLocked: vi.fn()
 }));
 vi.mock("../screen/ScreenVisionService", () => ({
@@ -26,11 +33,14 @@ vi.mock("../screen/ScreenVisionService", () => ({
 }));
 vi.mock("../config/live2dImportService", () => ({ validateLive2DFolder: vi.fn() }));
 
-import { beginPetPackageImport, cancelPetPackageImport, cleanupInterruptedPetPackageImports, commitPetPackageImport, listPetPackageImportAiModels, testPetPackageImportAi, testPetPackageImportVoice } from "./petPackageImportService";
+import { beginPetPackageImport, cancelPetPackageImport, cleanupInterruptedPetPackageImports, commitPetPackageImport, listPetPackageImportAiModels, reusePetPackageImportAi, testPetPackageImportAi, testPetPackageImportVoice } from "./petPackageImportService";
+import { listLocalPets } from "../config/petConfigStore";
 import { validateLive2DFolder } from "../config/live2dImportService";
-import { deleteAiConnectionWhilePetConfigLocked as deleteAiConnection, listAiModels, saveAiConnectionWhilePetConfigLocked as saveAiConnection, testAiOutputCapability } from "../ai/aiSettings";
+import { deleteAiConnectionWhilePetConfigLocked as deleteAiConnection, getAiConnectionConfig, listAiConnectionSummaries, listAiModels, saveAiConnectionWhilePetConfigLocked as saveAiConnection, testAiOutputCapability } from "../ai/aiSettings";
 import {
   clearChatVisionCapabilityWhilePetConfigLocked,
+  getChatVisionCapability,
+  isVisionCapabilityCurrent,
   saveChatVisionCapabilityWhilePetConfigLocked
 } from "../screen/ScreenVisionConnectionStore";
 import { testChatVisionDraft } from "../screen/ScreenVisionService";
@@ -336,5 +346,112 @@ describe("pet package import staging safety", () => {
     await expect(fs.access(path.join(userData, "pets", "imported", "pet.local.json"))).rejects.toThrow();
     const entries = await fs.readdir(path.join(userData, "pets"));
     expect(entries.some((name) => name.startsWith(".importing-"))).toBe(true);
+  });
+
+  it("allows skipping AI and voice during commit while preserving bundled voice resources", async () => {
+    vi.mocked(validateLive2DFolder).mockResolvedValue({ ok: true, message: "ok", entryRelativePath: "model.json", checks: [], missingFiles: [], textureCount: 0, motionCount: 0, expressionCount: 0 });
+    vi.mocked(saveAiConnection).mockClear();
+
+    const input = path.join(userData, "skip-ai-voice.zmling");
+    await createValidPackage(input, { ai: true, disabledVoiceResources: true });
+    const begun = await beginPetPackageImport(input, 15, { storeSlug: "demo-pet" });
+    expect(begun.ok, begun.message).toBe(true);
+    expect(begun.storeSlug).toBe("demo-pet");
+
+    const committed = await commitPetPackageImport(begun.sessionId!, 15, { skipAi: true, skipVoice: true });
+    expect(committed.ok, committed.message).toBe(true);
+    expect(vi.mocked(saveAiConnection)).not.toHaveBeenCalled();
+    expect(committed.pet?.voiceModelSettings?.enabled).toBe(false);
+    expect(committed.pet?.voiceModelSettings?.connected).toBe(false);
+    expect(committed.pet?.voiceModelSettings?.gptSoVitsRootPath).toBeUndefined();
+    expect(committed.pet?.voiceModelSettings?.sovitsModelPath).toContain(path.join("pets", "imported", "voice", "models", "sovits", "voice.pth"));
+    await expect(fs.access(path.join(userData, "pets", "imported", "voice", "models", "sovits", "voice.pth"))).resolves.toBeUndefined();
+  });
+
+  it("discovers reusable local AI/voice options and reuses verified AI credentials strictly in main process", async () => {
+    vi.mocked(validateLive2DFolder).mockResolvedValue({ ok: true, message: "ok", entryRelativePath: "model.json", checks: [], missingFiles: [], textureCount: 0, motionCount: 0, expressionCount: 0 });
+    const existingVoiceRoot = path.join(userData, "existing-gpt-sovits");
+    await fs.mkdir(existingVoiceRoot, { recursive: true });
+    const checkedAt = "2026-12-07T00:00:00.000Z";
+    const existingPet = {
+      id: "bocchi",
+      name: "Bocchi",
+      voiceModelSettings: { gptSoVitsRootPath: existingVoiceRoot }
+    } as never;
+    vi.mocked(listLocalPets).mockResolvedValue([existingPet]);
+    vi.mocked(listAiConnectionSummaries).mockResolvedValue([
+      {
+        petId: "bocchi",
+        providerName: "DeepSeek",
+        baseUrl: "https://api.deepseek.com",
+        model: "deepseek-chat",
+        models: [{ id: "deepseek-chat", name: "DeepSeek Chat" }],
+        hasApiKey: true
+      }
+    ]);
+    vi.mocked(getAiConnectionConfig).mockResolvedValue({
+      petId: "bocchi",
+      providerName: "DeepSeek",
+      baseUrl: "https://api.deepseek.com",
+      model: "deepseek-chat",
+      apiKey: "super-secret-key",
+      models: [{ id: "deepseek-chat", name: "DeepSeek Chat" }],
+      outputCapability: {
+        baseUrl: "https://api.deepseek.com",
+        model: "deepseek-chat",
+        mode: "json-object",
+        protocolTier: "full",
+        streaming: true,
+        confidence: "tested",
+        checkedAt,
+        probeVersion: 2
+      },
+      updatedAt: checkedAt
+    });
+    vi.mocked(getChatVisionCapability).mockResolvedValue({
+      visionInput: "tested",
+      checkedAt,
+      fingerprint: {
+        normalizedBaseUrl: "https://api.deepseek.com",
+        model: "deepseek-chat",
+        providerProtocol: "openai-compatible",
+        visionInputFormat: "image_url-data-url",
+        probeVersion: 1
+      },
+      probeVersion: 1
+    });
+    vi.mocked(isVisionCapabilityCurrent).mockReturnValue(true);
+    vi.mocked(saveAiConnection).mockResolvedValue({
+      config: { petId: "imported", providerName: "DeepSeek", baseUrl: "https://api.deepseek.com", model: "deepseek-chat", models: [{ id: "deepseek-chat", name: "DeepSeek Chat" }], hasApiKey: true },
+      test: { ok: true, message: "saved", checkedAt }
+    });
+    vi.mocked(saveChatVisionCapabilityWhilePetConfigLocked).mockResolvedValue(undefined);
+
+    const input = path.join(userData, "reuse-ai-voice.zmling");
+    await createValidPackage(input, { ai: true, disabledVoiceResources: true });
+    const begun = await beginPetPackageImport(input, 16);
+    expect(begun.ok, begun.message).toBe(true);
+    expect(begun.reusableAiConnections).toEqual([
+      { petId: "bocchi", petName: "Bocchi", providerName: "DeepSeek", baseUrl: "https://api.deepseek.com", model: "deepseek-chat" }
+    ]);
+    expect(begun.reusableVoiceRoots).toEqual([
+      { directoryPath: existingVoiceRoot, petNames: ["Bocchi"] }
+    ]);
+    // Secret must never appear in renderer payload
+    expect(JSON.stringify(begun)).not.toContain("super-secret-key");
+
+    const reused = await reusePetPackageImportAi({ sessionId: begun.sessionId!, sourcePetId: "bocchi" }, 16);
+    expect(reused.ok, reused.message).toBe(true);
+    expect(reused.message).not.toContain("super-secret-key");
+
+    const committed = await commitPetPackageImport(begun.sessionId!, 16, { skipVoice: true });
+    expect(committed.ok, committed.message).toBe(true);
+    expect(vi.mocked(saveAiConnection)).toHaveBeenCalledWith(
+      expect.objectContaining({ petId: "imported", apiKey: "super-secret-key", model: "deepseek-chat" }),
+      expect.objectContaining({ outputCapability: expect.objectContaining({ confidence: "tested" }) })
+    );
+    vi.mocked(listLocalPets).mockResolvedValue([]);
+    vi.mocked(listAiConnectionSummaries).mockResolvedValue([]);
+    vi.mocked(isVisionCapabilityCurrent).mockReturnValue(false);
   });
 });

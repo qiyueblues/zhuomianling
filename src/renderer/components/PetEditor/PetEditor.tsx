@@ -378,7 +378,14 @@ export function PetEditor({
             {activePanel === "presetVoice" ? (
               <PresetVoicePanel pet={selectedPet} onDirtyChange={setHasUnsavedChanges} />
             ) : null}
-            {activePanel === "mood" ? <MoodPanel pet={selectedPet} onSavedPet={onSavedPet} onDirtyChange={setHasUnsavedChanges} /> : null}
+            {activePanel === "mood" ? (
+              <MoodPanel
+                pet={selectedPet}
+                onSavedPet={onSavedPet}
+                onDirtyChange={setHasUnsavedChanges}
+                onOpenPresetVoice={() => changePanel("presetVoice")}
+              />
+            ) : null}
           </Suspense>
         </div>
         <div className="editorCanvasOverlayHost" id="editor-canvas-overlay" />

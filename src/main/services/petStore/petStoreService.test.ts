@@ -15,8 +15,12 @@ vi.mock("electron", () => ({
 import {
   cancelOnlinePetDownload,
   cleanupInterruptedPetStoreDownloads,
+  deleteCachedOnlinePet,
   downloadAndBeginOnlinePetImport,
+  downloadOnlinePet,
   getOnlinePetCover,
+  getPetStoreState,
+  installCachedOnlinePet,
   listOnlinePets,
   resetPetStoreServiceStateForTests
 } from "./petStoreService";
@@ -186,15 +190,33 @@ describe("petStoreService", () => {
     });
 
     const stages: string[] = [];
-    const dlRes = await downloadAndBeginOnlinePetImport(
+    const dlRes = await downloadOnlinePet(
       "demo-cat",
       1,
       (p) => stages.push(p.stage),
-      { fetchImpl: fakeFetch, nowMs: () => nowMs, beginImport }
+      { fetchImpl: fakeFetch, nowMs: () => nowMs }
     );
     expect(dlRes.ok).toBe(true);
+    expect(dlRes.cached?.slug).toBe("demo-cat");
+    expect(dlRes.cached?.petName).toBe("Demo Cat");
     expect(stages).toContain("verifying");
     expect(stages).toContain("done");
+
+    const stateAfterDownload = await getPetStoreState(1);
+    expect(stateAfterDownload.activeDownload).toBeUndefined();
+    expect(stateAfterDownload.cachedPackages).toHaveLength(1);
+    expect(stateAfterDownload.cachedPackages[0]?.slug).toBe("demo-cat");
+
+    const installRes = await installCachedOnlinePet("demo-cat", 1, { beginImport });
+    expect(installRes.ok).toBe(true);
+    expect(capturedPath).toContain(path.join("store-cache", "demo-cat.zmling"));
+    // Cache remains intact until commit deletes it (so mid-import exit never requires re-downloading)
+    await expect(fs.access(capturedPath)).resolves.toBeUndefined();
+
+    const deleted = await deleteCachedOnlinePet("demo-cat");
+    expect(deleted.ok).toBe(true);
+    expect(deleted.deletedCount).toBe(1);
+    expect(deleted.cachedPackages).toEqual([]);
     await expect(fs.access(capturedPath)).rejects.toThrow();
   });
 
@@ -261,8 +283,11 @@ describe("petStoreService", () => {
     expect(dlRes.message).toMatch(/SHA-256/);
 
     const petsDir = path.join(tempRoot, "pets");
-    const leftover = await fs.readdir(petsDir).catch(() => []);
-    expect(leftover.filter((name) => name.startsWith(".downloading-"))).toEqual([]);
+    const cacheDir = path.join(tempRoot, "store-cache");
+    const leftoverPets = await fs.readdir(petsDir).catch(() => []);
+    const leftoverCache = await fs.readdir(cacheDir).catch(() => []);
+    expect(leftoverPets.filter((name) => name.startsWith(".downloading-"))).toEqual([]);
+    expect(leftoverCache.filter((name) => name.startsWith(".downloading-"))).toEqual([]);
 
     resetPetStoreEndpointCache();
     const disabledFetch = (async () =>
@@ -281,11 +306,14 @@ describe("petStoreService", () => {
     expect(disabledList.notice).toBe("维护中");
   });
 
-  it("cleans only strict .downloading-* marker files and supports abort cancellation", async () => {
+  it("cleans only strict .downloading-* marker files and preserves completed store-cache archives", async () => {
     const petsDir = path.join(tempRoot, "pets");
+    const cacheDir = path.join(tempRoot, "store-cache");
     await fs.mkdir(petsDir, { recursive: true });
+    await fs.mkdir(cacheDir, { recursive: true });
     const safeId = "11111111-1111-4111-8111-111111111111";
     const unknownId = "22222222-2222-4222-8222-222222222222";
+    const cacheTempId = "33333333-3333-4333-8333-333333333333";
     await fs.writeFile(
       path.join(petsDir, `.downloading-${safeId}.json`),
       JSON.stringify({ kind: "zmling-store-download", operationId: safeId })
@@ -296,11 +324,19 @@ describe("petStoreService", () => {
       JSON.stringify({ kind: "other-kind", operationId: unknownId })
     );
     await fs.writeFile(path.join(petsDir, `.downloading-${unknownId}.zmling`), "keep");
+    await fs.writeFile(
+      path.join(cacheDir, `.downloading-${cacheTempId}.json`),
+      JSON.stringify({ kind: "zmling-store-download", operationId: cacheTempId })
+    );
+    await fs.writeFile(path.join(cacheDir, `.downloading-${cacheTempId}.zmling`), "partial-cache");
+    await fs.writeFile(path.join(cacheDir, "kept-pet.zmling"), "completed");
 
     await cleanupInterruptedPetStoreDownloads();
 
     await expect(fs.access(path.join(petsDir, `.downloading-${safeId}.zmling`))).rejects.toThrow();
+    await expect(fs.access(path.join(cacheDir, `.downloading-${cacheTempId}.zmling`))).rejects.toThrow();
     await expect(fs.access(path.join(petsDir, `.downloading-${unknownId}.zmling`))).resolves.toBeUndefined();
+    await expect(fs.access(path.join(cacheDir, "kept-pet.zmling"))).resolves.toBeUndefined();
 
     // Verify cancel on nonexistent download returns false
     expect(cancelOnlinePetDownload(999)).toEqual({ ok: false });

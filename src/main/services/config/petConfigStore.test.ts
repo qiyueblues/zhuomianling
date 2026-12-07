@@ -1015,4 +1015,29 @@ describe("preset voice resource cleanup", () => {
     expect(second.removed?.resourceId).toBe("shared_single_audio");
     expect(second.shouldDeleteFile).toBe(true);
   });
+
+  it("previews saved and newly staged mood reference audio inside the pet voice directory", async () => {
+    await writeLegacyPet();
+    const { previewLocalPetMoodVoice } = await import("./petConfigStore");
+
+    const missing = await previewLocalPetMoodVoice({ petId: "pet-a", rangeId: "darkened" });
+    expect(missing.ok).toBe(false);
+
+    const rangeDir = path.join(getPetDirectory("pet-a"), "voice", "mood", "darkened");
+    await fs.mkdir(rangeDir, { recursive: true });
+    const wavBytes = Buffer.from("RIFF0000WAVEfmt ", "utf8");
+    await fs.writeFile(path.join(rangeDir, "reference.wav"), wavBytes);
+
+    // Audition works even before moodSettings.ranges.darkened.voiceOverride is saved.
+    const stagedPreview = await previewLocalPetMoodVoice({ petId: "pet-a", rangeId: "darkened" });
+    expect(stagedPreview.ok).toBe(true);
+    expect(stagedPreview.mimeType).toBe("audio/wav");
+    expect(stagedPreview.audioBase64).toBe(wavBytes.toString("base64"));
+
+    // Rejects arbitrary non-reference files in the directory.
+    await fs.rm(path.join(rangeDir, "reference.wav"));
+    await fs.writeFile(path.join(rangeDir, "secret.txt"), "nope", "utf8");
+    const rejected = await previewLocalPetMoodVoice({ petId: "pet-a", rangeId: "darkened" });
+    expect(rejected.ok).toBe(false);
+  });
 });

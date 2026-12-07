@@ -18,7 +18,7 @@ import {
   waitForHostSize,
   type AnimationFrameScheduler
 } from "./live2dCanvasLifecycle";
-import type { Live2DClientPoint } from "./live2dModelBounds";
+import type { Live2DCanvasRect, Live2DClientPoint } from "./live2dModelBounds";
 
 type Live2DModelRuntime = CubismLive2DModel | Cubism2Live2DModel;
 
@@ -37,12 +37,14 @@ interface Live2DCanvasProps {
   previewAction?: Live2DPreviewAction;
   neutralPreview?: boolean;
   fitMode?: Live2DFitMode;
+  contentScale?: number;
   explodeEventId?: number;
   onModelHit?: () => void;
   onModelReady?: () => void;
   onModelError?: () => void;
   onNeutralPreviewSnapshot?: (dataUrl: string) => void;
   onRightFaceAnchorChange?: (point: Live2DClientPoint | undefined) => void;
+  onVisibleBoundsChange?: (rect: Live2DCanvasRect | undefined) => void;
   onExpressionEventFinished?: (eventId: number) => void;
   subscribeLookAtPoint?: (callback: (point: Live2DLookAtPoint) => void) => () => void;
   lookAtEnabled?: boolean;
@@ -120,6 +122,46 @@ function toMotionPriority(priority: ExpressionPriority): CubismMotionPriority {
   return priority === "low" ? "idle" : "normal";
 }
 
+const geometryChangeEpsilonPx = 0.5;
+
+function areClientPointsClose(
+  left: Live2DClientPoint | undefined,
+  right: Live2DClientPoint | undefined
+): boolean {
+  if (left === right) {
+    return true;
+  }
+
+  if (!left || !right) {
+    return false;
+  }
+
+  return (
+    Math.abs(left.clientX - right.clientX) < geometryChangeEpsilonPx &&
+    Math.abs(left.clientY - right.clientY) < geometryChangeEpsilonPx
+  );
+}
+
+function areClientRectsClose(
+  left: Live2DCanvasRect | undefined,
+  right: Live2DCanvasRect | undefined
+): boolean {
+  if (left === right) {
+    return true;
+  }
+
+  if (!left || !right) {
+    return false;
+  }
+
+  return (
+    Math.abs(left.left - right.left) < geometryChangeEpsilonPx &&
+    Math.abs(left.top - right.top) < geometryChangeEpsilonPx &&
+    Math.abs(left.width - right.width) < geometryChangeEpsilonPx &&
+    Math.abs(left.height - right.height) < geometryChangeEpsilonPx
+  );
+}
+
 export function Live2DCanvas({
   modelPath,
   fallbackText,
@@ -130,12 +172,14 @@ export function Live2DCanvas({
   previewAction,
   neutralPreview = false,
   fitMode = "stage",
+  contentScale = 1,
   explodeEventId,
   onModelHit,
   onModelReady,
   onModelError,
   onNeutralPreviewSnapshot,
   onRightFaceAnchorChange,
+  onVisibleBoundsChange,
   onExpressionEventFinished,
   subscribeLookAtPoint,
   lookAtEnabled = true
@@ -151,9 +195,13 @@ export function Live2DCanvas({
   const onModelErrorRef = useRef(onModelError);
   const onNeutralPreviewSnapshotRef = useRef(onNeutralPreviewSnapshot);
   const onRightFaceAnchorChangeRef = useRef(onRightFaceAnchorChange);
+  const onVisibleBoundsChangeRef = useRef(onVisibleBoundsChange);
   const onExpressionEventFinishedRef = useRef(onExpressionEventFinished);
   const subscribeLookAtPointRef = useRef(subscribeLookAtPoint);
   const lookAtEnabledRef = useRef(lookAtEnabled);
+  const contentScaleRef = useRef(contentScale);
+  const lastReportedAnchorRef = useRef<Live2DClientPoint | undefined>();
+  const lastReportedBoundsRef = useRef<Live2DCanvasRect | undefined>();
   const lookAtCleanupRef = useRef<(() => void) | undefined>();
   const lastExpressionAtRef = useRef(0);
   const activePriorityRef = useRef<ExpressionPriority>("low");
@@ -185,10 +233,38 @@ export function Live2DCanvas({
     explodeEventIdRef.current = explodeEventId;
   }, [explodeEventId]);
 
+  const reportModelGeometry = (model: Live2DModelRuntime | null | undefined, force = false): void => {
+    const nextAnchor = model?.getRightFaceAnchorClientPoint();
+    if (force || !areClientPointsClose(lastReportedAnchorRef.current, nextAnchor)) {
+      lastReportedAnchorRef.current = nextAnchor;
+      onRightFaceAnchorChangeRef.current?.(nextAnchor);
+    }
+
+    const nextBounds = model?.getVisibleBoundsClientRect();
+    if (force || !areClientRectsClose(lastReportedBoundsRef.current, nextBounds)) {
+      lastReportedBoundsRef.current = nextBounds;
+      onVisibleBoundsChangeRef.current?.(nextBounds);
+    }
+  };
+
   useLayoutEffect(() => {
     onRightFaceAnchorChangeRef.current = onRightFaceAnchorChange;
-    onRightFaceAnchorChange?.(modelRef.current?.getRightFaceAnchorClientPoint());
+    const nextAnchor = modelRef.current?.getRightFaceAnchorClientPoint();
+    lastReportedAnchorRef.current = nextAnchor;
+    onRightFaceAnchorChange?.(nextAnchor);
   }, [onRightFaceAnchorChange]);
+
+  useLayoutEffect(() => {
+    onVisibleBoundsChangeRef.current = onVisibleBoundsChange;
+    const nextBounds = modelRef.current?.getVisibleBoundsClientRect();
+    lastReportedBoundsRef.current = nextBounds;
+    onVisibleBoundsChange?.(nextBounds);
+  }, [onVisibleBoundsChange]);
+
+  useLayoutEffect(() => {
+    contentScaleRef.current = contentScale;
+    modelRef.current?.setContentScale(contentScale);
+  }, [contentScale]);
 
   useLayoutEffect(() => {
     onNeutralPreviewSnapshotRef.current = onNeutralPreviewSnapshot;
@@ -570,7 +646,7 @@ export function Live2DCanvas({
     neutralResetFramesRef.current = neutralResetFrames;
 
     modelRef.current = null;
-    onRightFaceAnchorChangeRef.current?.(undefined);
+    reportModelGeometry(null, true);
     activePriorityRef.current = "low";
     lastExpressionAtRef.current = 0;
     window.clearTimeout(resetTimerRef.current);
@@ -600,15 +676,21 @@ export function Live2DCanvas({
           modelPath,
           autoIdle,
           fitMode,
+          contentScale: contentScaleRef.current,
           cursorFollowEnabled: lookAtEnabledRef.current,
           abortSignal: abortController.signal,
           onHit: () => onModelHitRef.current?.(),
+          onGeometryChanged: () => {
+            if (isCurrentLoad() && modelRef.current === model) {
+              reportModelGeometry(model);
+            }
+          },
           onError: (error) => {
             console.error("Live2D runtime error", error);
             if (isCurrentLoad()) {
               setLoadErrorMessage(getLive2DLoadErrorMessage(error));
               setLoadState("error");
-              onRightFaceAnchorChangeRef.current?.(undefined);
+              reportModelGeometry(null, true);
               onModelErrorRef.current?.();
             }
           }
@@ -621,9 +703,10 @@ export function Live2DCanvas({
 
         loadedModel = model;
         modelRef.current = model;
+        model.setContentScale(contentScaleRef.current, { immediate: true });
         model.setCursorFollowEnabled(lookAtEnabledRef.current);
         resetPreviewRuntime(model, true);
-        onRightFaceAnchorChangeRef.current?.(model.getRightFaceAnchorClientPoint());
+        reportModelGeometry(model, true);
 
         if (neutralPreview || !autoIdle) {
           neutralResetFrames.schedule(() => {
@@ -665,19 +748,30 @@ export function Live2DCanvas({
           return;
         }
 
-        let resizeFrame = 0;
+        let lastObservedWidth = host.clientWidth;
+        let lastObservedHeight = host.clientHeight;
         const resizeObserver = new ResizeObserver(() => {
-          window.cancelAnimationFrame(resizeFrame);
-          resizeFrame = window.requestAnimationFrame(() => {
-            if (isCurrentLoad() && modelRef.current === model) {
-              model.resize();
-              onRightFaceAnchorChangeRef.current?.(model.getRightFaceAnchorClientPoint());
-            }
-          });
+          if (!isCurrentLoad() || modelRef.current !== model) {
+            return;
+          }
+
+          const nextWidth = host.clientWidth;
+          const nextHeight = host.clientHeight;
+          if (
+            nextWidth <= 0 ||
+            nextHeight <= 0 ||
+            (nextWidth === lastObservedWidth && nextHeight === lastObservedHeight)
+          ) {
+            return;
+          }
+
+          lastObservedWidth = nextWidth;
+          lastObservedHeight = nextHeight;
+          model.resize();
+          reportModelGeometry(model, true);
         });
         resizeObserver.observe(host);
         cleanupResize = () => {
-          window.cancelAnimationFrame(resizeFrame);
           resizeObserver.disconnect();
         };
       })
@@ -690,7 +784,7 @@ export function Live2DCanvas({
 
         setLoadErrorMessage(getLive2DLoadErrorMessage(error));
         setLoadState("error");
-        onRightFaceAnchorChangeRef.current?.(undefined);
+        reportModelGeometry(null, true);
         onModelErrorRef.current?.();
       });
 
@@ -710,7 +804,7 @@ export function Live2DCanvas({
       cleanupResize?.();
       if (modelRef.current === loadedModel) {
         modelRef.current = null;
-        onRightFaceAnchorChangeRef.current?.(undefined);
+        reportModelGeometry(null, true);
       }
       loadedModel?.destroy();
       window.clearTimeout(resetTimerRef.current);

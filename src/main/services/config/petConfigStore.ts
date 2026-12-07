@@ -42,7 +42,7 @@ import type {
   PetVoiceModelVersion
 } from "../../../shared/types/pet";
 import type { PresetVoiceTarget } from "../../../shared/types/presetVoice";
-import { petMoodRanges } from "../../../shared/mood";
+import { isPetMoodRangeId, petMoodRanges } from "../../../shared/mood";
 import {
   petChatDecorationIcons,
   petChatDecorationSlots,
@@ -51,7 +51,14 @@ import {
 import type { MemorySettings } from "../../../shared/types/memory";
 import { normalizeMemorySettings } from "../../../shared/validation/memory";
 import { normalizeLegacyPetDefinition, normalizePetMoodSettings } from "../../../shared/validation/petDefinition";
-import type { LocalPetMoodSettingsDraft, PetMoodVoiceImportRequest, PetMoodVoiceImportResult, PetMoodVoiceRemoveRequest } from "../../../shared/types/mood";
+import type {
+  LocalPetMoodSettingsDraft,
+  PetMoodVoiceImportRequest,
+  PetMoodVoiceImportResult,
+  PetMoodVoicePreviewRequest,
+  PetMoodVoicePreviewResult,
+  PetMoodVoiceRemoveRequest
+} from "../../../shared/types/mood";
 import { getMoodVoiceRangePath, getMoodVoiceRootPath } from "../mood/moodPaths";
 import {
   normalizePetDesktopPosition,
@@ -1797,6 +1804,46 @@ export async function saveLocalPetDesktopPosition(
   });
 }
 
+export async function saveLocalPetDesktopGeometry(
+  petId: string,
+  geometry: {
+    desktopScale: number;
+    desktopPosition?: PetDesktopPosition;
+  }
+): Promise<PetDefinition | undefined> {
+  const validPetId = assertValidPetId(petId);
+  const desktopScale = normalizePetDesktopScale(geometry.desktopScale);
+  const desktopPosition =
+    geometry.desktopPosition === undefined
+      ? undefined
+      : normalizePetDesktopPosition(geometry.desktopPosition);
+
+  if (geometry.desktopPosition !== undefined && !desktopPosition) {
+    throw new Error("桌宠窗口位置无效。");
+  }
+
+  return withPetWriteLock(validPetId, async () => {
+    const pet = await readPetConfigUnlocked(getPetConfigPath(validPetId), { forMutation: true });
+
+    if (!pet) {
+      return undefined;
+    }
+
+    const nextPet: PetDefinition = {
+      ...pet,
+      uiSettings: {
+        ...pet.uiSettings,
+        theme: pet.uiSettings?.theme ?? "soft",
+        desktopScale,
+        ...(desktopPosition ? { desktopPosition } : {})
+      },
+      isLocal: true
+    };
+    await writePetConfigUnlocked(validPetId, nextPet);
+    return nextPet;
+  });
+}
+
 export async function saveLocalPetMemorySettings(
   petId: string,
   settingsValue: MemorySettings
@@ -1985,6 +2032,129 @@ export async function removeLocalPetMoodVoice(request: PetMoodVoiceRemoveRequest
     }
     return { ok: true, message: "心情参考音频已移除。", pet: nextPet };
   });
+}
+
+const moodVoicePreviewMimeTypes: Readonly<Record<string, string>> = {
+  ".wav": "audio/wav",
+  ".mp3": "audio/mpeg",
+  ".flac": "audio/flac",
+  ".ogg": "audio/ogg",
+  ".m4a": "audio/mp4"
+};
+
+const moodVoiceFileNamePattern = /^reference\.(wav|mp3|flac|ogg|m4a)$/i;
+const maxMoodVoicePreviewBytes = 20 * 1024 * 1024;
+
+export async function previewLocalPetMoodVoice(request: PetMoodVoicePreviewRequest): Promise<PetMoodVoicePreviewResult> {
+  const petId = assertValidPetId(request.petId);
+  if (!isPetMoodRangeId(request.rangeId)) {
+    return { ok: false, message: "无效的心情区间。" };
+  }
+  const pet = await readPetConfigUnlocked(getPetConfigPath(petId));
+  if (!pet) {
+    return { ok: false, message: "桌宠不存在。" };
+  }
+
+  const petDirPath = getPetDirectoryPath(petId);
+  const voiceRootPath = getMoodVoiceRootPath(petId);
+  const voiceParentPath = path.dirname(voiceRootPath);
+  const rangePath = getMoodVoiceRangePath(petId, request.rangeId);
+
+  let realRangePath: string;
+  try {
+    const realPetDir = await fs.realpath(petDirPath);
+    const voiceParentStat = await fs.lstat(voiceParentPath);
+    if (voiceParentStat.isSymbolicLink() || !voiceParentStat.isDirectory()) {
+      return { ok: false, message: "心情语音目录无效。" };
+    }
+    const realVoiceParent = await fs.realpath(voiceParentPath);
+    assertContainedPath(realPetDir, realVoiceParent, "心情语音目录越界。");
+
+    const voiceRootStat = await fs.lstat(voiceRootPath);
+    if (voiceRootStat.isSymbolicLink() || !voiceRootStat.isDirectory()) {
+      return { ok: false, message: "心情语音目录无效。" };
+    }
+    const realVoiceRoot = await fs.realpath(voiceRootPath);
+    assertContainedPath(realVoiceParent, realVoiceRoot, "心情语音目录越界。");
+
+    const rangeStat = await fs.lstat(rangePath);
+    if (rangeStat.isSymbolicLink() || !rangeStat.isDirectory()) {
+      return { ok: false, message: "心情语音目录无效。" };
+    }
+    realRangePath = await fs.realpath(rangePath);
+    assertContainedPath(realVoiceRoot, realRangePath, "心情语音目录越界。");
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException)?.code === "ENOENT") {
+      return { ok: false, message: "该区间尚未添加参考音频。" };
+    }
+    return { ok: false, message: "无法读取该区间的参考音频。" };
+  }
+
+  const configuredName = pet.moodSettings?.ranges?.[request.rangeId]?.voiceOverride?.referenceAudio;
+  let candidateFileName: string | undefined;
+  let fileStat: fsSync.Stats | undefined;
+
+  if (typeof configuredName === "string" && moodVoiceFileNamePattern.test(configuredName)) {
+    const configuredPath = path.join(realRangePath, configuredName);
+    try {
+      const stat = await fs.lstat(configuredPath);
+      if (stat.isSymbolicLink() || !stat.isFile()) {
+        return { ok: false, message: "参考音频文件无效。" };
+      }
+      candidateFileName = configuredName;
+      fileStat = stat;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException)?.code !== "ENOENT") {
+        return { ok: false, message: "参考音频读取失败，请重试。" };
+      }
+    }
+  }
+
+  if (!candidateFileName) {
+    try {
+      const entries = await fs.readdir(realRangePath, { withFileTypes: true });
+      const matched = entries.find((entry) => moodVoiceFileNamePattern.test(entry.name));
+      if (!matched) {
+        return { ok: false, message: "该区间尚未添加参考音频。" };
+      }
+      const stat = await fs.lstat(path.join(realRangePath, matched.name));
+      if (stat.isSymbolicLink() || !stat.isFile()) {
+        return { ok: false, message: "参考音频文件无效。" };
+      }
+      candidateFileName = matched.name;
+      fileStat = stat;
+    } catch {
+      return { ok: false, message: "无法读取该区间的参考音频。" };
+    }
+  }
+
+  if (!fileStat || fileStat.size <= 0) {
+    return { ok: false, message: "参考音频文件为空。" };
+  }
+  if (fileStat.size > maxMoodVoicePreviewBytes) {
+    return { ok: false, message: "参考音频文件过大，无法试听。" };
+  }
+
+  const audioPath = path.join(realRangePath, candidateFileName);
+  try {
+    const realAudioPath = await fs.realpath(audioPath);
+    assertContainedPath(realRangePath, realAudioPath, "心情语音文件越界。");
+    const ext = path.extname(candidateFileName).toLowerCase();
+    const mimeType = moodVoicePreviewMimeTypes[ext];
+    if (!mimeType) {
+      return { ok: false, message: "不支持试听该音频格式。" };
+    }
+    const buffer = await fs.readFile(realAudioPath);
+    if (buffer.length <= 0 || buffer.length > maxMoodVoicePreviewBytes) {
+      return { ok: false, message: "参考音频文件大小无效。" };
+    }
+    return { ok: true, audioBase64: buffer.toString("base64"), mimeType };
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException)?.code === "ENOENT") {
+      return { ok: false, message: "参考音频文件不存在，请重新添加。" };
+    }
+    return { ok: false, message: "参考音频读取失败，请重试。" };
+  }
 }
 
 export async function cleanupOrphanedAvatarDrafts(): Promise<void> {

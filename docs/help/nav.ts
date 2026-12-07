@@ -3,6 +3,7 @@ import importLive2dContent from "./basic/import-live2d.md?raw";
 import configureAiContent from "./basic/configure-ai.md?raw";
 import importPetContent from "./basic/import-pet.md?raw";
 import homeContent from "./features/home.md?raw";
+import desktopInteractionContent from "./features/desktop-interaction.md?raw";
 import themeContent from "./features/theme.md?raw";
 import shortcutsContent from "./features/shortcuts.md?raw";
 import visionContent from "./features/vision.md?raw";
@@ -14,6 +15,7 @@ import voiceModelContent from "./features/voice-model.md?raw";
 import presetVoiceContent from "./features/preset-voice.md?raw";
 import moodContent from "./features/mood.md?raw";
 import memoryBookContent from "./features/memory-book.md?raw";
+import appUpdateContent from "./features/app-update.md?raw";
 
 export type HelpTopLevelSectionId = "basics" | "advanced";
 export type HelpArticleGroupId = "quick-start" | "features";
@@ -67,8 +69,8 @@ const quickStartArticles: readonly HelpArticleDefinition[] = [
   },
   {
     slug: "import-pet",
-    title: "导入桌宠",
-    summary: "导入完整桌宠包，也可以把配置导出备份。",
+    title: "获取与导入桌宠",
+    summary: "从在线桌宠库下载、本地导入桌宠包，或导出备份。",
     group: "quick-start",
     icon: "package",
     content: importPetContent
@@ -79,15 +81,23 @@ const featureArticles: readonly HelpArticleDefinition[] = [
   {
     slug: "home",
     title: "主页",
-    summary: "了解主页、桌宠列表和桌宠设置。",
+    summary: "了解主页、桌宠列表、详情展示台和编辑器入口。",
     group: "features",
     icon: "house",
     content: homeContent
   },
   {
+    slug: "desktop-interaction",
+    title: "桌面互动",
+    summary: "了解右键环形菜单、拖拽、滚轮缩放、解锁穿透与系统托盘。",
+    group: "features",
+    icon: "mouse-pointer-click",
+    content: desktopInteractionContent
+  },
+  {
     slug: "theme",
     title: "主题风格",
-    summary: "调整主窗口与桌宠聊天界面的整体风格。",
+    summary: "调整主窗口、右键菜单与聊天界面的整体风格。",
     group: "features",
     icon: "palette",
     content: themeContent
@@ -95,7 +105,7 @@ const featureArticles: readonly HelpArticleDefinition[] = [
   {
     slug: "shortcuts",
     title: "快捷操作",
-    summary: "设置桌宠比例、穿透和鼠标跟随等常用操作。",
+    summary: "设置桌宠比例、滚轮缩放、穿透和鼠标跟随等常用操作。",
     group: "features",
     icon: "wand",
     content: shortcutsContent
@@ -103,7 +113,7 @@ const featureArticles: readonly HelpArticleDefinition[] = [
   {
     slug: "vision",
     title: "视觉功能",
-    summary: "区分聊天识图与持续观察，并选择适合你的观察模式。",
+    summary: "配置看图模型或独立视觉模型，使用聊天识图与屏幕观察。",
     group: "features",
     icon: "scan",
     content: visionContent
@@ -119,15 +129,15 @@ const featureArticles: readonly HelpArticleDefinition[] = [
   {
     slug: "events",
     title: "事件配置",
-    summary: "让桌宠在启动、闲置和交互时做出表现。",
+    summary: "让桌宠在启动、闲置和交互时做出动作与台词表现。",
     group: "features",
     icon: "list-checks",
     content: eventsContent
   },
   {
     slug: "expression",
-    title: "表现映射",
-    summary: "把 AI 情绪或事件映射到动作、表情和台词。",
+    title: "表情与动作",
+    summary: "为动作和表情配置触发标识与说明，或启用随机播放。",
     group: "features",
     icon: "smile",
     content: expressionContent
@@ -143,7 +153,7 @@ const featureArticles: readonly HelpArticleDefinition[] = [
   {
     slug: "voice-model",
     title: "声音模型",
-    summary: "配置可选的声音合成服务和参考音频。",
+    summary: "配置本地 GPT-SoVITS 目录、模型版本和参考音频。",
     group: "features",
     icon: "volume-2",
     content: voiceModelContent
@@ -151,7 +161,7 @@ const featureArticles: readonly HelpArticleDefinition[] = [
   {
     slug: "preset-voice",
     title: "预设台词语音",
-    summary: "为常用台词准备可重复播放的语音资源。",
+    summary: "为事件与心情台词提前生成或按角色翻译生成语音。",
     group: "features",
     icon: "audio-lines",
     content: presetVoiceContent
@@ -159,7 +169,7 @@ const featureArticles: readonly HelpArticleDefinition[] = [
   {
     slug: "mood",
     title: "心情配置",
-    summary: "设置心情区间、变化事件和对应表现。",
+    summary: "设置七个心情区间的进入表现、台词和专属参考语音。",
     group: "features",
     icon: "gauge",
     content: moodContent
@@ -167,10 +177,18 @@ const featureArticles: readonly HelpArticleDefinition[] = [
   {
     slug: "memory-book",
     title: "记忆书",
-    summary: "查看、搜索、编辑、导出和管理桌宠记忆。",
+    summary: "查看、搜索、编辑、导入导出和管理桌宠长期记忆。",
     group: "features",
     icon: "notebook-tabs",
     content: memoryBookContent
+  },
+  {
+    slug: "app-update",
+    title: "软件更新",
+    summary: "自动检测更新、查看更新内容以及安装新版说明。",
+    group: "features",
+    icon: "refresh-cw",
+    content: appUpdateContent
   }
 ];
 

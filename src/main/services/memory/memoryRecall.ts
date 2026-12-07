@@ -7,9 +7,10 @@ import type {
   MemorySettings
 } from "../../../shared/types/memory";
 import { normalizeMemorySettings } from "../../../shared/validation/memory";
-import { getLocalPetMemorySettings } from "../config/petConfigStore";
+import { getLocalPetMemorySettings, listLocalPets } from "../config/petConfigStore";
 import { MemoryIndexCoordinator } from "./MemoryIndexCoordinator";
 import { MemoryLedger } from "./MemoryLedger";
+import { MemoryRuntimeCacheManager } from "./memoryRuntimeCache";
 import { MemoryService } from "./MemoryService";
 import { MemorySidecarClient } from "./MemorySidecarClient";
 import { MemuMemoryBackend } from "./MemuMemoryBackend";
@@ -142,6 +143,7 @@ export class AiMemoryRecallService {
 export interface MemoryRecallRuntimeRoots {
   appPath: string;
   resourcesPath: string;
+  runtimeCachePath?: string;
 }
 
 interface MemoryRuntimePaths {
@@ -160,12 +162,21 @@ export interface MemoryRuntimeComponents {
 
 let runtimeRoots: MemoryRecallRuntimeRoots | undefined;
 let componentsPromise: Promise<MemoryRuntimeComponents> | undefined;
+const runtimeCacheManager = new MemoryRuntimeCacheManager();
 
 export function configureMemoryRecallRuntime(roots: MemoryRecallRuntimeRoots): void {
-  if (!path.isAbsolute(roots.appPath) || !path.isAbsolute(roots.resourcesPath)) {
+  if (
+    !path.isAbsolute(roots.appPath) ||
+    !path.isAbsolute(roots.resourcesPath) ||
+    (roots.runtimeCachePath !== undefined && !path.isAbsolute(roots.runtimeCachePath))
+  ) {
     throw new Error("Memory recall runtime roots must be absolute.");
   }
-  runtimeRoots = { appPath: path.resolve(roots.appPath), resourcesPath: path.resolve(roots.resourcesPath) };
+  runtimeRoots = {
+    appPath: path.resolve(roots.appPath),
+    resourcesPath: path.resolve(roots.resourcesPath),
+    runtimeCachePath: roots.runtimeCachePath ? path.resolve(roots.runtimeCachePath) : undefined
+  };
 }
 
 async function isSafeRuntimePath(target: string, kind: "file" | "directory"): Promise<boolean> {
@@ -177,44 +188,135 @@ async function isSafeRuntimePath(target: string, kind: "file" | "directory"): Pr
   }
 }
 
+function waitForPromiseOrAbort<T>(promise: Promise<T>, signal: AbortSignal): Promise<T> {
+  if (signal.aborted) {
+    return Promise.reject(new Error("memory-runtime-aborted"));
+  }
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = () => reject(new Error("memory-runtime-aborted"));
+    signal.addEventListener("abort", onAbort, { once: true });
+    promise.then(
+      (value) => {
+        signal.removeEventListener("abort", onAbort);
+        resolve(value);
+      },
+      (error: unknown) => {
+        signal.removeEventListener("abort", onAbort);
+        reject(error);
+      }
+    );
+  });
+}
+
+async function resolvePackagedRuntimePaths(roots: MemoryRecallRuntimeRoots): Promise<MemoryRuntimePaths | undefined> {
+  const packagedRoot = path.join(roots.resourcesPath, "memory-sidecar");
+  const executablePath = path.join(packagedRoot, "runtime", "python.exe");
+  const sidecarRoot = path.join(packagedRoot, "sidecar");
+  const modelRoot = path.join(packagedRoot, "model");
+  if (
+    !(await isSafeRuntimePath(executablePath, "file")) ||
+    !(await isSafeRuntimePath(sidecarRoot, "directory")) ||
+    !(await isSafeRuntimePath(modelRoot, "directory"))
+  ) {
+    return undefined;
+  }
+  if (await runtimeCacheManager.hasPackagedBundle(packagedRoot)) {
+    if (!roots.runtimeCachePath) {
+      throw new Error("Memory runtime cache path is not configured.");
+    }
+    const cachedSitePackages = await runtimeCacheManager.ensureSitePackagesReady(
+      packagedRoot,
+      roots.runtimeCachePath
+    );
+    if (!(await isSafeRuntimePath(cachedSitePackages, "directory"))) {
+      throw new Error("Cached memory runtime dependencies are unavailable.");
+    }
+    return {
+      executablePath,
+      sidecarRoot,
+      dependencyRoots: [cachedSitePackages],
+      modelRoot
+    };
+  }
+  const unpackedSitePackages = path.join(packagedRoot, "site-packages");
+  if (await isSafeRuntimePath(unpackedSitePackages, "directory")) {
+    return {
+      executablePath,
+      sidecarRoot,
+      dependencyRoots: [unpackedSitePackages],
+      modelRoot
+    };
+  }
+  return undefined;
+}
+
 async function resolveRuntimePaths(): Promise<MemoryRuntimePaths> {
   if (!runtimeRoots) throw new Error("Memory recall runtime is not configured.");
-  const candidates: MemoryRuntimePaths[] = [
-    {
-      executablePath: path.join(runtimeRoots.resourcesPath, "memory-sidecar", "runtime", "python.exe"),
-      sidecarRoot: path.join(runtimeRoots.resourcesPath, "memory-sidecar", "sidecar"),
-      dependencyRoots: [path.join(runtimeRoots.resourcesPath, "memory-sidecar", "site-packages")],
-      modelRoot: path.join(runtimeRoots.resourcesPath, "memory-sidecar", "model")
-    },
-    {
-      executablePath: path.join(runtimeRoots.appPath, ".cache", "memory-sidecar-python-3.13", "runtime", "python.exe"),
-      sidecarRoot: path.join(runtimeRoots.appPath, "sidecar", "memory"),
-      dependencyRoots: [
-        path.join(runtimeRoots.appPath, ".cache", "memory-sidecar-python-3.13", "memu-1.5.1-site-packages"),
-        path.join(runtimeRoots.appPath, ".cache", "memory-sidecar-python-3.13", "bge-onnx-site-packages")
-      ],
-      modelRoot: path.join(
-        runtimeRoots.appPath,
-        ".cache",
-        "memory-sidecar-python-3.13",
-        "production-bge-int8"
-      )
-    }
-  ];
-  for (const candidate of candidates) {
-    const dependencySafety = await Promise.all(
-      candidate.dependencyRoots.map((entry) => isSafeRuntimePath(entry, "directory"))
-    );
-    if (
-      await isSafeRuntimePath(candidate.executablePath, "file") &&
-      await isSafeRuntimePath(candidate.sidecarRoot, "directory") &&
-      dependencySafety.every(Boolean) &&
-      await isSafeRuntimePath(candidate.modelRoot, "directory")
-    ) {
-      return candidate;
-    }
+  const packaged = await resolvePackagedRuntimePaths(runtimeRoots);
+  if (packaged) return packaged;
+
+  const developmentCandidate: MemoryRuntimePaths = {
+    executablePath: path.join(runtimeRoots.appPath, ".cache", "memory-sidecar-python-3.13", "runtime", "python.exe"),
+    sidecarRoot: path.join(runtimeRoots.appPath, "sidecar", "memory"),
+    dependencyRoots: [
+      path.join(runtimeRoots.appPath, ".cache", "memory-sidecar-python-3.13", "memu-1.5.1-site-packages"),
+      path.join(runtimeRoots.appPath, ".cache", "memory-sidecar-python-3.13", "bge-onnx-site-packages")
+    ],
+    modelRoot: path.join(
+      runtimeRoots.appPath,
+      ".cache",
+      "memory-sidecar-python-3.13",
+      "production-bge-int8"
+    )
+  };
+  const dependencySafety = await Promise.all(
+    developmentCandidate.dependencyRoots.map((entry) => isSafeRuntimePath(entry, "directory"))
+  );
+  if (
+    await isSafeRuntimePath(developmentCandidate.executablePath, "file") &&
+    await isSafeRuntimePath(developmentCandidate.sidecarRoot, "directory") &&
+    dependencySafety.every(Boolean) &&
+    await isSafeRuntimePath(developmentCandidate.modelRoot, "directory")
+  ) {
+    return developmentCandidate;
   }
   throw new Error("Application-owned memory runtime is unavailable.");
+}
+
+export function scheduleMemoryRuntimePrewarm(): void {
+  const roots = runtimeRoots;
+  if (!roots?.runtimeCachePath) return;
+  const packagedRoot = path.join(roots.resourcesPath, "memory-sidecar");
+  const cacheRoot = roots.runtimeCachePath;
+  void runtimeCacheManager
+    .hasPackagedBundle(packagedRoot)
+    .then((hasBundle) => (hasBundle ? runtimeCacheManager.ensureSitePackagesReady(packagedRoot, cacheRoot) : undefined))
+    .catch(() => {
+      console.warn("Memory runtime dependency prewarm deferred.");
+    });
+}
+
+export async function prewarmMemoryRuntimeForEnabledPets(): Promise<boolean> {
+  const roots = runtimeRoots;
+  if (!roots?.runtimeCachePath) return false;
+  const packagedRoot = path.join(roots.resourcesPath, "memory-sidecar");
+  if (!(await runtimeCacheManager.hasPackagedBundle(packagedRoot))) return false;
+  const pets = await listLocalPets();
+  const anyEnabled = pets.some((pet) => {
+    const settings = normalizeMemorySettings(pet.memorySettings);
+    return settings.recallEnabled || settings.autoCaptureEnabled;
+  });
+  if (!anyEnabled) return false;
+  await runtimeCacheManager.ensureSitePackagesReady(packagedRoot, roots.runtimeCachePath);
+  return true;
+}
+
+export function shutdownMemoryRuntimePreparation(): Promise<void> {
+  return runtimeCacheManager.shutdown();
+}
+
+export function resumeMemoryRuntimePreparation(): void {
+  runtimeCacheManager.resume();
 }
 
 async function indexDirectoryForPet(petId: string): Promise<string> {
@@ -246,7 +348,15 @@ async function createRuntimeComponents(): Promise<MemoryRuntimeComponents> {
 }
 
 export function getRuntimeComponents(): Promise<MemoryRuntimeComponents> {
-  componentsPromise ??= createRuntimeComponents();
+  if (!componentsPromise) {
+    const pending = createRuntimeComponents();
+    componentsPromise = pending;
+    void pending.catch(() => {
+      if (componentsPromise === pending) {
+        componentsPromise = undefined;
+      }
+    });
+  }
   return componentsPromise;
 }
 
@@ -258,7 +368,7 @@ const defaultRecallService = new AiMemoryRecallService({
   getSettings: getLocalPetMemorySettings,
   openLedger: (petId) => MemoryLedger.open(petId),
   async synchronize(petId, signal) {
-    const components = await getRuntimeComponents();
+    const components = await waitForPromiseOrAbort(getRuntimeComponents(), signal);
     const ledger = await MemoryLedger.open(petId);
     try {
       await components.coordinator.synchronize(ledger, signal);
@@ -267,7 +377,7 @@ const defaultRecallService = new AiMemoryRecallService({
     }
   },
   async retrieve(petId, query, settings, signal) {
-    const components = await getRuntimeComponents();
+    const components = await waitForPromiseOrAbort(getRuntimeComponents(), signal);
     return components.service.retrieve(petId, query, settings, signal);
   },
   onDiagnostic(diagnostic) {

@@ -39,7 +39,9 @@ import {
 } from "./live2dResourceLoader";
 import {
   measureVisibleLive2DDrawableBounds,
+  projectModelBoundsToClientRect,
   projectRightFaceAnchorToClientPoint,
+  type Live2DCanvasRect,
   type Live2DClientPoint,
   type Live2DDrawableGeometry,
   type Live2DModelBounds
@@ -57,10 +59,31 @@ export interface CubismLive2DModelOptions {
   modelPath: string;
   autoIdle?: boolean;
   fitMode?: Live2DFitMode;
+  contentScale?: number;
   abortSignal?: AbortSignal;
   cursorFollowEnabled?: boolean;
   onHit?: () => void;
   onError?: (error: unknown) => void;
+  onGeometryChanged?: () => void;
+}
+
+const contentScaleSmoothingRate = 18;
+const contentScaleEpsilon = 0.0005;
+
+function normalizeContentScale(value: number | undefined): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    return 1;
+  }
+
+  return Math.min(2, Math.max(0.1, value));
+}
+
+function prefersReducedMotion(): boolean {
+  return (
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
 }
 
 export interface CubismPartOpacityTarget {
@@ -320,6 +343,7 @@ export class CubismLive2DModel {
   private readonly abortSignal = this.resourceAbortController.signal;
   private readonly onHit?: () => void;
   private readonly onError?: (error: unknown) => void;
+  private readonly onGeometryChanged?: () => void;
   private gl: WebGLRenderingContext | WebGL2RenderingContext;
   private setting?: CubismModelSettingJson;
   private moc?: CubismMoc;
@@ -357,6 +381,8 @@ export class CubismLive2DModel {
   private targetLookY = 0;
   private lookX = 0;
   private lookY = 0;
+  private targetContentScale = 1;
+  private currentContentScale = 1;
   private cursorFollowEnabled: boolean;
   private disposed = false;
   private webglLost = false;
@@ -367,6 +393,9 @@ export class CubismLive2DModel {
     this.modelBaseUrl = createModelBaseUrl(options.modelPath);
     this.autoIdle = options.autoIdle ?? false;
     this.fitMode = options.fitMode ?? "stage";
+    const initialContentScale = normalizeContentScale(options.contentScale);
+    this.targetContentScale = initialContentScale;
+    this.currentContentScale = initialContentScale;
     this.cursorFollowEnabled = options.cursorFollowEnabled ?? true;
     this.externalAbortSignal = options.abortSignal;
     if (this.externalAbortSignal?.aborted) {
@@ -378,6 +407,7 @@ export class CubismLive2DModel {
     }
     this.onHit = options.onHit;
     this.onError = options.onError;
+    this.onGeometryChanged = options.onGeometryChanged;
 
     // Cubism's bundled WebGL shaders use GLSL ES 1.00 (`attribute`, `varying`,
     // `gl_FragColor` and `texture2D`). They therefore must compile against a
@@ -452,7 +482,7 @@ export class CubismLive2DModel {
     this.pose?.updateParameters(this.model, 0);
     this.model.update();
     this.modelBounds = this.measureModelBounds();
-    this.resize();
+    this.resizeWithOverride();
     this.draw();
     this.throwIfAborted();
     this.startLoop();
@@ -461,18 +491,22 @@ export class CubismLive2DModel {
   }
 
   resize(): void {
-    this.resizeWithOverride();
+    const bufferResized = this.resizeWithOverride();
+    if (bufferResized && !this.disposed && !this.webglLost) {
+      this.draw();
+    }
   }
 
-  private resizeWithOverride(overrideSize?: { width: number; height: number }): void {
+  private resizeWithOverride(overrideSize?: { width: number; height: number }): boolean {
     const parent = this.canvas.parentElement;
     const cssWidth = Math.max(1, parent?.clientWidth ?? this.canvas.clientWidth ?? 1);
     const cssHeight = Math.max(1, parent?.clientHeight ?? this.canvas.clientHeight ?? 1);
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const nextWidth = Math.max(1, Math.floor(overrideSize?.width ?? cssWidth * dpr));
     const nextHeight = Math.max(1, Math.floor(overrideSize?.height ?? cssHeight * dpr));
+    const bufferResized = this.canvas.width !== nextWidth || this.canvas.height !== nextHeight;
 
-    if (this.canvas.width !== nextWidth || this.canvas.height !== nextHeight) {
+    if (bufferResized) {
       this.canvas.width = nextWidth;
       this.canvas.height = nextHeight;
     }
@@ -482,7 +516,8 @@ export class CubismLive2DModel {
     this.width = nextWidth;
     this.height = nextHeight;
     this.renderer?.setRenderTargetSize(nextWidth, nextHeight);
-    this.fitModelToViewport();
+    this.fitModelToViewport(cssHeight);
+    return bufferResized;
   }
 
   captureNeutralPreviewPng(): string | undefined {
@@ -495,7 +530,9 @@ export class CubismLive2DModel {
     const cssHeight = Math.max(1, parent?.clientHeight ?? this.canvas.clientHeight ?? 1);
     const captureSize = computePreviewSnapshotSize(cssWidth, cssHeight, window.devicePixelRatio || 1);
 
+    const previousContentScale = this.currentContentScale;
     try {
+      this.currentContentScale = 1;
       this.resetToNeutralFace();
       this.pose?.updateParameters(this.model, 0);
       this.model.update();
@@ -503,37 +540,86 @@ export class CubismLive2DModel {
       this.draw();
       return captureWebGLCanvasPng(this.canvas, this.gl);
     } finally {
+      this.currentContentScale = previousContentScale;
       if (!this.disposed && !this.webglLost) {
-        this.resize();
+        this.resizeWithOverride();
         this.draw();
       }
     }
   }
 
-  getRightFaceAnchorClientPoint(): Live2DClientPoint | undefined {
-    if (!this.model || !this.modelMatrix) {
+  setContentScale(scale: number, options?: { immediate?: boolean }): void {
+    const nextScale = normalizeContentScale(scale);
+    this.targetContentScale = nextScale;
+
+    if (options?.immediate || prefersReducedMotion()) {
+      if (this.currentContentScale !== nextScale) {
+        this.currentContentScale = nextScale;
+        this.fitModelToViewport();
+        if (!this.disposed && !this.webglLost) {
+          this.draw();
+        }
+        this.onGeometryChanged?.();
+      }
+    }
+  }
+
+  private getEffectiveModelBounds(): Live2DModelBounds | undefined {
+    if (!this.model) {
       return undefined;
     }
 
-    const bounds =
-      this.modelBounds ??
-      {
+    return (
+      this.modelBounds ?? {
         left: -this.model.getCanvasWidth() / 2,
         right: this.model.getCanvasWidth() / 2,
         top: this.model.getCanvasHeight() / 2,
         bottom: -this.model.getCanvasHeight() / 2,
         width: this.model.getCanvasWidth(),
         height: this.model.getCanvasHeight()
-      };
+      }
+    );
+  }
+
+  private buildModelToClipMatrix(): Float32Array | undefined {
+    if (!this.modelMatrix) {
+      return undefined;
+    }
+
     const modelToClipMatrix = new CubismMatrix44();
     this.updateViewMatrix(this.viewMatrix);
     modelToClipMatrix.setMatrix(this.viewMatrix.getArray());
     modelToClipMatrix.multiplyByMatrix(this.modelMatrix);
+    return modelToClipMatrix.getArray();
+  }
+
+  getRightFaceAnchorClientPoint(): Live2DClientPoint | undefined {
+    const bounds = this.getEffectiveModelBounds();
+    const modelToClipMatrix = this.buildModelToClipMatrix();
+
+    if (!bounds || !modelToClipMatrix) {
+      return undefined;
+    }
 
     return projectRightFaceAnchorToClientPoint(
       bounds,
       "up",
-      modelToClipMatrix.getArray(),
+      modelToClipMatrix,
+      this.canvas.getBoundingClientRect()
+    );
+  }
+
+  getVisibleBoundsClientRect(): Live2DCanvasRect | undefined {
+    const bounds = this.getEffectiveModelBounds();
+    const modelToClipMatrix = this.buildModelToClipMatrix();
+
+    if (!bounds || !modelToClipMatrix) {
+      return undefined;
+    }
+
+    return projectModelBoundsToClientRect(
+      bounds,
+      modelToClipMatrix,
       this.canvas.getBoundingClientRect()
     );
   }
@@ -759,7 +845,7 @@ export class CubismLive2DModel {
     this.modelMatrix.setupFromLayout(layout);
   }
 
-  private fitModelToViewport(): void {
+  private fitModelToViewport(cssHeightOverride?: number): void {
     if (!this.model || !this.modelMatrix) {
       return;
     }
@@ -778,17 +864,19 @@ export class CubismLive2DModel {
     const viewWidth = viewportRatio >= 1 ? viewportRatio * 2 : 2;
     const viewHeight = viewportRatio >= 1 ? 2 : 2 / viewportRatio;
     const fitScale = this.fitMode === "previewContain" ? previewFitScale : defaultFitScale;
+    const contentScale = this.fitMode === "previewContain" ? 1 : this.currentContentScale;
+    const effectiveCssHeight = cssHeightOverride ?? this.canvas.clientHeight;
     const paddingRatio =
       this.fitMode === "previewContain"
         ? previewPaddingRatio
         : Math.min(
             0.1,
-            stageBottomPaddingPixels / Math.max(this.canvas.clientHeight, 1)
+            stageBottomPaddingPixels / Math.max(effectiveCssHeight, 1)
           );
     const scale = Math.min(
       viewWidth / Math.max(bounds.width, 0.0001),
       viewHeight / Math.max(bounds.height, 0.0001)
-    ) * fitScale;
+    ) * fitScale * contentScale;
     const visibleWidth = bounds.width * scale;
     const visibleHeight = bounds.height * scale;
     const translateX = -((bounds.left + bounds.right) / 2) * scale;
@@ -1253,9 +1341,30 @@ export class CubismLive2DModel {
 
     this.breath?.updateParameters(this.model, deltaTimeSeconds);
     this.updateLookAt(deltaTimeSeconds);
+    this.stepContentScale(deltaTimeSeconds);
     this.physics?.evaluate(this.model, deltaTimeSeconds);
     this.pose?.updateParameters(this.model, deltaTimeSeconds);
     this.model.update();
+  }
+
+  private stepContentScale(deltaTimeSeconds: number): void {
+    const diff = this.targetContentScale - this.currentContentScale;
+    if (diff === 0) {
+      return;
+    }
+
+    if (Math.abs(diff) <= contentScaleEpsilon || prefersReducedMotion()) {
+      this.currentContentScale = this.targetContentScale;
+    } else {
+      const smoothing = 1 - Math.exp(-contentScaleSmoothingRate * Math.max(deltaTimeSeconds, 0));
+      this.currentContentScale += diff * smoothing;
+      if (Math.abs(this.targetContentScale - this.currentContentScale) <= contentScaleEpsilon) {
+        this.currentContentScale = this.targetContentScale;
+      }
+    }
+
+    this.fitModelToViewport();
+    this.onGeometryChanged?.();
   }
 
   private draw(): void {

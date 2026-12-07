@@ -1,16 +1,201 @@
+.petPackageDialog.import {
+  display: flex;
+  flex-direction: column;
+}
+
+.petPackageDialog.import > header,
+.petPackageDialog.import > .petPackageSteps,
+.petPackageDialog.import > .packageDialogAlertSlot,
+.petPackageDialog.import > footer {
+  flex: 0 0 auto;
+}
+
+.petPackageDialog.import > .petPackageBody {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.petPackageDialog.import.onlineStore {
+  inline-size: min(796px, calc(100% - 36px));
+  block-size: min(640px, calc(100vh - 48px));
+  block-size: min(640px, calc(100dvh - 48px));
+}
+
+.petPackageDialog.import.onlineStore > header {
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  padding: 13px 18px 13px 20px;
+  gap: 12px;
+}
+
+.petPackageDialog.import.onlineStore .petPackageDialogIcon {
+  inline-size: 36px;
+  block-size: 36px;
+  border-radius: 10px;
+}
+
+.petPackageDialog.import.onlineStore .packageSourceTabs {
+  display: inline-grid;
+  grid-template-columns: repeat(2, max-content);
+  gap: 3px;
+  border: 1px solid rgba(30, 41, 59, 0.08);
+  border-radius: 10px;
+  padding: 3px;
+  background: rgba(226, 234, 244, 0.68);
+}
+
+.petPackageDialog.import.onlineStore .packageSourceTab {
+  display: inline-flex;
+  min-block-size: 30px;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: 0;
+  border-radius: 7px;
+  padding: 0 12px;
+  background: transparent;
+  color: #52606d;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.petPackageDialog.import.onlineStore .packageSourceTab:hover:not(:disabled) {
+  color: #17202a;
+}
+
+.petPackageDialog.import.onlineStore .packageSourceTab.active {
+  background: #ffffff;
+  color: #0f172a;
+  font-weight: 680;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.09);
+}
+
+.petPackageDialog.import.onlineStore .packageSourceTab.active svg {
+  color: #007aff;
+}
+
+.petPackageDialog.import.onlineStore .packageSourceTab:focus-visible {
+  outline: 2px solid var(--ui-accent, #007aff);
+  outline-offset: 1px;
+}
+
+.petPackageDialog.import.onlineStore .packageSourceTab:disabled {
+  cursor: not-allowed;
+  opacity: 0.56;
+}
+
+.petPackageDialog.import.onlineStore > .petPackageBody {
+  flex: 1 1 340px;
+  min-height: 0;
+}
+
+.petPackageDialog.import.onlineStore > .petPackageBody.isOnlineStore {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: clip;
+}
+
+.petStoreSuspenseWrap {
+  display: grid;
+  flex: 1 1 auto;
+  place-items: center;
+  padding: 24px;
+}
+
+@media (max-width: 640px) {
+  .petPackageDialog.import.onlineStore > header {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    row-gap: 10px;
+  }
+
+  .petPackageDialog.import.onlineStore .packageSourceTabs {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+}
+
+.packageDialogAlertSlot {
+  position: relative;
+  z-index: 2;
+}
+
+.packageDialogAlertSlot:has(.packageError) {
+  padding: 12px 22px 10px;
+  border-bottom: 1px solid var(--ui-border-subtle, rgba(30, 41, 59, 0.085));
+  background: rgba(252, 253, 255, 0.98);
+}
+
+.packageDialogAlertSlot .packageError {
+  align-items: flex-start;
+  max-height: 112px;
+  margin-top: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.packageDialogAlertSlot .packageError > svg {
+  margin-top: 1px;
+}
+
+.packageDialogAlertSlot .packageError > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.packageErrorDismiss {
+  display: inline-grid;
+  flex: 0 0 auto;
+  min-inline-size: 24px;
+  min-block-size: 24px;
+  place-items: center;
+  margin: -3px -4px -3px 2px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  opacity: 0.72;
+  cursor: pointer;
+  transition: background 0.14s ease, opacity 0.14s ease;
+}
+
+.packageErrorDismiss:hover {
+  background: rgba(180, 35, 24, 0.1);
+  opacity: 1;
+}
+
+.packageErrorDismiss:focus-visible {
+  outline: 2px solid var(--ui-accent, #007aff);
+  outline-offset: 2px;
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .packageErrorDismiss,
+  .petPackageDialog.import.onlineStore .packageSourceTab {
+    transition: none;
+  }
+}
+
 .packageImportIntro {
   align-content: start;
 }
 
 .packageLocalDropCard {
   display: grid;
-  min-height: 256px;
+  min-height: 320px;
   place-items: center;
   align-content: center;
   gap: 12px;
   border: 1.5px dashed rgba(0, 122, 255, 0.24);
   border-radius: 16px;
-  padding: 32px 24px;
+  padding: 36px 24px;
   text-align: center;
   background: linear-gradient(180deg, rgba(240, 247, 255, 0.56), rgba(255, 255, 255, 0.82));
 }
@@ -288,10 +473,134 @@
   opacity: 0.58;
 }
 
-.petPackageDialog footer .primaryAction {
+.petPackageDialog > footer .primaryAction {
   display: inline-flex;
   min-height: 40px;
   align-items: center;
   justify-content: center;
   gap: 8px;
+}
+
+.packageFooterLeft {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.packageBackStoreLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 0;
+  border-radius: 8px;
+  padding: 5px 9px;
+  background: rgba(15, 23, 42, 0.055);
+  color: #475569;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.packageBackStoreLink:hover:not(:disabled) {
+  background: rgba(0, 122, 255, 0.1);
+  color: #0055b8;
+}
+
+.packageBackStoreLink:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.packageReuseCard {
+  display: grid;
+  gap: 10px;
+  border: 1px solid rgba(0, 122, 255, 0.18);
+  border-radius: 14px;
+  padding: 13px 14px;
+  background: linear-gradient(180deg, rgba(240, 247, 255, 0.82), rgba(255, 255, 255, 0.92));
+}
+
+.packageReuseHeader {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #0055b8;
+  font-size: 13px;
+}
+
+.packageReuseDesc {
+  color: #52606d;
+  font-size: 12px !important;
+  line-height: 1.45 !important;
+}
+
+.packageManualToggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  border: 0;
+  border-top: 1px solid rgba(30, 41, 59, 0.08);
+  padding: 8px 2px 0;
+  background: transparent;
+  color: #52606d;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.packageManualToggle:hover:not(:disabled) {
+  color: #0055b8;
+}
+
+.packageManualToggle svg {
+  transition: transform 0.16s ease;
+}
+
+.packageManualToggle svg.open {
+  transform: rotate(180deg);
+}
+
+.packageReuseBanner {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid rgba(0, 122, 255, 0.18);
+  border-radius: 11px;
+  padding: 9px 12px;
+  background: rgba(239, 246, 255, 0.88);
+  color: #0055b8;
+  font-size: 12px;
+  font-weight: 660;
+}
+
+.packageReuseBanner svg {
+  flex-shrink: 0;
+}
+
+.packageReuseChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.packageReuseChip {
+  border: 1px solid rgba(30, 41, 59, 0.12);
+  border-radius: 999px;
+  padding: 4px 11px;
+  background: rgba(255, 255, 255, 0.9);
+  color: #475569;
+  font-size: 12px;
+  font-weight: 680;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.packageReuseChip.active,
+.packageReuseChip:hover:not(:disabled) {
+  border-color: rgba(0, 122, 255, 0.36);
+  background: rgba(239, 246, 255, 0.94);
+  color: #0055b8;
 }

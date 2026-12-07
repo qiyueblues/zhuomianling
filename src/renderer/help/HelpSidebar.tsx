@@ -9,9 +9,11 @@ import {
   House,
   ListChecks,
   Mic,
+  MousePointerClick,
   NotebookPen,
   PackageOpen,
   Palette,
+  RefreshCw,
   ScanEye,
   Search,
   Smile,
@@ -43,9 +45,11 @@ const iconMap: Readonly<Record<string, LucideIcon>> = {
   house: House,
   "list-checks": ListChecks,
   mic: Mic,
+  "mouse-pointer-click": MousePointerClick,
   "notebook-tabs": NotebookPen,
   package: PackageOpen,
   palette: Palette,
+  "refresh-cw": RefreshCw,
   scan: ScanEye,
   smile: Smile,
   sparkles: Sparkles,
@@ -55,6 +59,13 @@ const iconMap: Readonly<Record<string, LucideIcon>> = {
 
 function getArticleIcon(iconName: string): LucideIcon {
   return iconMap[iconName] ?? CircleDot;
+}
+
+function extractSearchableContent(markdown: string): string {
+  return markdown
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/[`*_>#]/g, " ");
 }
 
 export function HelpSidebar({
@@ -79,7 +90,7 @@ export function HelpSidebar({
               ...group,
               articles: group.articles.filter((article) => {
                 if (!normalizedQuery) return true;
-                return `${article.title}\n${article.summary}`
+                return `${article.title}\n${article.summary}\n${extractSearchableContent(article.content)}`
                   .toLocaleLowerCase()
                   .includes(normalizedQuery);
               })

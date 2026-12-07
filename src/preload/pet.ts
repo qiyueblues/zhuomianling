@@ -23,6 +23,7 @@ import type {
   PetWindowCloseOptions,
   PetWindowCursorPoint,
   PetWindowDragPoint,
+  PetWindowScaleResult,
   PetWindowSourcePreviewEvent,
   PetWindowState
 } from "../shared/types/window";
@@ -149,11 +150,16 @@ const petDesktopApi = {
       ipcRenderer.invoke("pet-window:toggle-click-through") as Promise<PetWindowState>,
     setClickThroughControlInteractive: (value: boolean) =>
       ipcRenderer.invoke("pet-window:set-click-through-control-interactive", value) as Promise<PetWindowState>,
+    setPointerInteractive: (value: boolean) => {
+      ipcRenderer.send("pet-window:set-pointer-interactive", value);
+    },
     startDrag: (point: PetWindowDragPoint) =>
       ipcRenderer.invoke("pet-window:start-drag", point) as Promise<void>,
     moveDrag: (point: PetWindowDragPoint) =>
       ipcRenderer.invoke("pet-window:move-drag", point) as Promise<void>,
     endDrag: () => ipcRenderer.invoke("pet-window:end-drag") as Promise<void>,
+    setDesktopScale: (scale: number) =>
+      ipcRenderer.invoke("pet-window:set-desktop-scale", scale) as Promise<PetWindowScaleResult>,
     getState: () => ipcRenderer.invoke("pet-window:get-state") as Promise<PetWindowState>,
     consumePendingSourcePreview: () =>
       ipcRenderer.invoke("pet-window:consume-pending-source-preview") as Promise<

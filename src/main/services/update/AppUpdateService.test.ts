@@ -325,4 +325,48 @@ describe("AppUpdateService", () => {
     expect(prepareToInstall).not.toHaveBeenCalled();
     expect(driver.quitAndInstall).not.toHaveBeenCalled();
   });
+
+  it("parses tiered release urgency from top-of-notes callouts without triggering on section body bullets", async () => {
+    const { service, driver, saveIgnoredVersion } = setup("installer", "1.6.3");
+    const recommended = result("1.6.3");
+    recommended.updateInfo.releaseNotes = "# 桌面灵 1.6.3\n\n> **强烈建议更新**：包含多项核心体验升级与稳定性修复。\n\n## 新增功能\n- 其他内容";
+    driver.checkForUpdates.mockResolvedValue(recommended);
+
+    const recState = await service.check();
+    expect(recState).toMatchObject({
+      phase: "available",
+      latestVersion: "1.6.3",
+      urgency: "recommended",
+      urgencySummary: "包含多项核心体验升级与稳定性修复。",
+      prompt: true
+    });
+    expect(await service.ignoreVersion()).toMatchObject({ ok: false });
+    expect(saveIgnoredVersion).not.toHaveBeenCalled();
+
+    const critical = result("1.6.4");
+    critical.updateInfo.releaseNotes = "# 桌面灵 1.6.4\n\n> **重要安全更新**：修复更新校验异常。\n\n## 修复";
+    driver.checkForUpdates.mockResolvedValue(critical);
+    expect(await service.check()).toMatchObject({
+      phase: "available",
+      urgency: "critical",
+      urgencySummary: "修复更新校验异常。",
+      prompt: true
+    });
+
+    const bodyBullet = result("1.6.5");
+    bodyBullet.updateInfo.releaseNotes = "# 桌面灵 1.6.5\n\n## 优化\n- 强烈建议更新：仅普通列表项";
+    driver.checkForUpdates.mockResolvedValue(bodyBullet);
+    expect(await service.check()).toMatchObject({
+      phase: "available",
+      urgency: "normal",
+      urgencySummary: undefined
+    });
+
+    driver.checkForUpdates.mockResolvedValue(result("1.5.0", false));
+    expect(await service.check()).toMatchObject({
+      phase: "idle",
+      urgency: undefined,
+      urgencySummary: undefined
+    });
+  });
 });

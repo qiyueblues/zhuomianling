@@ -10,14 +10,26 @@ describe("M10 memory runtime release boundary", () => {
 
     expect(packageJson.build.extraResources).toEqual([
       {
-        from: ".cache/memory-sidecar-release",
+        from: ".cache/memory-sidecar-packaged",
         to: "memory-sidecar",
         filter: ["**/*"]
       }
     ]);
+    expect(packageJson.scripts["bundle:memory-runtime"]).toBe("node scripts/bundle-memory-runtime.mjs");
     expect(packageJson.scripts.pack).toContain("verify:memory-runtime");
+    expect(packageJson.scripts.pack).toContain("bundle:memory-runtime");
     expect(packageJson.scripts["dist:win"]).toContain("verify:memory-runtime");
+    expect(packageJson.scripts["dist:win"]).toContain("bundle:memory-runtime");
     expect(packageJson.scripts["verify:packed-assets"]).toBe("node scripts/verify-packed-assets.mjs");
+
+    const nsisScript = await fs.readFile(
+      new URL("../../../../scripts/nsis/update-installer.nsh", import.meta.url),
+      "utf8"
+    );
+    expect(nsisScript).toContain("!macro customUnInstall");
+    expect(nsisScript).toContain("${ifNot} ${isUpdated}");
+    expect(nsisScript).toContain("$LOCALAPPDATA\\zhuomianling\\memory-runtime");
+    expect(nsisScript).not.toContain("$APPDATA\\zhuomianling");
   });
 
   it("keeps development and private model/index artifacts out of dist and app.asar", () => {

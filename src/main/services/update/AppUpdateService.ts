@@ -1,5 +1,5 @@
 import { CancellationToken, type AppUpdater, type UpdateInfo, type ProgressInfo } from "electron-updater";
-import type { AppUpdateMode, AppUpdateState, AppUpdateActionResult, AppUpdateSource } from "../../../shared/types/appUpdate";
+import type { AppUpdateMode, AppUpdateState, AppUpdateActionResult, AppUpdateSource, AppUpdateUrgency } from "../../../shared/types/appUpdate";
 
 export type UpdateDriver = Pick<AppUpdater,
   "on" | "autoDownload" | "autoInstallOnAppQuit" | "allowPrerelease" | "allowDowngrade" |
@@ -49,6 +49,64 @@ function notesText(notes: UpdateInfo["releaseNotes"]): string | undefined {
     .replace(/&(?:amp|lt|gt|quot|apos|nbsp);/gi, (entity) => entities[entity.toLowerCase()] ?? entity)
     .replace(/\n{3,}/g, "\n\n")
     .trim().slice(0, 4000) || undefined;
+}
+
+const criticalTagPattern = /^(?:【)?(重要安全更新|紧急更新|关键更新|重要修复|重要更新)(?:】)?(?:\s*[：:]\s*(.+))?$/;
+const recommendedTagPattern = /^(?:【)?(强烈建议更新|强烈推荐更新|推荐更新|建议更新)(?:】)?(?:\s*[：:]\s*(.+))?$/;
+
+function stripMarkdownWrapper(line: string): string {
+  return line
+    .trim()
+    .replace(/^(?:>\s*)+/, "")
+    .replace(/\*\*/g, "")
+    .replace(/__/g, "")
+    .trim();
+}
+
+function parseReleaseUrgency(
+  info: UpdateInfo,
+  plainNotes?: string
+): { urgency: AppUpdateUrgency; urgencySummary?: string } {
+  const raw = info as UpdateInfo & { urgency?: unknown; urgencySummary?: unknown };
+  const explicitUrgency: AppUpdateUrgency | undefined =
+    raw.urgency === "critical" || raw.urgency === "recommended" || raw.urgency === "normal"
+      ? raw.urgency
+      : undefined;
+  const explicitSummary = typeof raw.urgencySummary === "string"
+    ? raw.urgencySummary.replace(/\s+/g, " ").trim().slice(0, 160) || undefined
+    : undefined;
+  if (explicitUrgency) {
+    return {
+      urgency: explicitUrgency,
+      urgencySummary: explicitUrgency === "normal" ? undefined : explicitSummary
+    };
+  }
+  if (!plainNotes) return { urgency: "normal" };
+  let inspected = 0;
+  for (const rawLine of plainNotes.split("\n")) {
+    const trimmed = rawLine.trim();
+    if (!trimmed) continue;
+    if (/^#{2,6}\s/.test(trimmed)) break;
+    if (/^#\s/.test(trimmed)) continue;
+    inspected += 1;
+    if (inspected > 4) break;
+    const cleaned = stripMarkdownWrapper(trimmed);
+    const criticalMatch = criticalTagPattern.exec(cleaned);
+    if (criticalMatch) {
+      return {
+        urgency: "critical",
+        urgencySummary: criticalMatch[2]?.replace(/\s+/g, " ").trim().slice(0, 160) || undefined
+      };
+    }
+    const recommendedMatch = recommendedTagPattern.exec(cleaned);
+    if (recommendedMatch) {
+      return {
+        urgency: "recommended",
+        urgencySummary: recommendedMatch[2]?.replace(/\s+/g, " ").trim().slice(0, 160) || undefined
+      };
+    }
+  }
+  return { urgency: "normal" };
 }
 
 function errorMessage(error: unknown, fallback: string): string {
@@ -129,8 +187,8 @@ export class AppUpdateService {
 
   private async performCheck(): Promise<AppUpdateState> {
     this.expectedInstaller = undefined;
-    this.patch({ phase: "checking", latestVersion: undefined, releaseNotes: undefined, downloadSource: undefined,
-      progress: undefined, message: undefined, prompt: false });
+    this.patch({ phase: "checking", latestVersion: undefined, releaseNotes: undefined, urgency: undefined,
+      urgencySummary: undefined, downloadSource: undefined, progress: undefined, message: undefined, prompt: false });
     let timeout: NodeJS.Timeout | undefined;
     let expired = false;
     try {
@@ -148,11 +206,16 @@ export class AppUpdateService {
       if (!isVersion(result.updateInfo.version)) throw new Error("invalid-update-version");
       const available = result.isUpdateAvailable;
       if (available) this.expectedInstaller = installerIdentity(result.updateInfo);
+      const releaseNotes = available ? notesText(result.updateInfo.releaseNotes) : undefined;
+      const urgencyInfo = available ? parseReleaseUrgency(result.updateInfo, releaseNotes) : undefined;
+      const canIgnore = urgencyInfo?.urgency === "normal";
       this.patch({
         phase: available ? "available" : "idle",
         latestVersion: available ? result.updateInfo.version : undefined,
-        releaseNotes: available ? notesText(result.updateInfo.releaseNotes) : undefined,
-        prompt: available && result.updateInfo.version !== this.state.ignoredVersion,
+        releaseNotes,
+        urgency: urgencyInfo?.urgency,
+        urgencySummary: urgencyInfo?.urgencySummary,
+        prompt: available && (!canIgnore || result.updateInfo.version !== this.state.ignoredVersion),
         message: available ? undefined : "当前已是最新版本。"
       });
     } catch (error) {
@@ -174,6 +237,12 @@ export class AppUpdateService {
     if (this.ignoreTask) return this.ignoreTask;
     const version = this.state.latestVersion;
     if (this.stopped || this.state.phase !== "available" || !isVersion(version)) return Promise.resolve({ ok: false });
+    if (this.state.urgency === "recommended" || this.state.urgency === "critical") {
+      return Promise.resolve({
+        ok: false,
+        message: "当前为重要建议更新版本，可先选择“稍后”，下次启动时会继续提醒。"
+      });
+    }
     this.ignoreTask = this.options.saveIgnoredVersion(version).then(() => {
       this.patch({ ignoredVersion: version, prompt: false });
       return { ok: true };

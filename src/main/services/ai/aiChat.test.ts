@@ -97,6 +97,15 @@ class FakeWebContents extends EventEmitter {
   crashOwner(): void {
     this.emit("render-process-gone");
   }
+
+  startNavigation(options: { isMainFrame: boolean; isSameDocument: boolean }): void {
+    this.emit("did-start-navigation", {
+      url: "http://127.0.0.1:7654/pet.html?petId=pet-b",
+      isMainFrame: options.isMainFrame,
+      isSameDocument: options.isSameDocument,
+      frame: null
+    });
+  }
 }
 
 class ControlledReader {
@@ -1113,6 +1122,35 @@ describe("AI chat stream lifecycle", () => {
     expect((fetchMock.mock.calls[0]?.[1]?.signal as AbortSignal).aborted).toBe(true);
     expect(owner.send).not.toHaveBeenCalled();
     expect(captureMock).not.toHaveBeenCalled();
+  });
+
+  it("aborts owned streams and releases listeners on main-frame cross-document navigation only", async () => {
+    const fetchMock = createAbortablePendingFetch();
+    vi.stubGlobal("fetch", fetchMock);
+    const { startAiChatStream } = await import("./aiChat");
+    const owner = new FakeWebContents();
+    const streamPromise = startAiChatStream(
+      asWebContents(owner),
+      createRequest("request-nav"),
+      "stream-nav"
+    );
+
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    const signal = fetchMock.mock.calls[0]?.[1]?.signal as AbortSignal;
+
+    owner.startNavigation({ isMainFrame: false, isSameDocument: false });
+    owner.startNavigation({ isMainFrame: true, isSameDocument: true });
+    expect(signal.aborted).toBe(false);
+    expect(owner.listenerCount("did-start-navigation")).toBe(1);
+
+    owner.startNavigation({ isMainFrame: true, isSameDocument: false });
+    await expect(streamPromise).resolves.toBeUndefined();
+    expect(signal.aborted).toBe(true);
+    expect(owner.send).not.toHaveBeenCalled();
+    expect(captureMock).not.toHaveBeenCalled();
+    expect(owner.listenerCount("did-start-navigation")).toBe(0);
+    expect(owner.listenerCount("render-process-gone")).toBe(0);
+    expect(owner.listenerCount("destroyed")).toBe(0);
   });
 
   it("ignores a late chunk from a stream replaced by a newer request", async () => {

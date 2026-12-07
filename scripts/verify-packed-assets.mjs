@@ -108,7 +108,7 @@ const memoryRuntimeRoot = path.join(
 );
 const runtimeAudit = spawnSync(
   process.execPath,
-  [path.join(scriptDirectory, "verify-memory-runtime.mjs"), "--root", memoryRuntimeRoot],
+  [path.join(scriptDirectory, "verify-memory-runtime.mjs"), "--packaged", "--root", memoryRuntimeRoot],
   { stdio: "inherit", windowsHide: true }
 );
 if (runtimeAudit.error || runtimeAudit.status !== 0) {

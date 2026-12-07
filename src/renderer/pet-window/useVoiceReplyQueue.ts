@@ -221,6 +221,7 @@ export function useVoiceReplyQueue(
   const syncRevealRef = useRef<SyncVoiceRevealState | undefined>();
   const requestIdRef = useRef(0);
   const voiceSessionIdRef = useRef<string | undefined>();
+  const hasRemoteTtsStateRef = useRef(false);
   const textToSpeechRequestSequenceRef = useRef(0);
   const voiceConfigurationErrorRequestRef = useRef<number | undefined>();
   const voiceErrorReportedRequestRef = useRef<number | undefined>();
@@ -322,6 +323,7 @@ export function useVoiceReplyQueue(
 
       let response;
       try {
+        hasRemoteTtsStateRef.current = true;
         response = await window.desktopPet?.textToSpeech.speak({
           petId: optionsRef.current.petId,
           text: segment,
@@ -659,6 +661,8 @@ export function useVoiceReplyQueue(
   const stop = (stopOptions?: { clearPresentation?: boolean }): void => {
     const stoppedRequestId = requestIdRef.current;
     const voiceSessionId = voiceSessionIdRef.current;
+    const shouldStopRemoteTts = hasRemoteTtsStateRef.current || Boolean(voiceSessionId);
+    hasRemoteTtsStateRef.current = false;
     if (stopOptions?.clearPresentation ?? true) {
       if (subtitleHoldRef.current?.active) {
         optionsRef.current.subtitle.hide();
@@ -703,9 +707,11 @@ export function useVoiceReplyQueue(
     }
     pendingUrlsRef.current.clear();
     resolveIdleWaiters();
-    void window.desktopPet?.textToSpeech
-      .stop({ petId: optionsRef.current.petId, sessionId: voiceSessionId })
-      .catch(() => undefined);
+    if (shouldStopRemoteTts) {
+      void window.desktopPet?.textToSpeech
+        .stop({ petId: optionsRef.current.petId, sessionId: voiceSessionId })
+        .catch(() => undefined);
+    }
   };
   const stopForRequest = (
     requestId: number,
@@ -751,6 +757,9 @@ export function useVoiceReplyQueue(
     completionNotifiedRef.current = false;
     voiceReplyEnabledRef.current = voiceReplyEnabled;
     voiceSessionIdRef.current = voiceReplyEnabled ? (sessionId ?? `voice-session-${requestId}`) : undefined;
+    if (voiceSessionIdRef.current) {
+      hasRemoteTtsStateRef.current = true;
+    }
     queueRef.current.playbackBlocked = synchronized;
     syncRevealRef.current = synchronized
       ? {

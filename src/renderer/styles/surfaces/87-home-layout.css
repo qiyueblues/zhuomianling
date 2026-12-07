@@ -85,6 +85,78 @@
   color: var(--ui-accent-ink);
 }
 
+.topbarBgDownloadPill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  border: 1px solid rgba(0, 122, 255, 0.22);
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(239, 246, 255, 0.96), rgba(255, 255, 255, 0.9));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 4px 12px rgba(0, 122, 255, 0.08);
+  overflow: hidden;
+}
+
+.topbarBgDownloadMain {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  border: 0;
+  padding: 0 10px 0 12px;
+  background: transparent;
+  color: #0055b8;
+  font-size: 12.5px;
+  font-weight: 720;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.topbarBgDownloadMain:hover {
+  background: rgba(0, 122, 255, 0.06);
+}
+
+.topbarBgDownloadCancel {
+  display: inline-grid;
+  width: 28px;
+  height: 34px;
+  place-items: center;
+  border: 0;
+  border-left: 1px solid rgba(0, 122, 255, 0.14);
+  background: transparent;
+  color: #64748b;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.topbarBgDownloadCancel:hover {
+  background: rgba(220, 38, 38, 0.09);
+  color: #dc2626;
+}
+
+.topbarBgDownloadReady {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  border: 1px solid rgba(22, 163, 74, 0.26);
+  border-radius: 10px;
+  padding: 0 12px;
+  background: linear-gradient(180deg, rgba(240, 253, 244, 0.96), rgba(255, 255, 255, 0.92));
+  color: #15803d;
+  font-size: 12.5px;
+  font-weight: 740;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(22, 163, 74, 0.1);
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.topbarBgDownloadReady:hover {
+  border-color: rgba(22, 163, 74, 0.44);
+  background: #dcfce7;
+}
+
 .homeShell .topbarDivider {
   width: 1px;
   height: 20px;

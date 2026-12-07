@@ -362,6 +362,40 @@ describe("pet config durable persistence", () => {
     });
   });
 
+  it("durably saves desktop geometry atomically while preserving unrelated UI settings", async () => {
+    await writePetFixture();
+    const { saveLocalPetDesktopGeometry, saveLocalPetUiSettings } = await import(
+      "./petConfigStore"
+    );
+    await saveLocalPetUiSettings({
+      petId: "pet-a",
+      theme: "cyber",
+      clickThroughOpacity: 0.35,
+      cursorFollowEnabled: false,
+      desktopScale: 1
+    });
+
+    await saveLocalPetDesktopGeometry("pet-a", {
+      desktopScale: 1.33,
+      desktopPosition: { x: -420, y: 610 }
+    });
+    await saveLocalPetDesktopGeometry("pet-a", {
+      desktopScale: 0.85
+    });
+
+    vi.resetModules();
+    const { getLocalPetDefinition } = await import("./petConfigStore");
+    const reloadedPet = await getLocalPetDefinition("pet-a");
+
+    expect(reloadedPet?.uiSettings).toMatchObject({
+      theme: "cyber",
+      clickThroughOpacity: 0.35,
+      cursorFollowEnabled: false,
+      desktopScale: 0.85,
+      desktopPosition: { x: -420, y: 610 }
+    });
+  });
+
   it("restores the most recent valid backup without replacing it with damaged content", async () => {
     await writePetFixture();
     const { listLocalPets, restoreLocalPetConfigBackup, saveLocalPetPersona } = await import(

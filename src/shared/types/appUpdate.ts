@@ -1,6 +1,7 @@
 export type AppUpdateMode = "installer" | "portable" | "development";
 export type AppUpdateSource = "oss" | "github";
 export type AppUpdatePhase = "idle" | "checking" | "available" | "downloading" | "downloaded" | "installing" | "error";
+export type AppUpdateUrgency = "normal" | "recommended" | "critical";
 
 /** Only public, bounded display data crosses the main-window IPC boundary. */
 export interface AppUpdateState {
@@ -9,6 +10,8 @@ export interface AppUpdateState {
   currentVersion: string;
   latestVersion?: string;
   releaseNotes?: string;
+  urgency?: AppUpdateUrgency;
+  urgencySummary?: string;
   downloadSource?: AppUpdateSource;
   prompt: boolean;
   ignoredVersion?: string;

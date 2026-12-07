@@ -134,7 +134,7 @@ describe("旧版桌宠配置兼容", () => {
     }))).toThrow(/eventSettings\.click\.showSubtitle/);
   });
 
-  it("把桌宠整体比例限制到受支持范围并对齐到五个百分点", () => {
+  it("把桌宠整体比例限制到受支持范围并对齐到一个百分点", () => {
     expect(normalizeLegacyPetDefinition(legacyPet({
       uiSettings: { theme: "soft", desktopScale: 2.5 }
     })).uiSettings?.desktopScale).toBe(1.5);
@@ -143,7 +143,13 @@ describe("旧版桌宠配置兼容", () => {
     })).uiSettings?.desktopScale).toBe(0.7);
     expect(normalizeLegacyPetDefinition(legacyPet({
       uiSettings: { theme: "soft", desktopScale: 0.73 }
-    })).uiSettings?.desktopScale).toBe(0.75);
+    })).uiSettings?.desktopScale).toBe(0.73);
+    expect(normalizeLegacyPetDefinition(legacyPet({
+      uiSettings: { theme: "soft", desktopScale: 0.736 }
+    })).uiSettings?.desktopScale).toBe(0.74);
+    expect(normalizeLegacyPetDefinition(legacyPet({
+      uiSettings: { theme: "soft", desktopScale: 1.25 }
+    })).uiSettings?.desktopScale).toBe(1.25);
     expect(normalizeLegacyPetDefinition(legacyPet({
       uiSettings: { theme: "soft", desktopScale: "invalid" }
     })).uiSettings?.desktopScale).toBe(1);

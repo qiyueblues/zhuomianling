@@ -78,9 +78,19 @@ export type PetStoreDownloadStage =
   | "canceled"
   | "failed";
 
+export interface PetStoreCachedPackage {
+  slug: string;
+  version: string;
+  petName: string;
+  fileSize: number;
+  downloadedAt: string;
+}
+
 export interface PetStoreDownloadProgress {
   operationId: string;
   slug: string;
+  petName?: string;
+  version?: string;
   stage: PetStoreDownloadStage;
   downloadedBytes: number;
   totalBytes: number;
@@ -90,14 +100,34 @@ export interface PetStoreDownloadProgress {
   message?: string;
 }
 
+export interface PetStoreStateSnapshot {
+  activeDownload?: PetStoreDownloadProgress;
+  cachedPackages: PetStoreCachedPackage[];
+}
+
 export interface PetStoreDownloadRequest {
   slug: string;
+}
+
+export interface PetStoreInstallCachedRequest {
+  slug: string;
+}
+
+export interface PetStoreDeleteCacheRequest {
+  slug?: string;
+}
+
+export interface PetStoreDeleteCacheResult {
+  ok: boolean;
+  deletedCount: number;
+  cachedPackages: PetStoreCachedPackage[];
 }
 
 export interface PetStoreDownloadResult {
   ok: boolean;
   canceled?: boolean;
   message: string;
+  cached?: PetStoreCachedPackage;
   importResult?: PetPackageImportBeginResult;
 }
 

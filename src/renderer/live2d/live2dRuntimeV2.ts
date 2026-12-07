@@ -12,7 +12,9 @@ import {
 import {
   calculateVisibleBottomTranslation,
   measureLive2DVertexBounds,
+  projectModelBoundsToClientRect,
   projectRightFaceAnchorToClientPoint,
+  type Live2DCanvasRect,
   type Live2DClientPoint,
   type Live2DModelBounds
 } from "./live2dModelBounds";
@@ -219,6 +221,24 @@ const stageBottomPaddingPixels = 8;
 const previewPaddingRatio = 0.05;
 const identityMatrix = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
 const lookSmoothing = 12;
+const contentScaleSmoothingRate = 18;
+const contentScaleEpsilon = 0.0005;
+
+function normalizeContentScale(value: number | undefined): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    return 1;
+  }
+
+  return Math.min(2, Math.max(0.1, value));
+}
+
+function prefersReducedMotion(): boolean {
+  return (
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
+}
 
 let runtimePromise: Promise<Live2DFrameworkExports> | undefined;
 let runtimeInitialized = false;
@@ -455,6 +475,7 @@ export class Cubism2Live2DModel {
   private readonly resourceAbortController = new AbortController();
   private readonly onHit?: () => void;
   private readonly onError?: (error: unknown) => void;
+  private readonly onGeometryChanged?: () => void;
   private readonly motionCache = new DeferredLive2DAssetCache<Cubism2Motion>();
   private readonly expressionCache = new DeferredLive2DAssetCache<Cubism2Motion>();
   private expressionNeutralFade:
@@ -486,6 +507,9 @@ export class Cubism2Live2DModel {
   private targetLookY = 0;
   private lookX = 0;
   private lookY = 0;
+  private targetContentScale = 1;
+  private currentContentScale = 1;
+  private lastScaleFrameTimeMs = 0;
   private cursorFollowEnabled: boolean;
   private modelBounds?: Live2DModelBounds;
 
@@ -496,10 +520,15 @@ export class Cubism2Live2DModel {
     this.framework = framework;
     this.autoIdle = options.autoIdle ?? false;
     this.fitMode = options.fitMode ?? "stage";
+    const initialContentScale = normalizeContentScale(options.contentScale);
+    this.targetContentScale = initialContentScale;
+    this.currentContentScale = initialContentScale;
+    this.lastScaleFrameTimeMs = window.performance.now();
     this.cursorFollowEnabled = options.cursorFollowEnabled ?? true;
     this.externalAbortSignal = options.abortSignal;
     this.onHit = options.onHit;
     this.onError = options.onError;
+    this.onGeometryChanged = options.onGeometryChanged;
 
     const gl = this.canvas.getContext("webgl", {
       alpha: true,
@@ -574,21 +603,22 @@ export class Cubism2Live2DModel {
     this.baseModel.pose?.updateParam(rawModel);
     rawModel.update();
     this.modelBounds = this.measureModelBounds();
-    this.resize();
+    this.resize(undefined, false);
     this.render();
     this.startLoop();
     this.scheduleDeferredPhysicsLoad();
   }
 
-  resize(overrideSize?: { width: number; height: number }): void {
+  resize(overrideSize?: { width: number; height: number }, redraw = !overrideSize): void {
     const parent = this.canvas.parentElement;
     const cssWidth = Math.max(1, parent?.clientWidth ?? this.canvas.clientWidth ?? 1);
     const cssHeight = Math.max(1, parent?.clientHeight ?? this.canvas.clientHeight ?? 1);
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const nextWidth = Math.max(1, Math.floor(overrideSize?.width ?? cssWidth * dpr));
     const nextHeight = Math.max(1, Math.floor(overrideSize?.height ?? cssHeight * dpr));
+    const bufferResized = this.canvas.width !== nextWidth || this.canvas.height !== nextHeight;
 
-    if (this.canvas.width !== nextWidth || this.canvas.height !== nextHeight) {
+    if (bufferResized) {
       this.canvas.width = nextWidth;
       this.canvas.height = nextHeight;
     }
@@ -604,7 +634,11 @@ export class Cubism2Live2DModel {
         : scaleMatrix(1, viewportRatio);
 
     this.viewProjectionMatrix = projection;
-    this.fitModelToViewport();
+    this.fitModelToViewport(cssHeight);
+
+    if (redraw && bufferResized && !this.disposed && this.baseModel.live2DModel) {
+      this.drawCurrentFrame(this.baseModel.live2DModel);
+    }
   }
 
   captureNeutralPreviewPng(): string | undefined {
@@ -619,7 +653,9 @@ export class Cubism2Live2DModel {
     const cssHeight = Math.max(1, parent?.clientHeight ?? this.canvas.clientHeight ?? 1);
     const captureSize = computePreviewSnapshotSize(cssWidth, cssHeight, window.devicePixelRatio || 1);
 
+    const previousContentScale = this.currentContentScale;
     try {
+      this.currentContentScale = 1;
       this.resetToNeutralFace();
       this.baseModel.pose?.updateParam(rawModel);
       rawModel.update();
@@ -627,35 +663,74 @@ export class Cubism2Live2DModel {
       this.drawCurrentFrame(rawModel);
       return captureWebGLCanvasPng(this.canvas, this.gl);
     } finally {
+      this.currentContentScale = previousContentScale;
       if (!this.disposed) {
-        this.resize();
+        this.resize(undefined, false);
         this.drawCurrentFrame(rawModel);
       }
     }
   }
 
-  getRightFaceAnchorClientPoint(): Live2DClientPoint | undefined {
-    const rawModel = this.baseModel.live2DModel;
-    const modelMatrix = this.baseModel.modelMatrix;
+  setContentScale(scale: number, options?: { immediate?: boolean }): void {
+    const nextScale = normalizeContentScale(scale);
+    this.targetContentScale = nextScale;
 
-    if (!rawModel || !modelMatrix) {
+    if (options?.immediate || prefersReducedMotion()) {
+      if (this.currentContentScale !== nextScale) {
+        this.currentContentScale = nextScale;
+        this.fitModelToViewport();
+        if (!this.disposed && this.baseModel.live2DModel) {
+          this.drawCurrentFrame(this.baseModel.live2DModel);
+        }
+        this.onGeometryChanged?.();
+      }
+    }
+  }
+
+  private getEffectiveModelBounds(): Live2DModelBounds | undefined {
+    const rawModel = this.baseModel.live2DModel;
+    if (!rawModel) {
       return undefined;
     }
 
-    const bounds =
-      this.modelBounds ??
-      {
+    return (
+      this.modelBounds ?? {
         left: 0,
         right: rawModel.getCanvasWidth(),
         top: 0,
         bottom: rawModel.getCanvasHeight(),
         width: rawModel.getCanvasWidth(),
         height: rawModel.getCanvasHeight()
-      };
+      }
+    );
+  }
+
+  getRightFaceAnchorClientPoint(): Live2DClientPoint | undefined {
+    const bounds = this.getEffectiveModelBounds();
+    const modelMatrix = this.baseModel.modelMatrix;
+
+    if (!bounds || !modelMatrix) {
+      return undefined;
+    }
 
     return projectRightFaceAnchorToClientPoint(
       bounds,
       "down",
+      multiplyMatrix(this.viewProjectionMatrix, modelMatrix.getArray()),
+      this.canvas.getBoundingClientRect()
+    );
+  }
+
+  getVisibleBoundsClientRect(): Live2DCanvasRect | undefined {
+    const bounds = this.getEffectiveModelBounds();
+    const modelMatrix = this.baseModel.modelMatrix;
+
+    if (!bounds || !modelMatrix) {
+      return undefined;
+    }
+
+    return projectModelBoundsToClientRect(
+      bounds,
       multiplyMatrix(this.viewProjectionMatrix, modelMatrix.getArray()),
       this.canvas.getBoundingClientRect()
     );
@@ -1242,7 +1317,12 @@ export class Cubism2Live2DModel {
       this.autoIdlePending = trackedPending;
     }
 
-    const timeSeconds = (window.performance.now() - this.baseModel.startTimeMSec) / 1000;
+    const nowMs = window.performance.now();
+    const scaleDeltaSeconds = Math.min(0.1, Math.max(0, (nowMs - this.lastScaleFrameTimeMs) / 1000));
+    this.lastScaleFrameTimeMs = nowMs;
+    this.stepContentScale(scaleDeltaSeconds);
+
+    const timeSeconds = (nowMs - this.baseModel.startTimeMSec) / 1000;
     const t = timeSeconds * 2 * Math.PI;
 
     this.restoreNeutralParameterBase();
@@ -1330,16 +1410,36 @@ export class Cubism2Live2DModel {
     throwIfLive2DLoadAborted(this.resourceAbortController.signal);
   }
 
-  private fitModelToViewport(): void {
+  private fitModelToViewport(cssHeightOverride?: number): void {
     if (this.fitMode === "previewContain") {
       this.fitModelContain();
       return;
     }
 
-    this.fitModelBottom();
+    this.fitModelBottom(cssHeightOverride);
   }
 
-  private fitModelBottom(): void {
+  private stepContentScale(deltaTimeSeconds: number): void {
+    const diff = this.targetContentScale - this.currentContentScale;
+    if (diff === 0) {
+      return;
+    }
+
+    if (Math.abs(diff) <= contentScaleEpsilon || prefersReducedMotion()) {
+      this.currentContentScale = this.targetContentScale;
+    } else {
+      const smoothing = 1 - Math.exp(-contentScaleSmoothingRate * Math.max(deltaTimeSeconds, 0));
+      this.currentContentScale += diff * smoothing;
+      if (Math.abs(this.targetContentScale - this.currentContentScale) <= contentScaleEpsilon) {
+        this.currentContentScale = this.targetContentScale;
+      }
+    }
+
+    this.fitModelToViewport();
+    this.onGeometryChanged?.();
+  }
+
+  private fitModelBottom(cssHeightOverride?: number): void {
     const modelMatrix = this.baseModel.modelMatrix;
 
     if (!modelMatrix || !this.baseModel.live2DModel) {
@@ -1348,11 +1448,38 @@ export class Cubism2Live2DModel {
 
     const ratio = this.canvas.height / Math.max(this.canvas.width, 1);
     const viewHeight = ratio >= 1 ? 2 * ratio : 2;
+    const effectiveCssHeight = cssHeightOverride ?? this.canvas.clientHeight;
     const bottomPaddingRatio = Math.min(
       0.1,
-      stageBottomPaddingPixels / Math.max(this.canvas.clientHeight, 1)
+      stageBottomPaddingPixels / Math.max(effectiveCssHeight, 1)
     );
     const targetBottom = -viewHeight / 2 + viewHeight * bottomPaddingRatio;
+
+    modelMatrix.identity();
+    modelMatrix.setWidth(2);
+    applyLayout(modelMatrix, this.modelJson?.layout);
+    const contentScale = this.currentContentScale;
+    if (Math.abs(contentScale - 1) > 0.000001) {
+      modelMatrix.multScale(contentScale, contentScale);
+    }
+
+    if (
+      this.modelBounds &&
+      Number.isFinite(this.modelBounds.left) &&
+      Number.isFinite(this.modelBounds.right)
+    ) {
+      const matrix = modelMatrix.getArray();
+      const scaleX = matrix[0];
+
+      if (Number.isFinite(scaleX) && Math.abs(scaleX) > 0.000001) {
+        modelMatrix.setX(-((this.modelBounds.left + this.modelBounds.right) / 2) * scaleX);
+      } else {
+        modelMatrix.centerX(0);
+      }
+    } else {
+      modelMatrix.centerX(0);
+    }
+
     modelMatrix.bottom(targetBottom);
 
     if (this.modelBounds && Number.isFinite(this.modelBounds.bottom)) {

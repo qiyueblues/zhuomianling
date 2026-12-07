@@ -30,6 +30,11 @@ export interface PetWindowCloseOptions {
   playEffect?: boolean;
 }
 
+export interface PetWindowScaleResult {
+  ok: boolean;
+  desktopScale: number;
+}
+
 export interface PetWindowSourcePreviewRequest {
   petId: string;
   source: PetExpressionSourceItem;
@@ -64,9 +69,11 @@ export interface DesktopPetWindowApi {
   toggleClickThrough(): Promise<PetWindowState>;
   setClickThrough(value: boolean): Promise<PetWindowState>;
   setClickThroughControlInteractive(value: boolean): Promise<PetWindowState>;
+  setPointerInteractive(value: boolean): void;
   startDrag(point: PetWindowDragPoint): Promise<void>;
   moveDrag(point: PetWindowDragPoint): Promise<void>;
   endDrag(): Promise<void>;
+  setDesktopScale(scale: number): Promise<PetWindowScaleResult>;
   getState(): Promise<PetWindowState>;
   previewSource(request: PetWindowSourcePreviewRequest): Promise<PetWindowSourcePreviewResult>;
   consumePendingSourcePreview(): Promise<PetWindowSourcePreviewEvent | undefined>;

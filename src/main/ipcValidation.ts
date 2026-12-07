@@ -116,6 +116,7 @@ export const validatedIpcChannels = new Set([
   "mood:save-settings",
   "mood:import-range-voice",
   "mood:remove-range-voice",
+  "mood:preview-range-voice",
   "mood:preview-enter-source",
   "preset-voice:get-overview",
   "preset-voice:get-task",
@@ -159,6 +160,7 @@ export const validatedIpcChannels = new Set([
   "pet-package:begin-import",
   "pet-package:list-import-ai-models",
   "pet-package:test-import-ai",
+  "pet-package:reuse-import-ai",
   "pet-package:pick-gpt-sovits-root",
   "pet-package:test-import-voice",
   "pet-package:commit-import",
@@ -166,6 +168,10 @@ export const validatedIpcChannels = new Set([
   "pet-package:cancel-operation",
   "pet-store:list",
   "pet-store:get-cover",
+  "pet-store:get-state",
+  "pet-store:download",
+  "pet-store:install-cached",
+  "pet-store:delete-cache",
   "pet-store:download-and-import",
   "pet-store:cancel-download",
   "memory:get-summary",
@@ -203,9 +209,11 @@ export const validatedIpcChannels = new Set([
   "pet-window:toggle-click-through",
   "pet-window:set-click-through",
   "pet-window:set-click-through-control-interactive",
+  "pet-window:set-pointer-interactive",
   "pet-window:start-drag",
   "pet-window:move-drag",
   "pet-window:end-drag",
+  "pet-window:set-desktop-scale",
   "pet-window:get-state",
   "pet-window:get-payload",
   "pet-window:preview-source",
@@ -696,7 +704,15 @@ function validateAiChat(channel: string, value: unknown, requireRequestId: boole
 
 export function validateIpcArguments(channel: string, args: unknown[]): void {
   if (!validatedIpcChannels.has(channel)) {
-    fail(channel, "没有注册运行时 schema。");
+    if (channel === "pet-window:set-desktop-scale") {
+    expectArgumentCount(channel, args, 1);
+    if (!isPetDesktopScale(args[0])) {
+      fail(channel, `desktopScale 必须在 ${minPetDesktopScale}-${maxPetDesktopScale} 范围内。`);
+    }
+    return;
+  }
+
+  fail(channel, "没有注册运行时 schema。");
   }
 
   const noArgumentChannels = new Set([
@@ -901,7 +917,12 @@ export function validateIpcArguments(channel: string, args: unknown[]): void {
     return;
   }
 
-  if (channel === "mood:import-range-voice" || channel === "mood:remove-range-voice" || channel === "mood:preview-enter-source") {
+  if (
+    channel === "mood:import-range-voice" ||
+    channel === "mood:remove-range-voice" ||
+    channel === "mood:preview-range-voice" ||
+    channel === "mood:preview-enter-source"
+  ) {
     expectArgumentCount(channel, args, 1);
     const request = assertRecord(channel, args[0]);
     assertAllowedKeys(channel, request, channel === "mood:import-range-voice" ? ["petId","rangeId","referenceText"] : channel === "mood:preview-enter-source" ? ["petId","rangeId","source"] : ["petId","rangeId"]);
@@ -1040,6 +1061,15 @@ export function validateIpcArguments(channel: string, args: unknown[]): void {
     return;
   }
 
+  if (channel === "pet-package:reuse-import-ai") {
+    expectArgumentCount(channel, args, 1);
+    const request = assertRecord(channel, args[0]);
+    assertAllowedKeys(channel, request, ["sessionId", "sourcePetId"]);
+    assertString(channel, request.sessionId, "sessionId", 64);
+    assertPetId(channel, request.sourcePetId, "sourcePetId");
+    return;
+  }
+
   if (channel === "pet-package:test-import-voice") {
     expectArgumentCount(channel, args, 1);
     const request = assertRecord(channel, args[0]);
@@ -1052,8 +1082,14 @@ export function validateIpcArguments(channel: string, args: unknown[]): void {
   if (channel === "pet-package:commit-import") {
     expectArgumentCount(channel, args, 1);
     const request = assertRecord(channel, args[0]);
-    assertAllowedKeys(channel, request, ["sessionId"]);
+    assertAllowedKeys(channel, request, ["sessionId", "skipAi", "skipVoice"]);
     assertString(channel, request.sessionId, "sessionId", 64);
+    if (request.skipAi !== undefined && typeof request.skipAi !== "boolean") {
+      fail(channel, "skipAi 必须是布尔值。");
+    }
+    if (request.skipVoice !== undefined && typeof request.skipVoice !== "boolean") {
+      fail(channel, "skipVoice 必须是布尔值。");
+    }
     return;
   }
 
@@ -1116,11 +1152,35 @@ export function validateIpcArguments(channel: string, args: unknown[]): void {
     return;
   }
 
-  if (channel === "pet-store:download-and-import") {
+  if (channel === "pet-store:get-state") {
+    expectArgumentCount(channel, args, 0);
+    return;
+  }
+
+  if (
+    channel === "pet-store:download" ||
+    channel === "pet-store:install-cached" ||
+    channel === "pet-store:download-and-import"
+  ) {
     expectArgumentCount(channel, args, 1);
     const request = assertRecord(channel, args[0]);
     assertAllowedKeys(channel, request, ["slug"]);
     if (!isValidPetStoreSlug(request.slug)) {
+      fail(channel, "slug 格式无效。");
+    }
+    return;
+  }
+
+  if (channel === "pet-store:delete-cache") {
+    if (args.length > 1) {
+      fail(channel, `参数数量过多（最多 1 个）。`);
+    }
+    if (args.length === 0 || args[0] === undefined) {
+      return;
+    }
+    const request = assertRecord(channel, args[0]);
+    assertAllowedKeys(channel, request, ["slug"]);
+    if (request.slug !== undefined && !isValidPetStoreSlug(request.slug)) {
       fail(channel, "slug 格式无效。");
     }
     return;
@@ -1667,7 +1727,8 @@ export function validateIpcArguments(channel: string, args: unknown[]): void {
 
   if (
     channel === "pet-window:set-click-through" ||
-    channel === "pet-window:set-click-through-control-interactive"
+    channel === "pet-window:set-click-through-control-interactive" ||
+    channel === "pet-window:set-pointer-interactive"
   ) {
     expectArgumentCount(channel, args, 1);
     if (typeof args[0] !== "boolean") {
@@ -1688,6 +1749,14 @@ export function validateIpcArguments(channel: string, args: unknown[]): void {
       Math.abs(point.y) > 1_000_000
     ) {
       fail(channel, "拖拽坐标无效。");
+    }
+    return;
+  }
+
+  if (channel === "pet-window:set-desktop-scale") {
+    expectArgumentCount(channel, args, 1);
+    if (!isPetDesktopScale(args[0])) {
+      fail(channel, `desktopScale 必须在 ${minPetDesktopScale}-${maxPetDesktopScale} 范围内。`);
     }
     return;
   }

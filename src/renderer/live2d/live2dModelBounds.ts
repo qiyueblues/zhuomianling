@@ -174,3 +174,102 @@ export function projectRightFaceAnchorToClientPoint(
 
   return { clientX, clientY };
 }
+
+function projectModelPointToClientPoint(
+  modelX: number,
+  modelY: number,
+  modelToClipMatrix: ArrayLike<number>,
+  canvasRect: Live2DCanvasRect
+): Live2DClientPoint | undefined {
+  const clipX =
+    modelToClipMatrix[0] * modelX +
+    modelToClipMatrix[4] * modelY +
+    modelToClipMatrix[12];
+  const clipY =
+    modelToClipMatrix[1] * modelX +
+    modelToClipMatrix[5] * modelY +
+    modelToClipMatrix[13];
+  const clipW =
+    modelToClipMatrix[3] * modelX +
+    modelToClipMatrix[7] * modelY +
+    modelToClipMatrix[15];
+
+  if (
+    !Number.isFinite(clipX) ||
+    !Number.isFinite(clipY) ||
+    !Number.isFinite(clipW) ||
+    Math.abs(clipW) <= 0.000001
+  ) {
+    return undefined;
+  }
+
+  const clientX = canvasRect.left + (clipX / clipW + 1) * 0.5 * canvasRect.width;
+  const clientY = canvasRect.top + (1 - clipY / clipW) * 0.5 * canvasRect.height;
+
+  if (!Number.isFinite(clientX) || !Number.isFinite(clientY)) {
+    return undefined;
+  }
+
+  return { clientX, clientY };
+}
+
+export function projectModelBoundsToClientRect(
+  bounds: Live2DModelBounds,
+  modelToClipMatrix: ArrayLike<number>,
+  canvasRect: Live2DCanvasRect
+): Live2DCanvasRect | undefined {
+  if (
+    modelToClipMatrix.length < 16 ||
+    !Number.isFinite(bounds.left) ||
+    !Number.isFinite(bounds.right) ||
+    !Number.isFinite(bounds.top) ||
+    !Number.isFinite(bounds.bottom) ||
+    bounds.width <= 0 ||
+    bounds.height <= 0 ||
+    !Number.isFinite(canvasRect.left) ||
+    !Number.isFinite(canvasRect.top) ||
+    !Number.isFinite(canvasRect.width) ||
+    !Number.isFinite(canvasRect.height) ||
+    canvasRect.width <= 0 ||
+    canvasRect.height <= 0
+  ) {
+    return undefined;
+  }
+
+  for (let index = 0; index < 16; index += 1) {
+    if (!Number.isFinite(modelToClipMatrix[index])) {
+      return undefined;
+    }
+  }
+
+  const corners = [
+    projectModelPointToClientPoint(bounds.left, bounds.top, modelToClipMatrix, canvasRect),
+    projectModelPointToClientPoint(bounds.right, bounds.top, modelToClipMatrix, canvasRect),
+    projectModelPointToClientPoint(bounds.left, bounds.bottom, modelToClipMatrix, canvasRect),
+    projectModelPointToClientPoint(bounds.right, bounds.bottom, modelToClipMatrix, canvasRect)
+  ];
+
+  let left = Number.POSITIVE_INFINITY;
+  let right = Number.NEGATIVE_INFINITY;
+  let top = Number.POSITIVE_INFINITY;
+  let bottom = Number.NEGATIVE_INFINITY;
+
+  for (const corner of corners) {
+    if (!corner) {
+      return undefined;
+    }
+    left = Math.min(left, corner.clientX);
+    right = Math.max(right, corner.clientX);
+    top = Math.min(top, corner.clientY);
+    bottom = Math.max(bottom, corner.clientY);
+  }
+
+  const width = right - left;
+  const height = bottom - top;
+
+  if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
+    return undefined;
+  }
+
+  return { left, top, width, height };
+}

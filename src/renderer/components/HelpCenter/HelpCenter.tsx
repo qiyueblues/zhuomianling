@@ -56,12 +56,12 @@ const faqItems = [
   {
     id: "model-action-error",
     question: "为什么模型的动作、表情或物理效果没有生效？",
-    answer: "动作和表情来自模型自带的文件。请在编辑器的动作、表情列表中重新检查已导入模型并逐项预览；如果列表为空或只有部分内容可用，请检查对应文件是否随模型一起导入，且没有被移动或重命名。"
+    answer: "动作和表情来自模型自带的文件。请在编辑器的 Live2D 页面中重新检查已导入模型并“测试动作/表情”；如果列表为空或只有部分内容可用，请检查对应文件是否随模型一起导入，且没有被移动或重命名。"
   },
   {
     id: "ai-request-error",
     question: "AI 配置正确但仍然无法回复怎么办？",
-    answer: "先在“AI 服务”中点击“测试 AI 回复”。测试失败时，请检查 API 地址、模型名称、API Key、网络或代理设置，以及服务商的额度和运行状态。账号验证失败、使用量超限或服务中断时，需要先处理服务商那边的问题；测试成功后，请确认当前桌宠使用的是刚保存的连接。"
+    answer: "先在“AI 设置 → AI 服务”中点击“测试 AI 回复”。测试失败时，请检查 API 地址、模型名称、API Key、网络或代理设置，以及服务商的额度和运行状态。账号验证失败、使用量超限或服务中断时，需要先处理服务商那边的问题；测试成功后，请确认已点击“保存并应用”。"
   },
   {
     id: "ai-key",
@@ -91,17 +91,17 @@ const faqItems = [
   {
     id: "voice-synthesis-error",
     question: "语音合成失败时，应该检查什么？",
-    answer: "请先确认语音服务地址和模型版本正确，再检查参考音频是否在电脑上存在、应用能打开且时长为 3–10 秒。连接测试或试听可以帮助区分配置问题和服务临时故障；取消操作不会被当作失败重试。"
+    answer: "请先进入“语音系统 → 声音模型”，确认本地 GPT-SoVITS 目录、模型版本（如 V2 Pro Plus、V5 Dev、V5 Turbo）、SoVITS/GPT 权重文件以及 3–10 秒参考音频和参考文本均显示可用，再重新点击“连接服务”。如果后台服务意外停止或端口冲突，状态会自动同步为未连接，按提示重新连接即可。"
   },
   {
     id: "memory-not-recalled",
     question: "记忆没有被召回或自动整理失败怎么办？",
-    answer: "记忆功能默认关闭，需要在记忆书中手动开启“聊天时参考记忆”或“自动整理新记忆”。即使已经启用，也只有与当前对话高度相关的内容才会被参考。记忆功能暂时不可用时，聊天仍可继续；记忆书会提示正在准备或需要更新，已经保存的记忆不会因此被清空。"
+    answer: "记忆功能默认关闭，可在首次进入记忆书时开启，或在记忆书右上角设置中手动开启“聊天时参考记忆”与“自动整理新记忆”。即使已经启用，也只有与当前对话相关的内容才会被参考。记忆功能暂时不可用时，聊天仍可继续，已保存的记忆不会因此被清空。"
   },
   {
     id: "memory-delete",
-    question: "如何删除一条记忆或清空全部记忆？",
-    answer: "在记忆书中可以逐条选择“忘记”，并在短暂撤销时间内恢复；清空记忆书需要再次确认。确认完成后，会同时删除这只桌宠的记忆、来源和用于查找的内容；已经导出的文件不会被自动删除。"
+    question: "如何备份、删除一条记忆或清空全部记忆？",
+    answer: "在记忆书顶部可以使用“导出”和“导入”备份或恢复记忆；打开某条记忆可选择“忘记”，并在 7 秒撤销时间内恢复；点击底部“清空记忆书”需要输入桌宠名称二次确认，确认后将彻底移除这只桌宠的全部记忆和对应来源对话。"
   },
   {
     id: "config-recovery",
@@ -340,7 +340,7 @@ function DeveloperStatement(): JSX.Element {
 
       <footer className="helpDeveloperFooter">
         <span>最后更新</span>
-        <strong>2026 年 8 月 8 日</strong>
+        <strong>2026 年 12 月 7 日</strong>
       </footer>
     </article>
   );
@@ -380,13 +380,13 @@ function TutorialOverview(): JSX.Element {
           </div>
           <div className="helpEntryCardCopy">
             <strong>基础使用</strong>
-            <small>从创建桌宠开始，完成模型导入、AI 连接和桌宠包导入导出。</small>
+            <small>从创建桌宠开始，完成模型导入、AI 连接以及在线桌宠库与本地包导入。</small>
           </div>
           <ul className="helpTutorialTopics" aria-label="基础使用内容">
             <li>创建桌宠</li>
             <li>导入 Live2D</li>
             <li>配置 AI</li>
-            <li>导入与导出</li>
+            <li>获取与导入桌宠</li>
           </ul>
         </section>
 
@@ -399,13 +399,13 @@ function TutorialOverview(): JSX.Element {
           </div>
           <div className="helpEntryCardCopy">
             <strong>详细功能教学</strong>
-            <small>按需了解主题、快捷操作、视觉、语音、人设、事件、心情和记忆书。</small>
+            <small>全面介绍桌面互动、主题与快捷操作、视觉、语音、心情、记忆书与软件更新。</small>
           </div>
           <ul className="helpTutorialTopics" aria-label="详细功能教学内容">
-            <li>主题与快捷操作</li>
-            <li>视觉功能</li>
+            <li>主页与桌面互动</li>
+            <li>主题、快捷操作与视觉</li>
             <li>人设、事件与表情动作</li>
-            <li>语音、心情与记忆书</li>
+            <li>语音、心情、记忆书与更新</li>
           </ul>
         </section>
       </div>

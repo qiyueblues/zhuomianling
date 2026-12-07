@@ -80,6 +80,19 @@ export interface PetPackageExportResult {
   requirements?: PetPackageManifestV1["requirements"];
 }
 
+export interface ReusableAiConnectionOption {
+  petId: string;
+  petName: string;
+  providerName: string;
+  baseUrl: string;
+  model: string;
+}
+
+export interface ReusableVoiceRootOption {
+  directoryPath: string;
+  petNames: string[];
+}
+
 export interface PetPackageImportBeginResult {
   ok: boolean;
   canceled?: boolean;
@@ -87,9 +100,12 @@ export interface PetPackageImportBeginResult {
   sessionId?: string;
   packageName?: string;
   petName?: string;
+  storeSlug?: string;
   avatarDataUrl?: string;
   requirements?: PetPackageManifestV1["requirements"];
   contents?: { live2d: boolean; avatar: boolean; voice: boolean; customTheme: boolean };
+  reusableAiConnections?: ReusableAiConnectionOption[];
+  reusableVoiceRoots?: ReusableVoiceRootOption[];
 }
 
 export interface PetPackageImportAiModelsRequest {
@@ -104,9 +120,17 @@ export interface PetPackageImportAiRequest {
   sessionId: string;
   draft: Pick<AiConnectionDraft, "baseUrl" | "apiKey" | "model">;
 }
+export interface PetPackageImportReuseAiRequest {
+  sessionId: string;
+  sourcePetId: string;
+}
 export interface PetPackageImportVoiceRequest { sessionId: string; gptSoVitsRootPath: string }
 export interface PetPackageDirectoryPickResult { ok: boolean; canceled?: boolean; message: string; directoryPath?: string }
-export interface PetPackageImportCommitRequest { sessionId: string }
+export interface PetPackageImportCommitRequest {
+  sessionId: string;
+  skipAi?: boolean;
+  skipVoice?: boolean;
+}
 export interface PetPackageImportCancelRequest { sessionId?: string; operationId?: string }
 export interface PetPackageImportStepResult { ok: boolean; message: string }
 export interface PetPackageImportCommitResult extends PetPackageImportStepResult {

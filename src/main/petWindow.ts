@@ -4,6 +4,7 @@ import type { PetDefinition, PetDesktopPosition, PetLineEvent } from "../shared/
 import type {
   DesktopPetPayload,
   PetWindowDragPoint,
+  PetWindowScaleResult,
   PetWindowSourcePreviewEvent,
   PetWindowSourcePreviewResult,
   PetWindowState
@@ -12,13 +13,18 @@ import type { PetExpressionSourceItem } from "../shared/types/pet";
 import type { WebContents } from "electron";
 import { hardenWindowNavigation } from "./windowSecurity";
 import {
+  maxPetDesktopScale,
   normalizePetDesktopPosition,
   normalizePetDesktopScale
 } from "../shared/validation/petUiSettings";
-import { saveLocalPetDesktopPosition } from "./services/config/petConfigStore";
+import {
+  saveLocalPetDesktopGeometry,
+  saveLocalPetDesktopPosition
+} from "./services/config/petConfigStore";
 
 let petWindow: BrowserWindow | null = null;
 let currentPet: DesktopPetPayload | null = null;
+let committedPetWindow: { window: BrowserWindow; petId: string } | null = null;
 let petWindowOperationGeneration = 0;
 let pendingPetWindowLoad:
   | {
@@ -35,6 +41,8 @@ let closeOperation:
   | undefined;
 let clickThrough = false;
 let clickThroughControlInteractive = false;
+let pointerOverInteractiveRegion = true;
+let lastAppliedIgnoreMouseEvents: boolean | undefined;
 let cursorTrackingTimer: NodeJS.Timeout | undefined;
 let dragStart:
   | {
@@ -48,6 +56,18 @@ let sourcePreviewSequence = 0;
 let displayListenersRegistered = false;
 let resetPositionOnNextCreate = false;
 let pendingDefaultPositionWindow: BrowserWindow | undefined;
+let desktopScaleWriteSequence = 0;
+let pendingDesktopScalePersistence:
+  | {
+      petId: string;
+      sequence: number;
+      desktopScale: number;
+      desktopPosition?: PetDesktopPosition;
+      onPersisted?: (pet: PetDefinition) => void;
+      timer?: NodeJS.Timeout;
+    }
+  | undefined;
+let inFlightDesktopScalePersistence: Promise<void> | undefined;
 const stateListeners = new Set<(state: PetWindowState) => void>();
 const petWindowWidth = 380;
 const petWindowHeight = 480;
@@ -56,6 +76,7 @@ const petWindowMinimumVisibleWidth = 80;
 const petWindowMinimumVisibleHeight = 80;
 const closeEffectDurationMs = 3300;
 const cursorTrackingIntervalMs = 50;
+const desktopScalePersistDebounceMs = 250;
 type ClosePetWindowOptions = {
   playEffect?: boolean;
 };
@@ -71,19 +92,61 @@ function getDesktopScale(payload: DesktopPetPayload | null | undefined): number 
   return normalizePetDesktopScale(payload?.definition?.uiSettings?.desktopScale);
 }
 
-function getScaledPetWindowSize(
-  desktopScale: number,
+const petWindowPadding = 10;
+const petStageHostWidthRatio = 0.82;
+const petStageHostHeightRatio = 0.88;
+
+export function getPetStageWindowSize(
   workArea: WindowRectangle
 ): Pick<WindowRectangle, "width" | "height"> {
-  const effectiveScale = Math.min(
-    desktopScale,
+  const effectiveStageScale = Math.min(
+    maxPetDesktopScale,
     workArea.width / petWindowWidth,
     workArea.height / petWindowHeight
   );
 
   return {
-    width: Math.max(1, Math.round(petWindowWidth * effectiveScale)),
-    height: Math.max(1, Math.round(petWindowHeight * effectiveScale))
+    width: Math.max(1, Math.round(petWindowWidth * effectiveStageScale)),
+    height: Math.max(1, Math.round(petWindowHeight * effectiveStageScale))
+  };
+}
+
+export function getActivePetRectOffset(
+  stageSize: Pick<WindowRectangle, "width" | "height">,
+  desktopScale: number
+): WindowRectangle {
+  const effectiveStageScale = Math.min(
+    maxPetDesktopScale,
+    stageSize.width / petWindowWidth,
+    stageSize.height / petWindowHeight
+  );
+  const clampedScale = Math.min(normalizePetDesktopScale(desktopScale), effectiveStageScale);
+  const ratio = effectiveStageScale > 0 ? clampedScale / effectiveStageScale : 1;
+  const innerWidth = Math.max(1, stageSize.width - petWindowPadding * 2);
+  const innerHeight = Math.max(1, stageSize.height - petWindowPadding * 2);
+  const maxHostWidth = innerWidth * petStageHostWidthRatio;
+  const maxHostHeight = innerHeight * petStageHostHeightRatio;
+  const activeWidth = Math.max(1, Math.round(maxHostWidth * ratio));
+  const activeHeight = Math.max(1, Math.round(maxHostHeight * ratio));
+  const hostCenterX = petWindowPadding + maxHostWidth / 2;
+  const hostBottomY = stageSize.height - petWindowPadding;
+
+  return {
+    x: Math.round(hostCenterX - activeWidth / 2),
+    y: Math.round(hostBottomY - activeHeight),
+    width: activeWidth,
+    height: activeHeight
+  };
+}
+
+function getActivePetScreenRect(bounds: WindowRectangle, desktopScale: number): WindowRectangle {
+  const offset = getActivePetRectOffset(bounds, desktopScale);
+
+  return {
+    x: bounds.x + offset.x,
+    y: bounds.y + offset.y,
+    width: offset.width,
+    height: offset.height
   };
 }
 
@@ -93,23 +156,27 @@ function clampCoordinate(value: number, minimum: number, maximum: number): numbe
 
 function clampPetWindowBoundsToWorkArea(
   bounds: WindowRectangle,
-  workArea: WindowRectangle
+  workArea: WindowRectangle,
+  desktopScale = maxPetDesktopScale
 ): WindowRectangle {
-  const minimumVisibleWidth = Math.min(bounds.width, petWindowMinimumVisibleWidth);
-  const minimumVisibleHeight = Math.min(bounds.height, petWindowMinimumVisibleHeight);
+  const offset = getActivePetRectOffset(bounds, desktopScale);
+  const minimumVisibleWidth = Math.min(offset.width, petWindowMinimumVisibleWidth);
+  const minimumVisibleHeight = Math.min(offset.height, petWindowMinimumVisibleHeight);
+  const clampedActiveX = clampCoordinate(
+    bounds.x + offset.x,
+    workArea.x - offset.width + minimumVisibleWidth,
+    workArea.x + workArea.width - minimumVisibleWidth
+  );
+  const clampedActiveY = clampCoordinate(
+    bounds.y + offset.y,
+    workArea.y - offset.height + minimumVisibleHeight,
+    workArea.y + workArea.height - minimumVisibleHeight
+  );
 
   return {
     ...bounds,
-    x: clampCoordinate(
-      bounds.x,
-      workArea.x - bounds.width + minimumVisibleWidth,
-      workArea.x + workArea.width - minimumVisibleWidth
-    ),
-    y: clampCoordinate(
-      bounds.y,
-      workArea.y - bounds.height + minimumVisibleHeight,
-      workArea.y + workArea.height - minimumVisibleHeight
-    )
+    x: Math.round(clampedActiveX - offset.x),
+    y: Math.round(clampedActiveY - offset.y)
   };
 }
 
@@ -118,18 +185,31 @@ export function calculateScaledPetWindowBounds(
   workArea: WindowRectangle,
   desktopScale: number
 ): WindowRectangle {
-  const size = getScaledPetWindowSize(normalizePetDesktopScale(desktopScale), workArea);
-  const anchorCenterX = currentBounds.x + currentBounds.width / 2;
-  const anchorBottomY = currentBounds.y + currentBounds.height;
-  const desiredX = Math.round(anchorCenterX - size.width / 2);
-  const desiredY = Math.round(anchorBottomY - size.height);
+  const normalizedScale = normalizePetDesktopScale(desktopScale);
+  const size = getPetStageWindowSize(workArea);
+  const currentOffset = getActivePetRectOffset(currentBounds, normalizedScale);
+  const nextOffset = getActivePetRectOffset(size, normalizedScale);
+  const anchorCenterX = currentBounds.x + currentOffset.x + currentOffset.width / 2;
+  const anchorBottomY = currentBounds.y + currentOffset.y + currentOffset.height;
+  const desiredX =
+    currentBounds.width === size.width
+      ? currentBounds.x
+      : Math.round(anchorCenterX - nextOffset.width / 2 - nextOffset.x);
+  const desiredY =
+    currentBounds.height === size.height
+      ? currentBounds.y
+      : Math.round(anchorBottomY - nextOffset.height - nextOffset.y);
 
-  return clampPetWindowBoundsToWorkArea({
-    x: desiredX,
-    y: desiredY,
-    width: size.width,
-    height: size.height
-  }, workArea);
+  return clampPetWindowBoundsToWorkArea(
+    {
+      x: desiredX,
+      y: desiredY,
+      width: size.width,
+      height: size.height
+    },
+    workArea,
+    normalizedScale
+  );
 }
 
 function getInitialPetWindowBounds(
@@ -141,16 +221,21 @@ function getInitialPetWindowBounds(
     ? undefined
     : normalizePetDesktopPosition(payload.definition?.uiSettings?.desktopPosition);
   const primaryWorkArea = screen.getPrimaryDisplay().workArea;
-  const provisionalSize = getScaledPetWindowSize(desktopScale, primaryWorkArea);
+  const provisionalSize = getPetStageWindowSize(primaryWorkArea);
   const workArea = savedPosition
-    ? screen.getDisplayMatching({
-        x: savedPosition.x,
-        y: savedPosition.y,
-        width: provisionalSize.width,
-        height: provisionalSize.height
-      }).workArea
+    ? screen.getDisplayMatching(
+        getActivePetScreenRect(
+          {
+            x: savedPosition.x,
+            y: savedPosition.y,
+            width: provisionalSize.width,
+            height: provisionalSize.height
+          },
+          desktopScale
+        )
+      ).workArea
     : primaryWorkArea;
-  const size = getScaledPetWindowSize(getDesktopScale(payload), workArea);
+  const size = getPetStageWindowSize(workArea);
   const desiredX = savedPosition?.x ?? Math.round(
     workArea.x + workArea.width - size.width - petWindowEdgeMargin
   );
@@ -158,12 +243,16 @@ function getInitialPetWindowBounds(
     workArea.y + workArea.height - size.height - petWindowEdgeMargin
   );
 
-  return clampPetWindowBoundsToWorkArea({
-    x: desiredX,
-    y: desiredY,
-    width: size.width,
-    height: size.height
-  }, workArea);
+  return clampPetWindowBoundsToWorkArea(
+    {
+      x: desiredX,
+      y: desiredY,
+      width: size.width,
+      height: size.height
+    },
+    workArea,
+    desktopScale
+  );
 }
 
 function getCurrentDragPoint(fallback: PetWindowDragPoint): PetWindowDragPoint {
@@ -227,6 +316,25 @@ function getPetWindowUrl(payload: DesktopPetPayload): string {
   return `file:///${filePath}?${searchParams.toString()}`;
 }
 
+function applyPetWindowMouseIgnore(force = false): void {
+  if (!petWindow || petWindow.isDestroyed()) {
+    return;
+  }
+
+  const shouldIgnore = clickThrough
+    ? !clickThroughControlInteractive
+    : !pointerOverInteractiveRegion && !dragStart;
+
+  if (!force && lastAppliedIgnoreMouseEvents === shouldIgnore) {
+    return;
+  }
+
+  lastAppliedIgnoreMouseEvents = shouldIgnore;
+  petWindow.setIgnoreMouseEvents(shouldIgnore, {
+    forward: true
+  });
+}
+
 function applyPetWindowState(): void {
   if (!petWindow) {
     return;
@@ -235,9 +343,7 @@ function applyPetWindowState(): void {
   petWindow.setResizable(false);
   petWindow.setAlwaysOnTop(true, "screen-saver");
   petWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
-  petWindow.setIgnoreMouseEvents(clickThrough && !clickThroughControlInteractive, {
-    forward: true
-  });
+  applyPetWindowMouseIgnore(true);
 }
 
 function updateCurrentPetDesktopPosition(position: PetDesktopPosition): void {
@@ -276,17 +382,140 @@ function persistCurrentPetWindowPositionInBackground(bounds: WindowRectangle): v
   void persistCurrentPetWindowPosition(bounds).catch(() => undefined);
 }
 
+function clearPendingDesktopScalePersistence(): void {
+  if (pendingDesktopScalePersistence?.timer) {
+    clearTimeout(pendingDesktopScalePersistence.timer);
+  }
+  pendingDesktopScalePersistence = undefined;
+}
+
+function recoverBoundsAfterScaleIfOffscreen(
+  petId: string,
+  sequence: number,
+  desktopScale: number
+): PetDesktopPosition | undefined {
+  if (
+    !petWindow ||
+    petWindow.isDestroyed() ||
+    dragStart ||
+    currentPet?.id !== petId ||
+    sequence !== desktopScaleWriteSequence
+  ) {
+    return undefined;
+  }
+
+  const bounds = petWindow.getBounds();
+  const workArea = screen.getDisplayMatching(
+    getActivePetScreenRect(bounds, desktopScale)
+  ).workArea;
+  const nextBounds = calculateScaledPetWindowBounds(bounds, workArea, desktopScale);
+
+  if (
+    bounds.x === nextBounds.x &&
+    bounds.y === nextBounds.y &&
+    bounds.width === nextBounds.width &&
+    bounds.height === nextBounds.height
+  ) {
+    return undefined;
+  }
+
+  petWindow.setBounds(nextBounds, false);
+  const desktopPosition = { x: nextBounds.x, y: nextBounds.y };
+  updateCurrentPetDesktopPosition(desktopPosition);
+  emitCursorMoved();
+  return desktopPosition;
+}
+
+function commitDesktopScalePersistenceEntry(
+  entry: {
+    petId: string;
+    sequence: number;
+    desktopScale: number;
+    desktopPosition?: PetDesktopPosition;
+    includePosition?: boolean;
+    onPersisted?: (pet: PetDefinition) => void;
+  }
+): Promise<void> {
+  const recoveredPosition =
+    entry.includePosition === false
+      ? undefined
+      : recoverBoundsAfterScaleIfOffscreen(entry.petId, entry.sequence, entry.desktopScale);
+  const positionToPersist =
+    entry.includePosition === false ? undefined : recoveredPosition ?? entry.desktopPosition;
+  const persistPromise = (async () => {
+    try {
+      const savedPet = await saveLocalPetDesktopGeometry(entry.petId, {
+        desktopScale: entry.desktopScale,
+        ...(positionToPersist ? { desktopPosition: positionToPersist } : {})
+      });
+      if (savedPet && entry.sequence === desktopScaleWriteSequence) {
+        entry.onPersisted?.(savedPet);
+      }
+    } catch {
+      // Keep interactive desktop resizing resilient if disk persistence fails.
+    }
+  })();
+
+  const trackedPromise = persistPromise.finally(() => {
+    if (inFlightDesktopScalePersistence === trackedPromise) {
+      inFlightDesktopScalePersistence = undefined;
+    }
+  });
+  inFlightDesktopScalePersistence = trackedPromise;
+
+  return trackedPromise;
+}
+
+export async function flushPendingPetWindowDesktopScalePersistence(options?: {
+  includePosition?: boolean;
+}): Promise<void> {
+  const includePosition = options?.includePosition !== false;
+  const previousInFlight = inFlightDesktopScalePersistence;
+  const pending = pendingDesktopScalePersistence;
+
+  if (pending) {
+    if (pending.timer) {
+      clearTimeout(pending.timer);
+    }
+    pendingDesktopScalePersistence = undefined;
+    const entryToCommit = {
+      petId: pending.petId,
+      sequence: pending.sequence,
+      desktopScale: pending.desktopScale,
+      desktopPosition: pending.desktopPosition,
+      includePosition,
+      onPersisted: pending.onPersisted
+    };
+    const commitChain = (async () => {
+      if (previousInFlight) {
+        await previousInFlight;
+      }
+      await commitDesktopScalePersistenceEntry(entryToCommit);
+    })();
+    inFlightDesktopScalePersistence = commitChain;
+    await commitChain;
+    return;
+  }
+
+  if (previousInFlight) {
+    await previousInFlight;
+  }
+}
+
 function enforcePetWindowSize(payload: DesktopPetPayload | null | undefined = currentPet): void {
   if (!petWindow || petWindow.isDestroyed()) {
     return;
   }
 
+  const desktopScale = getDesktopScale(payload);
   const bounds = petWindow.getBounds();
-  const workArea = screen.getDisplayMatching(bounds).workArea;
+  const workArea = screen.getDisplayMatching(
+    getActivePetScreenRect(bounds, desktopScale)
+  ).workArea;
   const nextBounds = calculateScaledPetWindowBounds(
     bounds,
     workArea,
-    getDesktopScale(payload)
+    desktopScale
   );
 
   if (
@@ -308,7 +537,9 @@ function registerDisplayRecoveryListeners(): void {
   }
 
   displayListenersRegistered = true;
-  const recoverPetWindow = (): void => enforcePetWindowSize(currentPet);
+  const recoverPetWindow = (): void => {
+    enforcePetWindowSize(currentPet);
+  };
   screen.on("display-removed", recoverPetWindow);
   screen.on("display-metrics-changed", recoverPetWindow);
 }
@@ -419,14 +650,22 @@ function createPetWindow(payload: DesktopPetPayload): BrowserWindow {
     if (pendingPetWindowLoad?.window === createdWindow) {
       pendingPetWindowLoad = undefined;
     }
+    if (committedPetWindow?.window === createdWindow) {
+      committedPetWindow = null;
+    }
     if (pendingDefaultPositionWindow === createdWindow) {
       pendingDefaultPositionWindow = undefined;
+    }
+    if (pendingDesktopScalePersistence) {
+      void flushPendingPetWindowDesktopScalePersistence();
     }
     stopCursorTracking();
     resetPositionOnNextCreate = true;
     petWindow = null;
     clickThrough = false;
     clickThroughControlInteractive = false;
+    pointerOverInteractiveRegion = true;
+    lastAppliedIgnoreMouseEvents = undefined;
     dragStart = null;
     pendingSourcePreview = undefined;
     activeSourcePreview = undefined;
@@ -442,12 +681,17 @@ function createPetWindow(payload: DesktopPetPayload): BrowserWindow {
   createdWindow.on("restore", reapplyWindowState);
 
   petWindow = createdWindow;
+  pointerOverInteractiveRegion = true;
+  lastAppliedIgnoreMouseEvents = undefined;
   applyPetWindowState();
 
   return createdWindow;
 }
 
 export async function showPetWindow(payload: DesktopPetPayload): Promise<PetWindowState> {
+  if (pendingDesktopScalePersistence) {
+    void flushPendingPetWindowDesktopScalePersistence();
+  }
   const generation = ++petWindowOperationGeneration;
   const targetWindow = petWindow ?? createPetWindow(payload);
 
@@ -491,6 +735,10 @@ export async function showPetWindow(payload: DesktopPetPayload): Promise<PetWind
     ? pendingPetWindowLoad.payload
     : payload;
   currentPet = committedPayload;
+  committedPetWindow = {
+    window: targetWindow,
+    petId: committedPayload.id
+  };
   if (pendingPetWindowLoad?.generation === generation) {
     pendingPetWindowLoad = undefined;
   }
@@ -617,6 +865,10 @@ export async function closePetWindow(options: ClosePetWindowOptions = {}): Promi
   const playEffect =
     options.playEffect ?? hasConfiguredPetEvent(currentPet?.definition, "closing");
   const promise = (async (): Promise<PetWindowState> => {
+    if (pendingDesktopScalePersistence || inFlightDesktopScalePersistence) {
+      await flushPendingPetWindowDesktopScalePersistence();
+    }
+
     targetWindow.setIgnoreMouseEvents(false);
 
     if (playEffect) {
@@ -639,6 +891,8 @@ export async function closePetWindow(options: ClosePetWindowOptions = {}): Promi
       petWindow = null;
       clickThrough = false;
       clickThroughControlInteractive = false;
+      pointerOverInteractiveRegion = true;
+      lastAppliedIgnoreMouseEvents = undefined;
       dragStart = null;
       pendingSourcePreview = undefined;
       activeSourcePreview = undefined;
@@ -707,6 +961,18 @@ export function getBoundPetWindowPayload(sender: WebContents): DesktopPetPayload
   return currentPet ?? undefined;
 }
 
+export function isUnloadingPetWindowSender(sender: WebContents, petId: string): boolean {
+  return Boolean(
+    isPetWindowWebContents(sender) &&
+      pendingPetWindowLoad &&
+      pendingPetWindowLoad.generation === petWindowOperationGeneration &&
+      pendingPetWindowLoad.window === petWindow &&
+      !pendingPetWindowLoad.window.isDestroyed() &&
+      committedPetWindow?.window === pendingPetWindowLoad.window &&
+      committedPetWindow.petId === petId
+  );
+}
+
 export function isPetWindowWebContents(sender: WebContents): boolean {
   return Boolean(petWindow && !petWindow.isDestroyed() && petWindow.webContents === sender);
 }
@@ -723,6 +989,8 @@ export function updateCurrentPetWindowPayload(payload: DesktopPetPayload): Deskt
     return getCurrentPetWindowPayload();
   }
 
+  desktopScaleWriteSequence += 1;
+  clearPendingDesktopScalePersistence();
   currentPet = payload;
   enforcePetWindowSize(currentPet);
 
@@ -730,8 +998,17 @@ export function updateCurrentPetWindowPayload(payload: DesktopPetPayload): Deskt
 }
 
 export function clearCurrentPetWindowPayload(petId?: string): void {
+  if (!petId || pendingDesktopScalePersistence?.petId === petId) {
+    desktopScaleWriteSequence += 1;
+    clearPendingDesktopScalePersistence();
+  }
+
   if (pendingPetWindowLoad && (!petId || pendingPetWindowLoad.payload.id === petId)) {
     pendingPetWindowLoad = undefined;
+  }
+
+  if (committedPetWindow && (!petId || committedPetWindow.petId === petId)) {
+    committedPetWindow = null;
   }
 
   if (!currentPet || (petId && currentPet.id !== petId)) {
@@ -739,6 +1016,78 @@ export function clearCurrentPetWindowPayload(petId?: string): void {
   }
 
   currentPet = null;
+}
+
+export function setPetWindowDesktopScale(
+  sender: WebContents,
+  scale: number,
+  onPersisted?: (pet: PetDefinition) => void
+): PetWindowScaleResult {
+  const payload = getBoundPetWindowPayload(sender);
+
+  if (
+    !payload ||
+    !payload.definition ||
+    !petWindow ||
+    petWindow.isDestroyed() ||
+    clickThrough ||
+    dragStart
+  ) {
+    return {
+      ok: false,
+      desktopScale: getDesktopScale(currentPet)
+    };
+  }
+
+  const nextScale = normalizePetDesktopScale(scale);
+  const currentScale = getDesktopScale(payload);
+
+  if (nextScale === currentScale) {
+    return {
+      ok: true,
+      desktopScale: nextScale
+    };
+  }
+
+  // The outer transparent stage stays at a fixed envelope during interactive
+  // scaling so Windows DWM never shifts the window ahead of WebGL frames.
+  currentPet = {
+    ...payload,
+    definition: {
+      ...payload.definition,
+      uiSettings: {
+        theme: payload.definition.uiSettings?.theme ?? "soft",
+        ...payload.definition.uiSettings,
+        desktopScale: nextScale
+      }
+    }
+  };
+
+  if (pendingDesktopScalePersistence?.timer) {
+    clearTimeout(pendingDesktopScalePersistence.timer);
+  }
+
+  desktopScaleWriteSequence += 1;
+  const sequence = desktopScaleWriteSequence;
+  const entry: NonNullable<typeof pendingDesktopScalePersistence> = {
+    petId: payload.id,
+    sequence,
+    desktopScale: nextScale,
+    onPersisted
+  };
+  entry.timer = setTimeout(() => {
+    if (pendingDesktopScalePersistence !== entry) {
+      return;
+    }
+    pendingDesktopScalePersistence = undefined;
+    void commitDesktopScalePersistenceEntry(entry);
+  }, desktopScalePersistDebounceMs);
+  pendingDesktopScalePersistence = entry;
+
+  return {
+    ok: true,
+    desktopScale: nextScale
+  };
 }
 
 export function setPetWindowClickThroughControlInteractive(value: boolean): PetWindowState {
@@ -752,9 +1101,24 @@ export function setPetWindowClickThroughControlInteractive(value: boolean): PetW
   return snapshot();
 }
 
+export function setPetWindowPointerInteractive(sender: WebContents, value: boolean): void {
+  if (!isPetWindowWebContents(sender) || !petWindow || petWindow.isDestroyed()) {
+    return;
+  }
+
+  pointerOverInteractiveRegion = Boolean(value);
+  if (!clickThrough) {
+    applyPetWindowMouseIgnore();
+  }
+}
+
 export function startPetWindowDrag(point: PetWindowDragPoint): void {
   if (!petWindow || petWindow.isDestroyed() || clickThrough) {
     return;
+  }
+
+  if (pendingDesktopScalePersistence) {
+    void flushPendingPetWindowDesktopScalePersistence({ includePosition: false });
   }
 
   enforcePetWindowSize(currentPet);
@@ -769,6 +1133,7 @@ export function startPetWindowDrag(point: PetWindowDragPoint): void {
       height: bounds.height
     }
   };
+  applyPetWindowMouseIgnore();
 }
 
 export function movePetWindowDrag(point: PetWindowDragPoint): void {
@@ -798,9 +1163,13 @@ export async function endPetWindowDrag(): Promise<void> {
   }
 
   dragStart = null;
+  applyPetWindowMouseIgnore();
+  const desktopScale = getDesktopScale(currentPet);
   const bounds = petWindow.getBounds();
-  const workArea = screen.getDisplayMatching(bounds).workArea;
-  const nextBounds = clampPetWindowBoundsToWorkArea(bounds, workArea);
+  const workArea = screen.getDisplayMatching(
+    getActivePetScreenRect(bounds, desktopScale)
+  ).workArea;
+  const nextBounds = clampPetWindowBoundsToWorkArea(bounds, workArea, desktopScale);
 
   if (
     bounds.x !== nextBounds.x ||

@@ -4,13 +4,16 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { app } from "electron";
 import type {
+  PetStoreCachedPackage,
   PetStoreCoverResult,
+  PetStoreDeleteCacheResult,
   PetStoreDownloadProgress,
   PetStoreDownloadResult,
   PetStoreItemSummary,
   PetStoreListRequest,
   PetStoreListResult,
-  PetStoreModelTypeFilter
+  PetStoreModelTypeFilter,
+  PetStoreStateSnapshot
 } from "../../../shared/types/petStore";
 import { PET_PACKAGE_LIMITS } from "../../../shared/validation/petPackage";
 import {
@@ -40,6 +43,10 @@ const MAX_COVER_BYTES = 300 * 1024;
 const MAX_COVER_CACHE_ENTRIES = 50;
 const PROGRESS_THROTTLE_MS = 150;
 const DOWNLOAD_MARKER_KIND = "zmling-store-download";
+const CACHE_METADATA_KIND = "zmling-store-cache";
+const STORE_CACHE_DIR_NAME = "store-cache";
+const MAX_CACHED_PACKAGES = 6;
+const MAX_CACHED_BYTES = 4 * 1024 ** 3;
 
 interface StaticCatalogEntry {
   summary: PetStoreItemSummary;
@@ -48,20 +55,46 @@ interface StaticCatalogEntry {
   coverUrl?: string;
 }
 
+interface StoredCacheMetadata {
+  kind: typeof CACHE_METADATA_KIND;
+  slug: string;
+  version: string;
+  petName: string;
+  fileSize: number;
+  fileSha256: string;
+  downloadedAt: string;
+}
+
 interface ActiveDownload {
   operationId: string;
   slug: string;
+  petName?: string;
+  version?: string;
   controller: AbortController;
   tempPath: string;
   markerPath: string;
   canceledByUser: boolean;
+  latestProgress: PetStoreDownloadProgress;
 }
 
 const verifiedCoverUrls = new Map<string, string>();
 const verifiedMinAppVersions = new Map<string, string>();
+const knownPetMeta = new Map<string, { name: string; version: string }>();
 const coverDataCache = new Map<string, string>();
 const staticCatalogEntries = new Map<string, StaticCatalogEntry>();
 const activeDownloads = new Map<number, ActiveDownload>();
+
+function getStoreCacheRootPath(): string {
+  return path.join(app.getPath("userData"), STORE_CACHE_DIR_NAME);
+}
+
+function getCacheFilePaths(slug: string): { archivePath: string; metaPath: string } {
+  const root = getStoreCacheRootPath();
+  return {
+    archivePath: path.join(root, `${slug}.zmling`),
+    metaPath: path.join(root, `${slug}.json`)
+  };
+}
 
 function getCurrentAppVersion(): string {
   try {
@@ -74,9 +107,172 @@ function getCurrentAppVersion(): string {
 export function resetPetStoreServiceStateForTests(): void {
   verifiedCoverUrls.clear();
   verifiedMinAppVersions.clear();
+  knownPetMeta.clear();
   coverDataCache.clear();
   staticCatalogEntries.clear();
   activeDownloads.clear();
+}
+
+function toPublicCachedPackage(meta: StoredCacheMetadata): PetStoreCachedPackage {
+  return {
+    slug: meta.slug,
+    version: meta.version,
+    petName: meta.petName,
+    fileSize: meta.fileSize,
+    downloadedAt: meta.downloadedAt
+  };
+}
+
+async function assertContainedRegularFile(rootDir: string, filePath: string): Promise<fsSync.Stats> {
+  const stat = await fs.lstat(filePath);
+  if (!stat.isFile() || stat.isSymbolicLink()) {
+    throw new Error("本地缓存文件类型无效。");
+  }
+  const [realRoot, realTarget] = await Promise.all([fs.realpath(rootDir), fs.realpath(filePath)]);
+  const rel = path.relative(realRoot, realTarget);
+  if (!rel || rel.startsWith("..") || path.isAbsolute(rel)) {
+    throw new Error("本地缓存文件路径越界。");
+  }
+  return stat;
+}
+
+async function computeFileSha256(filePath: string): Promise<{ size: number; sha256: string }> {
+  const hash = createHash("sha256");
+  let size = 0;
+  for await (const chunk of fsSync.createReadStream(filePath)) {
+    const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+    size += buf.byteLength;
+    hash.update(buf);
+  }
+  return { size, sha256: hash.digest("hex") };
+}
+
+async function readValidCacheMetadata(slug: string): Promise<StoredCacheMetadata | undefined> {
+  if (!isValidPetStoreSlug(slug)) return undefined;
+  const cacheRoot = getStoreCacheRootPath();
+  const { archivePath, metaPath } = getCacheFilePaths(slug);
+  try {
+    const metaStat = await assertContainedRegularFile(cacheRoot, metaPath);
+    if (metaStat.size <= 0 || metaStat.size > 4096) return undefined;
+    const raw = JSON.parse(await fs.readFile(metaPath, "utf8")) as Record<string, unknown>;
+    if (
+      raw.kind !== CACHE_METADATA_KIND ||
+      raw.slug !== slug ||
+      typeof raw.version !== "string" ||
+      !raw.version.trim() ||
+      !isValidSha256Hex(raw.fileSha256)
+    ) {
+      return undefined;
+    }
+    const fileSize = Number(raw.fileSize);
+    if (!Number.isSafeInteger(fileSize) || fileSize <= 0 || fileSize > PET_PACKAGE_LIMITS.maxArchiveBytes) {
+      return undefined;
+    }
+    const archiveStat = await assertContainedRegularFile(cacheRoot, archivePath);
+    if (archiveStat.size !== fileSize) {
+      return undefined;
+    }
+    return {
+      kind: CACHE_METADATA_KIND,
+      slug,
+      version: raw.version.trim().slice(0, 32),
+      petName: typeof raw.petName === "string" && raw.petName.trim() ? raw.petName.trim().slice(0, 128) : slug,
+      fileSize,
+      fileSha256: raw.fileSha256,
+      downloadedAt: typeof raw.downloadedAt === "string" && Number.isFinite(Date.parse(raw.downloadedAt))
+        ? raw.downloadedAt
+        : new Date(archiveStat.mtimeMs).toISOString()
+    };
+  } catch {
+    return undefined;
+  }
+}
+
+export async function listCachedOnlinePets(): Promise<PetStoreCachedPackage[]> {
+  const cacheRoot = getStoreCacheRootPath();
+  let entries: fsSync.Dirent[];
+  try {
+    entries = await fs.readdir(cacheRoot, { withFileTypes: true });
+  } catch {
+    return [];
+  }
+  const items: PetStoreCachedPackage[] = [];
+  for (const entry of entries) {
+    if (!entry.isFile() || entry.isSymbolicLink() || !entry.name.endsWith(".json") || entry.name.startsWith(".downloading-")) {
+      continue;
+    }
+    const slug = entry.name.slice(0, -".json".length);
+    if (!isValidPetStoreSlug(slug)) continue;
+    const meta = await readValidCacheMetadata(slug);
+    if (meta) items.push(toPublicCachedPackage(meta));
+  }
+  items.sort((a, b) => Date.parse(b.downloadedAt) - Date.parse(a.downloadedAt));
+  return items;
+}
+
+async function removeCachePair(slug: string): Promise<boolean> {
+  if (!isValidPetStoreSlug(slug)) return false;
+  const { archivePath, metaPath } = getCacheFilePaths(slug);
+  let removed = false;
+  for (const target of [archivePath, metaPath]) {
+    try {
+      await fs.rm(target, { force: false });
+      removed = true;
+    } catch {
+      // File may already be absent.
+    }
+  }
+  return removed;
+}
+
+async function enforceStoreCacheLimits(protectedSlug?: string): Promise<void> {
+  const cached = await listCachedOnlinePets();
+  let totalBytes = cached.reduce((sum, item) => sum + item.fileSize, 0);
+  const activeSlugs = new Set([...activeDownloads.values()].map((item) => item.slug));
+  // cached is sorted newest-first; evict from the tail (oldest first).
+  for (let i = cached.length - 1; i >= 0; i -= 1) {
+    const remainingCount = i + 1;
+    if (remainingCount <= MAX_CACHED_PACKAGES && totalBytes <= MAX_CACHED_BYTES) break;
+    const candidate = cached[i];
+    if (candidate.slug === protectedSlug || activeSlugs.has(candidate.slug)) continue;
+    await removeCachePair(candidate.slug);
+    totalBytes -= candidate.fileSize;
+  }
+}
+
+export async function deleteCachedOnlinePet(slug?: string): Promise<PetStoreDeleteCacheResult> {
+  if (slug !== undefined) {
+    if (!isValidPetStoreSlug(slug)) {
+      return { ok: false, deletedCount: 0, cachedPackages: await listCachedOnlinePets() };
+    }
+    const removed = await removeCachePair(slug);
+    return {
+      ok: true,
+      deletedCount: removed ? 1 : 0,
+      cachedPackages: await listCachedOnlinePets()
+    };
+  }
+  const existing = await listCachedOnlinePets();
+  let deletedCount = 0;
+  for (const item of existing) {
+    if (await removeCachePair(item.slug)) {
+      deletedCount += 1;
+    }
+  }
+  return {
+    ok: true,
+    deletedCount,
+    cachedPackages: await listCachedOnlinePets()
+  };
+}
+
+export async function getPetStoreState(ownerWebContentsId: number): Promise<PetStoreStateSnapshot> {
+  const active = activeDownloads.get(ownerWebContentsId);
+  const cachedPackages = await listCachedOnlinePets();
+  return {
+    ...(active ? { activeDownload: { ...active.latestProgress } } : {}),
+    cachedPackages
+  };
 }
 
 function boundedString(value: unknown, maxLen: number, fallback = ""): string {
@@ -259,6 +455,7 @@ export async function listOnlinePets(
       for (const rawItem of rawItems) {
         const item = parseCatalogItem(rawItem);
         verifiedMinAppVersions.set(item.summary.slug, item.summary.minAppVersion);
+        knownPetMeta.set(item.summary.slug, { name: item.summary.name, version: item.summary.version });
         if (item.coverUrl) {
           verifiedCoverUrls.set(item.summary.slug, item.coverUrl);
         } else {
@@ -309,6 +506,7 @@ export async function listOnlinePets(
       };
       staticCatalogEntries.set(entry.summary.slug, entry);
       verifiedMinAppVersions.set(entry.summary.slug, entry.summary.minAppVersion);
+      knownPetMeta.set(entry.summary.slug, { name: entry.summary.name, version: entry.summary.version });
       if (entry.coverUrl) {
         verifiedCoverUrls.set(entry.summary.slug, entry.coverUrl);
       } else {
@@ -401,14 +599,13 @@ export async function getOnlinePetCover(
   }
 }
 
-export async function downloadAndBeginOnlinePetImport(
+export async function downloadOnlinePet(
   slug: string,
   ownerWebContentsId: number,
   onProgress: (progress: PetStoreDownloadProgress) => void,
   options?: {
     fetchImpl?: typeof fetch;
     nowMs?: () => number;
-    beginImport?: typeof beginPetPackageImport;
   }
 ): Promise<PetStoreDownloadResult> {
   if (!isValidPetStoreSlug(slug)) {
@@ -426,29 +623,84 @@ export async function downloadAndBeginOnlinePetImport(
     return { ok: false, message: "当前已有在线桌宠正在下载，请先完成或取消。" };
   }
 
+  const knownMeta = knownPetMeta.get(slug);
+  if (knownMeta) {
+    const existingCache = await readValidCacheMetadata(slug);
+    if (existingCache && existingCache.version === knownMeta.version) {
+      const { archivePath } = getCacheFilePaths(slug);
+      try {
+        const verified = await computeFileSha256(archivePath);
+        if (verified.size === existingCache.fileSize && verified.sha256 === existingCache.fileSha256) {
+          const cached = toPublicCachedPackage(existingCache);
+          onProgress({
+            operationId: randomUUID(),
+            slug,
+            petName: cached.petName,
+            version: cached.version,
+            stage: "done",
+            downloadedBytes: cached.fileSize,
+            totalBytes: cached.fileSize,
+            percent: 1,
+            status: "success"
+          });
+          return {
+            ok: true,
+            message: "该桌宠已下载到本地，可点击「立即安装」。",
+            cached
+          };
+        }
+      } catch {
+        // Fall through to re-download if cached archive could not be verified.
+      }
+      await removeCachePair(slug);
+    }
+  }
+
   const fetchImpl = options?.fetchImpl ?? fetch;
   const operationId = randomUUID();
   const controller = new AbortController();
-  const petsRoot = getLocalPetsRootPath();
-  const tempPath = path.join(petsRoot, `.downloading-${operationId}.zmling`);
-  const markerPath = path.join(petsRoot, `.downloading-${operationId}.json`);
+  const cacheRoot = getStoreCacheRootPath();
+  const tempPath = path.join(cacheRoot, `.downloading-${operationId}.zmling`);
+  const markerPath = path.join(cacheRoot, `.downloading-${operationId}.json`);
+  const initialProgress: PetStoreDownloadProgress = {
+    operationId,
+    slug,
+    petName: knownMeta?.name,
+    version: knownMeta?.version,
+    stage: "ticket",
+    downloadedBytes: 0,
+    totalBytes: 0,
+    status: "running"
+  };
 
   const active: ActiveDownload = {
     operationId,
     slug,
+    petName: knownMeta?.name,
+    version: knownMeta?.version,
     controller,
     tempPath,
     markerPath,
-    canceledByUser: false
+    canceledByUser: false,
+    latestProgress: initialProgress
   };
   activeDownloads.set(ownerWebContentsId, active);
 
-  const emitProgress = (patch: Omit<PetStoreDownloadProgress, "operationId" | "slug">): void => {
-    onProgress({ operationId, slug, ...patch });
+  const emitProgress = (patch: Omit<PetStoreDownloadProgress, "operationId" | "slug" | "petName" | "version">): void => {
+    const next: PetStoreDownloadProgress = {
+      operationId,
+      slug,
+      petName: active.petName,
+      version: active.version,
+      ...patch
+    };
+    active.latestProgress = next;
+    onProgress(next);
   };
 
   let stallTimer: NodeJS.Timeout | undefined;
   let stalled = false;
+  let movedToCache = false;
   const resetStallTimer = (): void => {
     if (stallTimer) clearTimeout(stallTimer);
     stallTimer = setTimeout(() => {
@@ -511,7 +763,10 @@ export async function downloadAndBeginOnlinePetImport(
       expectedSize = staticEntry.summary.fileSize;
       expectedSha256 = staticEntry.fileSha256;
       version = staticEntry.summary.version;
+      active.petName = active.petName ?? staticEntry.summary.name;
     }
+
+    active.version = version;
 
     if (!Number.isSafeInteger(expectedSize) || expectedSize <= 0 || expectedSize > PET_PACKAGE_LIMITS.maxArchiveBytes) {
       throw new Error("桌宠包声明大小超出限制。");
@@ -520,7 +775,7 @@ export async function downloadAndBeginOnlinePetImport(
       throw new Error("桌宠包校验哈希无效。");
     }
 
-    await fs.mkdir(petsRoot, { recursive: true });
+    await fs.mkdir(cacheRoot, { recursive: true });
     await writeJsonFileAtomically(markerPath, { kind: DOWNLOAD_MARKER_KIND, operationId });
 
     resetStallTimer();
@@ -635,33 +890,28 @@ export async function downloadAndBeginOnlinePetImport(
       throw new Error("桌宠包 SHA-256 校验失败，已丢弃文件。");
     }
 
-    emitProgress({
-      stage: "importing",
-      downloadedBytes: expectedSize,
-      totalBytes: expectedSize,
-      percent: 1,
-      status: "running"
-    });
-    const beginImport = options?.beginImport ?? beginPetPackageImport;
-    const importResult = await beginImport(tempPath, ownerWebContentsId, {
-      displayPackageName: `${slug}-${version}.zmling`,
-      storeSlug: slug
-    });
-    if (!importResult.ok) {
-      emitProgress({
-        stage: importResult.canceled ? "canceled" : "failed",
-        downloadedBytes: expectedSize,
-        totalBytes: expectedSize,
-        status: importResult.canceled ? "canceled" : "failed",
-        message: importResult.message
-      });
-      return {
-        ok: false,
-        canceled: importResult.canceled,
-        message: importResult.message
-      };
+    const { archivePath, metaPath } = getCacheFilePaths(slug);
+    try {
+      await fs.rename(tempPath, archivePath);
+    } catch {
+      await fs.rm(archivePath, { force: true }).catch(() => undefined);
+      await fs.rename(tempPath, archivePath);
     }
+    movedToCache = true;
 
+    const meta: StoredCacheMetadata = {
+      kind: CACHE_METADATA_KIND,
+      slug,
+      version,
+      petName: active.petName ?? slug,
+      fileSize: expectedSize,
+      fileSha256: expectedSha256,
+      downloadedAt: new Date(options?.nowMs?.() ?? Date.now()).toISOString()
+    };
+    await writeJsonFileAtomically(metaPath, meta);
+    await enforceStoreCacheLimits(slug);
+
+    const cached = toPublicCachedPackage(meta);
     emitProgress({
       stage: "done",
       downloadedBytes: expectedSize,
@@ -671,8 +921,8 @@ export async function downloadAndBeginOnlinePetImport(
     });
     return {
       ok: true,
-      message: importResult.message,
-      importResult
+      message: "下载完成，可点击「立即安装」。",
+      cached
     };
   } catch (error) {
     const isAbort = active.canceledByUser || controller.signal.aborted || (error as Error)?.name === "AbortError";
@@ -695,9 +945,89 @@ export async function downloadAndBeginOnlinePetImport(
   } finally {
     if (stallTimer) clearTimeout(stallTimer);
     activeDownloads.delete(ownerWebContentsId);
-    await fs.rm(tempPath, { force: true }).catch(() => undefined);
+    if (!movedToCache) {
+      await fs.rm(tempPath, { force: true }).catch(() => undefined);
+    }
     await fs.rm(markerPath, { force: true }).catch(() => undefined);
   }
+}
+
+export async function installCachedOnlinePet(
+  slug: string,
+  ownerWebContentsId: number,
+  options?: {
+    beginImport?: typeof beginPetPackageImport;
+  }
+): Promise<PetStoreDownloadResult> {
+  if (!isValidPetStoreSlug(slug)) {
+    return { ok: false, message: "无效的桌宠标识。" };
+  }
+  const active = activeDownloads.get(ownerWebContentsId);
+  if (active && active.slug === slug) {
+    return { ok: false, message: "该桌宠正在下载中，请等待完成后再安装。" };
+  }
+  const currentAppVersion = getCurrentAppVersion();
+  const knownMinVersion = verifiedMinAppVersions.get(slug);
+  if (knownMinVersion && !isAppVersionSupported(currentAppVersion, knownMinVersion)) {
+    return {
+      ok: false,
+      message: `该桌宠需要桌面灵 v${knownMinVersion} 及以上版本，请先更新应用。`
+    };
+  }
+
+  const meta = await readValidCacheMetadata(slug);
+  if (!meta) {
+    await removeCachePair(slug);
+    return { ok: false, message: "未找到有效的本地缓存文件，请重新下载。" };
+  }
+
+  const { archivePath } = getCacheFilePaths(slug);
+  try {
+    const verified = await computeFileSha256(archivePath);
+    if (verified.size !== meta.fileSize || verified.sha256 !== meta.fileSha256) {
+      await removeCachePair(slug);
+      return { ok: false, message: "本地缓存文件校验失败，已清理，请重新下载。" };
+    }
+  } catch {
+    await removeCachePair(slug);
+    return { ok: false, message: "读取本地缓存文件失败，请重新下载。" };
+  }
+
+  const beginImport = options?.beginImport ?? beginPetPackageImport;
+  const importResult = await beginImport(archivePath, ownerWebContentsId, {
+    displayPackageName: `${meta.slug}-${meta.version}.zmling`,
+    storeSlug: meta.slug
+  });
+  if (!importResult.ok) {
+    return {
+      ok: false,
+      canceled: importResult.canceled,
+      message: importResult.message
+    };
+  }
+  return {
+    ok: true,
+    message: importResult.message,
+    cached: toPublicCachedPackage(meta),
+    importResult
+  };
+}
+
+export async function downloadAndBeginOnlinePetImport(
+  slug: string,
+  ownerWebContentsId: number,
+  onProgress: (progress: PetStoreDownloadProgress) => void,
+  options?: {
+    fetchImpl?: typeof fetch;
+    nowMs?: () => number;
+    beginImport?: typeof beginPetPackageImport;
+  }
+): Promise<PetStoreDownloadResult> {
+  const downloadResult = await downloadOnlinePet(slug, ownerWebContentsId, onProgress, options);
+  if (!downloadResult.ok) {
+    return downloadResult;
+  }
+  return installCachedOnlinePet(slug, ownerWebContentsId, { beginImport: options?.beginImport });
 }
 
 export function cancelOnlinePetDownload(ownerWebContentsId: number, operationId?: string): { ok: boolean } {
@@ -728,11 +1058,10 @@ export async function reportOnlinePetDownloaded(
   }
 }
 
-export async function cleanupInterruptedPetStoreDownloads(): Promise<void> {
-  const petsRoot = getLocalPetsRootPath();
+async function cleanupInterruptedDownloadsInDir(rootDir: string): Promise<void> {
   let entries: fsSync.Dirent[];
   try {
-    entries = await fs.readdir(petsRoot, { withFileTypes: true });
+    entries = await fs.readdir(rootDir, { withFileTypes: true });
   } catch {
     return;
   }
@@ -741,19 +1070,24 @@ export async function cleanupInterruptedPetStoreDownloads(): Promise<void> {
     const match = entry.name.match(/^\.downloading-([0-9a-f-]{36})\.json$/i);
     if (!match) continue;
     const operationId = match[1];
-    const markerFile = path.join(petsRoot, entry.name);
+    const markerFile = path.join(rootDir, entry.name);
     try {
       const stat = await fs.stat(markerFile);
       if (stat.size > 1024) continue;
       const parsed = JSON.parse(await fs.readFile(markerFile, "utf8")) as Record<string, unknown>;
       if (parsed.kind === DOWNLOAD_MARKER_KIND && parsed.operationId === operationId) {
-        await fs.rm(path.join(petsRoot, `.downloading-${operationId}.zmling`), { force: true });
+        await fs.rm(path.join(rootDir, `.downloading-${operationId}.zmling`), { force: true });
         await fs.rm(markerFile, { force: true });
       }
     } catch {
       // Preserve unknown files untouched.
     }
   }
+}
+
+export async function cleanupInterruptedPetStoreDownloads(): Promise<void> {
+  await cleanupInterruptedDownloadsInDir(getStoreCacheRootPath());
+  await cleanupInterruptedDownloadsInDir(getLocalPetsRootPath());
 }
 
 export async function shutdownPetStoreDownloads(): Promise<void> {

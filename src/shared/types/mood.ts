@@ -23,5 +23,7 @@ export interface PetMoodEditorState { display: PetMoodDisplayState; settings?: P
 export interface LocalPetMoodSettingsDraft { petId: string; settings: PetMoodSettings }
 export interface PetMoodVoiceImportRequest { petId: string; rangeId: PetMoodRangeId; referenceText: string }
 export interface PetMoodVoiceRemoveRequest { petId: string; rangeId: PetMoodRangeId }
+export interface PetMoodVoicePreviewRequest { petId: string; rangeId: PetMoodRangeId }
+export interface PetMoodVoicePreviewResult { ok: boolean; message?: string; audioBase64?: string; mimeType?: string }
 export interface PetMoodEnterPreviewRequest { petId: string; rangeId: PetMoodRangeId; source: PetExpressionSourceItem }
 export interface PetMoodVoiceImportResult { ok: boolean; message: string; canceled?: boolean; fileName?: string; persisted?: boolean }

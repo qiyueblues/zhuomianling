@@ -53,10 +53,10 @@ import {
   type TimedDiagnosticEvent,
   type TimedDiagnosticSnapshot
 } from "../shared/types/timedDiagnostics";
-import type { PetPackageImportAiModelsRequest, PetPackageImportAiRequest, PetPackageImportCancelRequest, PetPackageImportCommitRequest, PetPackageImportVoiceRequest } from "../shared/types/petPackage";
-import type { PetStoreCancelDownloadRequest, PetStoreDownloadRequest, PetStoreListRequest } from "../shared/types/petStore";
+import type { PetPackageImportAiModelsRequest, PetPackageImportAiRequest, PetPackageImportCancelRequest, PetPackageImportCommitRequest, PetPackageImportReuseAiRequest, PetPackageImportVoiceRequest } from "../shared/types/petPackage";
+import type { PetStoreCancelDownloadRequest, PetStoreDeleteCacheRequest, PetStoreDownloadProgress, PetStoreDownloadRequest, PetStoreInstallCachedRequest, PetStoreListRequest } from "../shared/types/petStore";
 import { sanitizePetPackageFileName } from "../shared/validation/petPackage";
-import type { LocalPetMoodSettingsDraft, PetMoodEnterPreviewRequest, PetMoodMeterPosition, PetMoodVoiceImportRequest, PetMoodVoiceRemoveRequest } from "../shared/types/mood";
+import type { LocalPetMoodSettingsDraft, PetMoodEnterPreviewRequest, PetMoodMeterPosition, PetMoodVoiceImportRequest, PetMoodVoicePreviewRequest, PetMoodVoiceRemoveRequest } from "../shared/types/mood";
 import type { SystemMoodEvent } from "../shared/mood";
 import type {
   PresetVoiceDeleteOneRequest,
@@ -90,11 +90,14 @@ import {
   onPetWindowStateChanged,
   setPetWindowClickThroughControlInteractive,
   setPetWindowClickThrough,
+  setPetWindowDesktopScale,
+  setPetWindowPointerInteractive,
   showPetWindow,
   startPetWindowDrag,
   togglePetWindowClickThrough,
   updateCurrentPetWindowPayload,
   isPetWindowWebContents,
+  isUnloadingPetWindowSender,
   previewPetWindowSource,
   consumePendingPetWindowSourcePreview,
   completePetWindowSourcePreview
@@ -132,7 +135,8 @@ import {
   ,toPetRuntimeDefinition,
   saveLocalPetMoodSettings
   ,importLocalPetMoodVoice,
-  removeLocalPetMoodVoice
+  removeLocalPetMoodVoice,
+  previewLocalPetMoodVoice
 } from "./services/config/petConfigStore";
 import { moodService } from "./services/mood/MoodService";
 import { memoryManagementService } from "./services/memory/memoryManagement";
@@ -161,12 +165,16 @@ import {
 } from "./appUpdates";
 import { presetVoiceGenerationService } from "./services/presetVoice/PresetVoiceGenerationService";
 import { exportPetPackage, inspectPetPackageExport } from "./services/petPackage/petPackageExportService";
-import { beginPetPackageImport, cancelPetPackageImport, commitPetPackageImport, listPetPackageImportAiModels, setOnPetPackageCommittedListener, testPetPackageImportAi, testPetPackageImportVoice } from "./services/petPackage/petPackageImportService";
+import { beginPetPackageImport, cancelPetPackageImport, commitPetPackageImport, listPetPackageImportAiModels, reusePetPackageImportAi, setOnPetPackageCommittedListener, testPetPackageImportAi, testPetPackageImportVoice } from "./services/petPackage/petPackageImportService";
 import { cancelPetPackageOperation, onPetPackageProgress } from "./services/petPackage/petPackageOperation";
 import {
   cancelOnlinePetDownload,
+  deleteCachedOnlinePet,
   downloadAndBeginOnlinePetImport,
+  downloadOnlinePet,
   getOnlinePetCover,
+  getPetStoreState,
+  installCachedOnlinePet,
   listOnlinePets,
   reportOnlinePetDownloaded
 } from "./services/petStore/petStoreService";
@@ -295,6 +303,18 @@ export function registerIpc(ipcMain: IpcMain, getMainWindow: () => BrowserWindow
     });
   };
 
+  const broadcastPetConfigChanged = (pet?: DesktopPetPayload["definition"]): void => {
+    const publicPet = pet ? toPublicPetDefinition(pet) : undefined;
+    const runtimePet = pet ? toPetRuntimeDefinition(pet) : undefined;
+
+    for (const targetWindow of BrowserWindow.getAllWindows()) {
+      targetWindow.webContents.send(
+        "pet-config:changed",
+        isPetWindowWebContents(targetWindow.webContents) ? runtimePet : publicPet
+      );
+    }
+  };
+
   const emitPetConfigChanged = (pet?: DesktopPetPayload["definition"]): void => {
     const publicPet = pet ? toPublicPetDefinition(pet) : undefined;
     const runtimePet = pet ? toPetRuntimeDefinition(pet) : undefined;
@@ -309,12 +329,7 @@ export function registerIpc(ipcMain: IpcMain, getMainWindow: () => BrowserWindow
       });
     }
 
-    for (const targetWindow of BrowserWindow.getAllWindows()) {
-      targetWindow.webContents.send(
-        "pet-config:changed",
-        isPetWindowWebContents(targetWindow.webContents) ? runtimePet : publicPet
-      );
-    }
+    broadcastPetConfigChanged(pet);
   };
 
   setOnManagedVoiceProcessExitedListener((pet) => {
@@ -478,6 +493,10 @@ export function registerIpc(ipcMain: IpcMain, getMainWindow: () => BrowserWindow
     if (result.ok) emitPetConfigChanged(result.pet);
     return result;
   });
+
+  handle("mood:preview-range-voice", "main", (_event, request: PetMoodVoicePreviewRequest) =>
+    previewLocalPetMoodVoice(request)
+  );
 
   handle("mood:preview-enter-source", "main", async (_event, request: PetMoodEnterPreviewRequest) => {
     const pet = await getLocalPetDefinition(request.petId);
@@ -763,6 +782,7 @@ export function registerIpc(ipcMain: IpcMain, getMainWindow: () => BrowserWindow
   });
 
   handle("pet-package:test-import-ai", "main", (event, request: PetPackageImportAiRequest) => testPetPackageImportAi(request, event.sender.id));
+  handle("pet-package:reuse-import-ai", "main", (event, request: PetPackageImportReuseAiRequest) => reusePetPackageImportAi(request, event.sender.id));
   handle("pet-package:list-import-ai-models", "main", (event, request: PetPackageImportAiModelsRequest) => listPetPackageImportAiModels(request, event.sender.id));
 
   handle("pet-package:pick-gpt-sovits-root", "main", async () => {
@@ -776,37 +796,53 @@ export function registerIpc(ipcMain: IpcMain, getMainWindow: () => BrowserWindow
 
   handle("pet-package:test-import-voice", "main", (event, request: PetPackageImportVoiceRequest) => testPetPackageImportVoice(request.sessionId, request.gptSoVitsRootPath, event.sender.id));
   handle("pet-package:commit-import", "main", async (event, request: PetPackageImportCommitRequest) => {
-    const result = await commitPetPackageImport(request.sessionId, event.sender.id);
+    const result = await commitPetPackageImport(request.sessionId, event.sender.id, {
+      skipAi: request.skipAi,
+      skipVoice: request.skipVoice
+    });
     if (result.ok && result.pet) emitPetConfigChanged(result.pet);
     return { ...result, pet: result.pet ? toPublicPetDefinition(result.pet) : undefined };
   });
   handle("pet-package:cancel-import", "main", (event, request: PetPackageImportCancelRequest) => cancelPetPackageImport(request.sessionId, event.sender.id));
   handle("pet-package:cancel-operation", "main", (_event, operationId: string) => ({ ok: cancelPetPackageOperation(operationId) }));
 
-  setOnPetPackageCommittedListener(({ storeSlug }) => {
+  setOnPetPackageCommittedListener(async ({ storeSlug }) => {
     if (storeSlug) {
+      await deleteCachedOnlinePet(storeSlug).catch(() => undefined);
       void reportOnlinePetDownloaded(storeSlug);
     }
   });
 
+  const emitStoreDownloadProgress = (progress: PetStoreDownloadProgress): void => {
+    const mainWindow = getMainWindow();
+    if (!mainWindow || mainWindow.isDestroyed() || mainWindow.webContents.isDestroyed()) return;
+    mainWindow.webContents.send("pet-store:download-progress", progress);
+    if (progress.status === "running") {
+      mainWindow.setProgressBar(progress.percent ?? 2, {
+        mode: progress.percent === undefined ? "indeterminate" : "normal"
+      });
+    } else if (progress.status === "failed") {
+      mainWindow.setProgressBar(1, { mode: "error" });
+      setTimeout(() => { if (!mainWindow.isDestroyed()) mainWindow.setProgressBar(-1); }, 1200);
+    } else {
+      mainWindow.setProgressBar(-1);
+    }
+  };
+
   handle("pet-store:list", "main", (_event, request?: PetStoreListRequest) => listOnlinePets(request));
   handle("pet-store:get-cover", "main", (_event, slug: string) => getOnlinePetCover(slug));
+  handle("pet-store:get-state", "main", (event) => getPetStoreState(event.sender.id));
+  handle("pet-store:download", "main", (event, request: PetStoreDownloadRequest) =>
+    downloadOnlinePet(request.slug, event.sender.id, emitStoreDownloadProgress)
+  );
+  handle("pet-store:install-cached", "main", (event, request: PetStoreInstallCachedRequest) =>
+    installCachedOnlinePet(request.slug, event.sender.id)
+  );
+  handle("pet-store:delete-cache", "main", (_event, request?: PetStoreDeleteCacheRequest) =>
+    deleteCachedOnlinePet(request?.slug)
+  );
   handle("pet-store:download-and-import", "main", (event, request: PetStoreDownloadRequest) =>
-    downloadAndBeginOnlinePetImport(request.slug, event.sender.id, (progress) => {
-      const mainWindow = getMainWindow();
-      if (!mainWindow || mainWindow.isDestroyed() || mainWindow.webContents.isDestroyed()) return;
-      mainWindow.webContents.send("pet-store:download-progress", progress);
-      if (progress.status === "running") {
-        mainWindow.setProgressBar(progress.percent ?? 2, {
-          mode: progress.percent === undefined ? "indeterminate" : "normal"
-        });
-      } else if (progress.status === "failed") {
-        mainWindow.setProgressBar(1, { mode: "error" });
-        setTimeout(() => { if (!mainWindow.isDestroyed()) mainWindow.setProgressBar(-1); }, 1200);
-      } else {
-        mainWindow.setProgressBar(-1);
-      }
-    })
+    downloadAndBeginOnlinePetImport(request.slug, event.sender.id, emitStoreDownloadProgress)
   );
   handle("pet-store:cancel-download", "main", (event, request?: PetStoreCancelDownloadRequest) =>
     cancelOnlinePetDownload(event.sender.id, request?.operationId)
@@ -1113,7 +1149,7 @@ export function registerIpc(ipcMain: IpcMain, getMainWindow: () => BrowserWindow
   });
 
   handle("ai-chat:cancel", "pet", (event, request?: AiChatStreamCancelRequest) => {
-    if (request?.petId) {
+    if (request?.petId && !isUnloadingPetWindowSender(event.sender, request.petId)) {
       assertPetIdBound("ai-chat:cancel", event, request.petId);
     }
 
@@ -1146,7 +1182,7 @@ export function registerIpc(ipcMain: IpcMain, getMainWindow: () => BrowserWindow
   });
 
   handle("text-to-speech:stop", "pet", (event, request?: TextToSpeechStopRequest) => {
-    if (request?.petId) {
+    if (request?.petId && !isUnloadingPetWindowSender(event.sender, request.petId)) {
       assertPetIdBound("text-to-speech:stop", event, request.petId);
     }
 
@@ -1206,6 +1242,10 @@ export function registerIpc(ipcMain: IpcMain, getMainWindow: () => BrowserWindow
     setPetWindowClickThroughControlInteractive(value)
   );
 
+  on("pet-window:set-pointer-interactive", "pet", (event, value: boolean) => {
+    setPetWindowPointerInteractive(event.sender, value);
+  });
+
   handle("pet-window:start-drag", "pet", (_event, point: PetWindowDragPoint) =>
     startPetWindowDrag(point)
   );
@@ -1215,6 +1255,12 @@ export function registerIpc(ipcMain: IpcMain, getMainWindow: () => BrowserWindow
   );
 
   handle("pet-window:end-drag", "pet", () => endPetWindowDrag());
+
+  handle("pet-window:set-desktop-scale", "pet", (event, scale: number) =>
+    setPetWindowDesktopScale(event.sender, scale, (savedPet) => {
+      broadcastPetConfigChanged(savedPet);
+    })
+  );
 
   handle("pet-window:get-state", "both", () => getPetWindowState());
 

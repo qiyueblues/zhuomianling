@@ -1,4 +1,9 @@
-import { app, type WebContents } from "electron";
+import {
+  app,
+  type Event as ElectronEvent,
+  type WebContents,
+  type WebContentsDidStartNavigationEventParams
+} from "electron";
 import fs from "node:fs/promises";
 import path from "node:path";
 import type { PetDefinition } from "../../../shared/types/pet";
@@ -65,6 +70,9 @@ interface TextToSpeechOwnerState {
   requests: Map<string, TextToSpeechRequestEntry>;
   snapshots: Map<string, TextToSpeechConfigSnapshot>;
   ownerGoneListener: () => void;
+  navigationListener: (
+    details: ElectronEvent<WebContentsDidStartNavigationEventParams>
+  ) => void;
 }
 
 interface TextToSpeechConfigSnapshot {
@@ -92,6 +100,7 @@ function releaseTextToSpeechOwnerStateIfEmpty(
   }
 
   target.removeListener("render-process-gone", ownerState.ownerGoneListener);
+  target.removeListener("did-start-navigation", ownerState.navigationListener);
   target.removeListener("destroyed", ownerState.ownerGoneListener);
   textToSpeechOwners.delete(target);
 }
@@ -149,10 +158,16 @@ function getOrCreateTextToSpeechOwnerState(target: WebContents): TextToSpeechOwn
       }
       ownerState.snapshots.clear();
       releaseTextToSpeechOwnerStateIfEmpty(target, ownerState);
+    },
+    navigationListener: (details) => {
+      if (details.isMainFrame && !details.isSameDocument) {
+        ownerState.ownerGoneListener();
+      }
     }
   };
   textToSpeechOwners.set(target, ownerState);
   target.on("render-process-gone", ownerState.ownerGoneListener);
+  target.on("did-start-navigation", ownerState.navigationListener);
   target.once("destroyed", ownerState.ownerGoneListener);
 
   return ownerState;

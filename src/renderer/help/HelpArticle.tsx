@@ -3,6 +3,7 @@ import { Fragment, useMemo, type ReactNode } from "react";
 import type { HelpArticleDefinition } from "../../../docs/help/nav";
 import aiCapabilitiesImage from "./images/ai-capabilities.png";
 import aiConnectionImage from "./images/ai-connection.png";
+import appUpdateDialogImage from "./images/app-update-dialog.png";
 import createPetFormImage from "./images/create-pet-form.png";
 import eventsEditorImage from "./images/events-editor.png";
 import expressionMappingImage from "./images/expression-mapping.png";
@@ -13,6 +14,8 @@ import live2dImportImage from "./images/live2d-import.png";
 import memoryBookImage from "./images/memory-book.png";
 import moodEditorImage from "./images/mood-editor.png";
 import personaEditorImage from "./images/persona-editor.png";
+import petRadialMenuImage from "./images/pet-radial-menu.png";
+import petStoreOnlineImage from "./images/pet-store-online.png";
 import presetVoiceImage from "./images/preset-voice.png";
 import quickActionsImage from "./images/quick-actions.png";
 import themeStyleImage from "./images/theme-style.png";
@@ -45,6 +48,7 @@ type MarkdownBlock =
 const helpImageSources: Readonly<Record<string, string>> = {
   "./images/ai-capabilities.png": aiCapabilitiesImage,
   "./images/ai-connection.png": aiConnectionImage,
+  "./images/app-update-dialog.png": appUpdateDialogImage,
   "./images/create-pet-form.png": createPetFormImage,
   "./images/events-editor.png": eventsEditorImage,
   "./images/expression-mapping.png": expressionMappingImage,
@@ -55,6 +59,8 @@ const helpImageSources: Readonly<Record<string, string>> = {
   "./images/memory-book.png": memoryBookImage,
   "./images/mood-editor.png": moodEditorImage,
   "./images/persona-editor.png": personaEditorImage,
+  "./images/pet-radial-menu.png": petRadialMenuImage,
+  "./images/pet-store-online.png": petStoreOnlineImage,
   "./images/preset-voice.png": presetVoiceImage,
   "./images/quick-actions.png": quickActionsImage,
   "./images/theme-style.png": themeStyleImage,
@@ -69,7 +75,11 @@ const helpImageSources: Readonly<Record<string, string>> = {
   "./images/tencent-secret-key-created.png": tencentSecretKeyCreatedImage
 };
 
-const allowedExternalHelpLinks = new Set(["https://console.cloud.tencent.com/asr"]);
+const allowedExternalHelpLinks = new Set([
+  "https://console.cloud.tencent.com/asr",
+  "https://github.com/RVC-Boss/GPT-SoVITS/blob/04a44eb977586645f33594b72af13a035a2056c6/GPT_SoVITS/TTS_infer_pack/TTS.py",
+  "https://github.com/RVC-Boss/GPT-SoVITS/blob/04a44eb977586645f33594b72af13a035a2056c6/api_v2.py"
+]);
 
 export interface HelpArticleProps {
   readonly article: HelpArticleDefinition;
@@ -325,7 +335,7 @@ function renderMarkdown(source: string): JSX.Element {
 
             return (
               <figure className="helpMarkdownFigure" key={`image-${index}`}>
-                <img src={source} alt={block.alt} loading="lazy" decoding="async" />
+                <img src={source} alt={block.alt} />
                 <figcaption>{block.alt}</figcaption>
               </figure>
             );

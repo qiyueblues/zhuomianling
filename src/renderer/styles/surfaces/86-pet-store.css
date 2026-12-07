@@ -1,166 +1,264 @@
-.petPackageDialog.onlineStore {
-  width: min(720px, calc(100vw - 36px));
-  grid-template-rows: auto minmax(340px, 1fr);
-}
-
-.packageSourceTabs {
-  display: inline-grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 5px;
-  margin-bottom: 16px;
-  border: 1px solid rgba(30, 41, 59, 0.08);
-  border-radius: 13px;
-  padding: 4px;
-  background: rgba(235, 241, 249, 0.85);
-}
-
-.packageSourceTab {
-  display: inline-flex;
-  min-height: 36px;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  border: 0;
-  border-radius: 9px;
-  padding: 0 16px;
-  background: transparent;
-  color: #52606d;
-  font-size: 13px;
-  font-weight: 760;
-  cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
-}
-
-.packageSourceTab:hover:not(:disabled) {
-  color: #0055b8;
-}
-
-.packageSourceTab.active {
-  background: #ffffff;
-  color: #0055b8;
-  box-shadow: 0 3px 10px rgba(23, 32, 42, 0.08);
-}
-
-.packageSourceTab:disabled {
-  cursor: not-allowed;
-  opacity: 0.56;
-}
+/* Online pet store: pinned quiet toolbar + 2-column subgrid showcase cards */
 
 .petStorePanel {
-  display: grid;
-  gap: 14px;
-  align-content: start;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-block-size: 0;
+  background: linear-gradient(180deg, #f8fafd 0%, #f3f6fb 100%);
 }
 
+/* Pinned toolbar */
 .petStoreToolbar {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  gap: 9px;
-  align-items: center;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: safe center;
+  gap: 12px;
+  padding: 11px 20px;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.065);
+  background: rgba(252, 253, 255, 0.94);
 }
 
 .petStoreSearchForm {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  flex: 1 1 220px;
+  min-inline-size: 0;
+  display: flex;
   align-items: center;
-  gap: 8px;
-  min-height: 40px;
-  border: 1px solid rgba(30, 41, 59, 0.13);
-  border-radius: 11px;
-  padding: 0 6px 0 12px;
-  background: rgba(255, 255, 255, 0.94);
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  gap: 7px;
+  min-block-size: 36px;
+  border: 1px solid rgba(15, 23, 42, 0.09);
+  border-radius: 10px;
+  padding: 0 4px 0 11px;
+  background: rgba(241, 245, 249, 0.82);
+  transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.petStoreSearchForm:hover {
+  border-color: rgba(15, 23, 42, 0.16);
+  background: rgba(248, 250, 252, 0.96);
 }
 
 .petStoreSearchForm:focus-within {
-  border-color: rgba(0, 122, 255, 0.48);
-  box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.12);
+  border-color: rgba(0, 122, 255, 0.45);
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.11);
 }
 
 .petStoreSearchForm > svg {
+  flex: 0 0 auto;
   color: #8291a1;
 }
 
 .petStoreSearchForm input {
-  min-height: 36px !important;
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  min-block-size: 32px !important;
   border: 0 !important;
   padding: 0 !important;
   background: transparent !important;
   box-shadow: none !important;
+  color: #17202a;
   font-size: 13px;
 }
 
-.petStoreSearchButton {
-  min-height: 30px;
+.petStoreSearchForm input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.petStoreSearchClear {
+  display: inline-grid;
+  flex: 0 0 auto;
+  inline-size: 22px;
+  block-size: 22px;
+  place-items: center;
   border: 0;
-  border-radius: 8px;
-  padding: 0 11px;
-  background: rgba(0, 122, 255, 0.1);
-  color: #0055b8;
-  font-size: 12px;
-  font-weight: 760;
+  border-radius: 999px;
+  padding: 0;
+  background: rgba(15, 23, 42, 0.08);
+  color: #475569;
   cursor: pointer;
-  transition: background 0.15s ease;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.petStoreSearchClear:hover {
+  background: rgba(15, 23, 42, 0.15);
+  color: #0f172a;
+}
+
+.petStoreSearchButton {
+  flex: 0 0 auto;
+  min-block-size: 28px;
+  border: 0;
+  border-radius: 7px;
+  padding: 0 10px;
+  background: transparent;
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
 }
 
 .petStoreSearchButton:hover:not(:disabled) {
+  background: rgba(15, 23, 42, 0.06);
+  color: #0f172a;
+}
+
+.petStoreSearchButton.hasPending {
+  background: rgba(0, 122, 255, 0.1);
+  color: #0055b8;
+}
+
+.petStoreSearchButton.hasPending:hover:not(:disabled) {
   background: rgba(0, 122, 255, 0.16);
 }
 
+.petStoreSearchButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.petStoreToolbarControls {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Secondary sort tabs — intentionally quieter than the primary header switcher */
 .petStoreSortGroup {
   display: inline-flex;
-  border: 1px solid rgba(30, 41, 59, 0.1);
-  border-radius: 11px;
-  padding: 3px;
-  background: rgba(235, 241, 249, 0.72);
+  align-items: center;
   gap: 2px;
 }
 
+.petStoreSortDivider {
+  inline-size: 1px;
+  block-size: 12px;
+  margin-inline: 1px;
+  background: rgba(15, 23, 42, 0.12);
+}
+
 .petStoreSortButton {
-  min-height: 32px;
+  min-block-size: 30px;
   border: 0;
-  border-radius: 8px;
-  padding: 0 12px;
+  border-radius: 7px;
+  padding: 0 9px;
   background: transparent;
-  color: #52606d;
-  font-size: 12px;
-  font-weight: 760;
+  color: #64748b;
+  font-size: 12.5px;
+  font-weight: 500;
   cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.petStoreSortButton:hover:not(:disabled) {
+  background: rgba(15, 23, 42, 0.05);
+  color: #1e293b;
 }
 
 .petStoreSortButton.active {
-  background: #ffffff;
-  color: #0055b8;
-  box-shadow: 0 2px 6px rgba(23, 32, 42, 0.08);
+  background: rgba(15, 23, 42, 0.075);
+  color: #0f172a;
+  font-weight: 680;
+}
+
+.petStoreSortButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
 }
 
 .petStoreRefreshButton {
-  display: inline-flex;
-  width: 40px;
-  height: 40px;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid rgba(30, 41, 59, 0.12);
-  border-radius: 11px;
-  background: rgba(255, 255, 255, 0.94);
+  display: inline-grid;
+  inline-size: 34px;
+  block-size: 34px;
+  place-items: center;
+  border: 1px solid rgba(15, 23, 42, 0.09);
+  border-radius: 9px;
+  padding: 0;
+  background: #ffffff;
   color: #52606d;
   cursor: pointer;
-  transition: border-color 0.15s ease, color 0.15s ease;
+  transition: border-color 0.14s ease, color 0.14s ease, background 0.14s ease;
 }
 
 .petStoreRefreshButton:hover:not(:disabled) {
-  border-color: rgba(0, 122, 255, 0.36);
-  color: #0055b8;
+  border-color: rgba(15, 23, 42, 0.18);
+  background: #f8fafc;
+  color: #0f172a;
 }
 
+.petStoreRefreshButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.petStoreSearchClear:focus-visible,
+.petStoreSearchButton:focus-visible,
+.petStoreSortButton:focus-visible,
+.petStoreRefreshButton:focus-visible,
+.petStoreCacheClearButton:focus-visible,
+.petStoreCacheRemoveButton:focus-visible {
+  outline: 2px solid var(--ui-accent, #007aff);
+  outline-offset: 2px;
+}
+
+/* Scrollable showcase area with accessible subtle scrollbar */
+.petStoreScrollArea {
+  --store-scrollbar-thumb: rgba(71, 85, 105, 0.58);
+  --store-scrollbar-thumb-hover: rgba(51, 65, 85, 0.78);
+  --store-scrollbar-track: transparent;
+
+  flex: 1 1 auto;
+  min-block-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 20px 20px;
+  overflow-x: clip;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scrollbar-color: var(--store-scrollbar-thumb) var(--store-scrollbar-track);
+  scrollbar-width: thin;
+}
+
+@supports not (scrollbar-color: auto) {
+  .petStoreScrollArea {
+    scrollbar-width: auto;
+  }
+
+  .petStoreScrollArea::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  .petStoreScrollArea::-webkit-scrollbar-track {
+    background: var(--store-scrollbar-track);
+  }
+
+  .petStoreScrollArea::-webkit-scrollbar-thumb {
+    border: 2px solid transparent;
+    border-radius: 999px;
+    background: var(--store-scrollbar-thumb);
+    background-clip: content-box;
+  }
+
+  .petStoreScrollArea::-webkit-scrollbar-thumb:hover {
+    background: var(--store-scrollbar-thumb-hover);
+    background-clip: content-box;
+  }
+}
+
+/* Active download banner */
 .petStoreDownloadBanner {
   display: grid;
-  gap: 10px;
+  gap: 8px;
   border: 1px solid rgba(0, 122, 255, 0.2);
-  border-radius: 14px;
-  padding: 13px 15px;
-  background: linear-gradient(180deg, rgba(239, 246, 255, 0.96), rgba(246, 250, 255, 0.9));
+  border-radius: 13px;
+  padding: 11px 14px;
+  background: linear-gradient(180deg, rgba(239, 246, 255, 0.96), rgba(248, 251, 255, 0.94));
 }
 
 .petStoreDownloadHeader {
@@ -173,25 +271,39 @@
 .petStoreDownloadHeader > div {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
+  min-inline-size: 0;
   color: #0055b8;
-  font-size: 13px;
+  font-size: 12.5px;
+}
+
+.petStoreDownloadHeader strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.petStoreDownloadHeader .secondaryAction {
+  min-block-size: 28px;
+  padding: 0 11px;
+  font-size: 12px;
 }
 
 .petStoreDownloadPercent {
-  padding: 2px 8px;
+  flex: 0 0 auto;
+  padding: 1px 7px;
   border-radius: 999px;
   background: rgba(0, 122, 255, 0.12);
   color: #0055b8;
-  font-size: 11.5px;
-  font-weight: 800;
+  font-size: 11px;
+  font-weight: 760;
   font-variant-numeric: tabular-nums;
 }
 
 .petStoreProgressSvg {
   display: block;
-  width: 100%;
-  height: 8px;
+  inline-size: 100%;
+  block-size: 6px;
 }
 
 .petStoreDownloadMeta {
@@ -199,31 +311,82 @@
   justify-content: space-between;
   gap: 12px;
   color: #52606d;
-  font-size: 12px;
+  font-size: 11.5px;
   font-variant-numeric: tabular-nums;
 }
 
+/* Local cache notice bar */
+.petStoreCacheBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: 1px solid rgba(15, 23, 42, 0.075);
+  border-radius: 11px;
+  padding: 8px 12px;
+  background: rgba(255, 255, 255, 0.86);
+  color: #475569;
+  font-size: 12px;
+}
+
+.petStoreCacheSummary {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-inline-size: 0;
+}
+
+.petStoreCacheSummary svg {
+  color: #007aff;
+  flex-shrink: 0;
+}
+
+.petStoreCacheClearButton {
+  border: 0;
+  border-radius: 7px;
+  padding: 4px 10px;
+  background: rgba(15, 23, 42, 0.055);
+  color: #475569;
+  font-size: 11.5px;
+  font-weight: 640;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.petStoreCacheClearButton:hover:not(:disabled) {
+  background: rgba(220, 38, 38, 0.1);
+  color: #b91c1c;
+}
+
+.petStoreCacheClearButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+/* Empty / loading / maintenance states */
 .petStoreStateCard {
+  flex: 1 1 auto;
   display: grid;
-  min-height: 240px;
+  min-block-size: 280px;
   place-items: center;
   align-content: center;
   gap: 10px;
   border: 1px dashed rgba(30, 41, 59, 0.14);
   border-radius: 16px;
-  padding: 28px 24px;
+  padding: 32px 24px;
   text-align: center;
-  background: rgba(255, 255, 255, 0.65);
+  background: rgba(255, 255, 255, 0.72);
   color: #52606d;
 }
 
 .petStoreStateHalo {
   display: grid;
-  width: 50px;
-  height: 50px;
+  inline-size: 50px;
+  block-size: 50px;
   place-items: center;
-  border-radius: 15px;
-  background: linear-gradient(135deg, rgba(0, 122, 255, 0.12), rgba(88, 86, 214, 0.12));
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(0, 122, 255, 0.12), rgba(88, 86, 214, 0.1));
   color: #007aff;
 }
 
@@ -234,169 +397,384 @@
 
 .petStoreStateCard p {
   font-size: 13px;
-  max-width: 400px;
+  max-inline-size: 380px;
   color: #64748b;
   line-height: 1.55;
   text-wrap: balance;
 }
 
+/* 2-column showcase card grid */
 .petStoreGrid {
   display: grid;
-  gap: 11px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  align-items: stretch;
 }
 
 .petStoreCard {
+  container-type: inline-size;
   display: grid;
-  grid-template-columns: 64px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 15px;
-  border: 1px solid rgba(30, 41, 59, 0.09);
-  border-radius: 16px;
-  padding: 14px 16px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(248, 251, 255, 0.92));
-  box-shadow: 0 6px 18px rgba(23, 32, 42, 0.04);
-  transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+  grid-template-rows: auto auto 1fr auto;
+  min-inline-size: 0;
+  overflow: clip;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-radius: 15px;
+  background: #ffffff;
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.03),
+    0 6px 18px rgba(15, 23, 42, 0.045);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
 }
 
 .petStoreCard:hover {
-  border-color: rgba(0, 122, 255, 0.24);
-  box-shadow: 0 10px 24px rgba(23, 32, 42, 0.07);
-  transform: translateY(-1px);
+  border-color: rgba(15, 23, 42, 0.16);
+  box-shadow:
+    0 2px 6px rgba(15, 23, 42, 0.04),
+    0 12px 28px rgba(15, 23, 42, 0.085);
+  transform: translateY(-2px);
 }
 
+.petStoreCard.isDownloading {
+  border-color: rgba(0, 122, 255, 0.32);
+}
+
+.petStoreCard.isCached {
+  border-color: rgba(22, 163, 74, 0.22);
+}
+
+/* 1. Cover media region */
 .petStoreCover {
-  display: grid;
-  width: 64px;
-  height: 64px;
-  place-items: center;
-  overflow: hidden;
-  border-radius: 15px;
-  border: 1px solid rgba(0, 122, 255, 0.12);
-  background: linear-gradient(135deg, #e5f1ff, #f1ebff);
-  color: #0055b8;
-  font-size: 19px;
-  font-weight: 850;
+  position: relative;
+  display: block;
+  inline-size: 100%;
+  aspect-ratio: 16 / 10;
+  min-block-size: 0;
+  max-block-size: 230px;
+  overflow: clip;
+  background: linear-gradient(135deg, #e7f0fd 0%, #eff2fb 52%, #f4edff 100%);
+  border-bottom: 1px solid rgba(15, 23, 42, 0.055);
+}
+
+.petStoreCover.isLoading::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    110deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.55) 48%,
+    transparent 76%
+  );
+  background-size: 220% 100%;
+  animation: petStoreShimmer 1.5s linear infinite;
+}
+
+@keyframes petStoreShimmer {
+  from {
+    background-position: 160% 0;
+  }
+  to {
+    background-position: -60% 0;
+  }
+}
+
+.petStoreCover.hasImage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(15, 23, 42, 0.16) 0%,
+    rgba(15, 23, 42, 0) 40%,
+    rgba(15, 23, 42, 0.04) 100%
+  );
 }
 
 .petStoreCover img {
-  width: 100%;
-  height: 100%;
+  position: absolute;
+  inset: 0;
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
   object-fit: cover;
+  object-position: 50% 25%;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.petStoreInfo {
+.petStoreCard:hover .petStoreCover img {
+  transform: scale(1.03);
+}
+
+.petStoreCoverFallback {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
   display: grid;
-  gap: 6px;
-  min-width: 0;
+  place-items: center;
+  color: #4f6b95;
+  font-size: 32px;
+  font-weight: 780;
+  letter-spacing: 0.04em;
+  opacity: 0.72;
 }
 
-.petStoreTitleRow {
+.petStoreCoverChips {
+  position: absolute;
+  inset-block-start: 10px;
+  inset-inline: 10px;
+  z-index: 2;
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 8px;
-  flex-wrap: wrap;
+  pointer-events: none;
 }
 
-.petStoreTitleRow strong {
+.petStoreCoverTag,
+.petStoreCoverStatus {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 7px;
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+  backdrop-filter: blur(10px) saturate(160%);
+  -webkit-backdrop-filter: blur(10px) saturate(160%);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);
+}
+
+.petStoreCoverTag {
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  background: rgba(255, 255, 255, 0.86);
   color: #1e293b;
-  font-size: 15.5px;
-  font-weight: 760;
+}
+
+.petStoreCoverTag svg {
+  color: #0284c7;
+}
+
+.petStoreCoverTag.is3d svg {
+  color: #059669;
+}
+
+.petStoreCoverStatus {
+  font-variant-numeric: tabular-nums;
+}
+
+.petStoreCoverStatus.cached {
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  background: rgba(22, 163, 74, 0.9);
+  color: #ffffff;
+}
+
+.petStoreCoverStatus.downloading {
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  background: rgba(0, 122, 255, 0.9);
+  color: #ffffff;
+}
+
+.petStoreCoverStatus.warn {
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  background: rgba(217, 119, 6, 0.92);
+  color: #ffffff;
+}
+
+/* 2. Header region */
+.petStoreCardHeader {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  min-inline-size: 0;
+  padding: 13px 15px 0;
+}
+
+.petStoreCardHeader h3 {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #0f172a;
+  font-size: 16px;
+  font-weight: 720;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
 }
 
 .petStoreVersion {
-  padding: 1px 7px;
-  border-radius: 999px;
-  background: rgba(15, 23, 42, 0.06);
-  color: #64748b;
-  font-size: 11px;
-  font-weight: 700;
+  flex: 0 0 auto;
+  color: #7a8998;
+  font-size: 11.5px;
+  font-weight: 560;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 3. Content region (summary + calm capability chips) */
+.petStoreCardContent {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-inline-size: 0;
+  padding: 5px 15px 12px;
 }
 
 .petStoreSummary {
   color: #475569;
-  font-size: 13px;
+  font-size: 12.5px;
   line-height: 1.5;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
-  overflow: hidden;
+  line-clamp: 2;
+  overflow: clip;
 }
 
 .petStoreBadges {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  flex-wrap: balance;
+  gap: 5px;
+  margin-block-start: auto;
 }
 
 .petStoreBadge {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  border-radius: 999px;
-  padding: 2px 9px;
-  background: rgba(15, 23, 42, 0.055);
+  border: 1px solid rgba(15, 23, 42, 0.055);
+  border-radius: 6px;
+  padding: 2px 7px;
+  background: rgba(15, 23, 42, 0.038);
   color: #475569;
-  font-size: 11.5px;
-  font-weight: 680;
-}
-
-.petStoreBadge.model2d {
-  background: rgba(14, 165, 233, 0.11);
-  color: #0369a1;
-}
-
-.petStoreBadge.model3d {
-  background: rgba(16, 185, 129, 0.13);
-  color: #047857;
-}
-
-.petStoreBadge.warn {
-  background: rgba(245, 158, 11, 0.14);
-  color: #b45309;
-}
-
-.petStoreBadge.req {
-  background: rgba(0, 122, 255, 0.1);
-  color: #0055b8;
-}
-
-.petStoreBadge.theme {
-  background: rgba(88, 86, 214, 0.1);
-  color: #4f46e5;
-}
-
-.petStoreMetaLine {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  color: #7a8998;
-  font-size: 11.5px;
-  font-variant-numeric: tabular-nums;
-}
-
-.petStoreCardActions {
-  display: flex;
-  align-items: center;
-}
-
-.petStoreCardActions .primaryAction {
-  display: inline-flex;
-  min-height: 38px;
-  align-items: center;
-  gap: 6px;
-  padding: 0 15px;
-  font-size: 13px;
+  font-size: 11px;
+  font-weight: 560;
+  line-height: 1.45;
   white-space: nowrap;
 }
 
+.petStoreBadge svg {
+  flex-shrink: 0;
+  color: #64748b;
+}
+
+.petStoreBadge.ai svg,
+.petStoreBadge.voice svg {
+  color: #3b82f6;
+}
+
+.petStoreBadge.theme svg {
+  color: #6366f1;
+}
+
+/* 4. Footer region (metadata + primary CTA) */
+.petStoreCardFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-inline-size: 0;
+  padding: 10px 15px 12px;
+  border-top: 1px solid rgba(15, 23, 42, 0.055);
+  background: rgba(248, 250, 253, 0.65);
+}
+
+.petStoreMetaLine {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-inline-size: 0;
+  overflow: hidden;
+  color: #64748b;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.petStoreMetaDot {
+  opacity: 0.55;
+}
+
+.petStoreCardActions {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.petPackageDialog .petStoreCardFooter .primaryAction {
+  display: inline-flex;
+  min-block-size: 32px;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border-radius: 9px;
+  padding: 0 13px;
+  font-size: 12.5px;
+  font-weight: 660;
+  white-space: nowrap;
+}
+
+.petPackageDialog .petStoreCardFooter .primaryAction.petStoreInstallButton {
+  background: linear-gradient(180deg, #16a34a, #15803d);
+  box-shadow: 0 4px 12px rgba(22, 163, 74, 0.24);
+}
+
+.petPackageDialog .petStoreCardFooter .primaryAction.petStoreInstallButton:hover:not(:disabled) {
+  background: linear-gradient(180deg, #15803d, #166534);
+}
+
+.petStoreCacheRemoveButton {
+  display: inline-grid;
+  inline-size: 32px;
+  block-size: 32px;
+  place-items: center;
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  border-radius: 8px;
+  padding: 0;
+  background: #ffffff;
+  color: #64748b;
+  cursor: pointer;
+  transition: border-color 0.14s ease, color 0.14s ease, background 0.14s ease;
+}
+
+.petStoreCacheRemoveButton:hover:not(:disabled) {
+  border-color: rgba(220, 38, 38, 0.3);
+  background: #fef2f2;
+  color: #dc2626;
+}
+
+.petStoreCacheRemoveButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+/* Adapt individual card footer when a card itself becomes narrow */
+@container (inline-size < 270px) {
+  .petStoreCardFooter {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .petStoreCardActions {
+    justify-content: flex-end;
+  }
+}
+
+/* Pagination */
 .petStorePagination {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding-top: 4px;
+  padding-block-start: 4px;
   color: #64748b;
   font-size: 12px;
+  font-variant-numeric: tabular-nums;
 }
 
 .petStorePagination > div {
@@ -406,29 +784,46 @@
 
 @media (max-width: 640px) {
   .petStoreToolbar {
-    grid-template-columns: 1fr;
+    flex-wrap: wrap;
+    padding: 10px 16px;
   }
 
-  .petStoreCard {
-    grid-template-columns: 52px minmax(0, 1fr);
+  .petStoreToolbarControls {
+    inline-size: 100%;
+    justify-content: space-between;
   }
 
-  .petStoreCover {
-    width: 52px;
-    height: 52px;
+  .petStoreScrollArea {
+    padding: 14px 16px 18px;
   }
 
-  .petStoreCardActions {
-    grid-column: 1 / -1;
-    justify-content: flex-end;
+  .petStoreGrid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .petStoreCard,
-  .packageSourceTab,
+  .petStoreCover img,
+  .petStoreSearchForm,
+  .petStoreSearchClear,
+  .petStoreSearchButton,
   .petStoreSortButton,
-  .petStoreRefreshButton {
+  .petStoreRefreshButton,
+  .petStoreCacheClearButton,
+  .petStoreCacheRemoveButton {
     transition: none;
+  }
+
+  .petStoreCard:hover {
+    transform: none;
+  }
+
+  .petStoreCard:hover .petStoreCover img {
+    transform: none;
+  }
+
+  .petStoreCover.isLoading::before {
+    animation: none;
   }
 }

@@ -734,72 +734,127 @@
 }
 
 /* --------------------------------------------------------------------------
- * 3. MoodPanel: shared .editorStepBadge alignment, 7-range timeline spacing,
- *    typography weight normalization, and bottom bar alignment
+ * 3. MoodPanel: compact one-screen layout, 7-range semantic micro-colors,
+ *    distinct live-mood vs editing states, inline previews, and balanced columns
  * -------------------------------------------------------------------------- */
 .editorShell .moodPanel {
-  gap: 16px;
-}
-
-.editorShell .moodPanel .moodHero {
-  padding: 2px 0 0;
-  gap: 20px;
-}
-
-.editorShell .moodPanel .moodHeroTitle {
   gap: 12px;
 }
 
+.editorShell .moodPanel [data-mood="darkened"] {
+  --mood-accent: #be185d;
+  --mood-ink: #9d174d;
+  --mood-tint: rgba(190, 24, 93, 0.08);
+  --mood-border: rgba(190, 24, 93, 0.24);
+}
+
+.editorShell .moodPanel [data-mood="slump"] {
+  --mood-accent: #6366f1;
+  --mood-ink: #4338ca;
+  --mood-tint: rgba(99, 102, 241, 0.08);
+  --mood-border: rgba(99, 102, 241, 0.24);
+}
+
+.editorShell .moodPanel [data-mood="downcast"] {
+  --mood-accent: #4776b8;
+  --mood-ink: #335c96;
+  --mood-tint: rgba(71, 118, 184, 0.09);
+  --mood-border: rgba(71, 118, 184, 0.25);
+}
+
+.editorShell .moodPanel [data-mood="calm"] {
+  --mood-accent: #007aff;
+  --mood-ink: #005ecb;
+  --mood-tint: rgba(0, 122, 255, 0.08);
+  --mood-border: rgba(0, 122, 255, 0.24);
+}
+
+.editorShell .moodPanel [data-mood="pleasant"] {
+  --mood-accent: #0d9488;
+  --mood-ink: #0f766e;
+  --mood-tint: rgba(13, 148, 136, 0.085);
+  --mood-border: rgba(13, 148, 136, 0.24);
+}
+
+.editorShell .moodPanel [data-mood="joyful"] {
+  --mood-accent: #d97706;
+  --mood-ink: #b45309;
+  --mood-tint: rgba(217, 119, 6, 0.09);
+  --mood-border: rgba(217, 119, 6, 0.25);
+}
+
+.editorShell .moodPanel [data-mood="excited"] {
+  --mood-accent: #ea580c;
+  --mood-ink: #c2410c;
+  --mood-tint: rgba(234, 88, 12, 0.09);
+  --mood-border: rgba(234, 88, 12, 0.25);
+}
+
+.editorShell .moodPanel .moodHero {
+  align-items: center;
+  padding: 0;
+  gap: 16px;
+}
+
+.editorShell .moodPanel .moodHeroTitle {
+  gap: 11px;
+}
+
 .editorShell .moodPanel .moodHeroIcon {
-  width: 42px;
-  height: 42px;
+  width: 38px;
+  height: 38px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 11px;
   background: rgba(0, 122, 255, 0.1);
   color: var(--ui-accent-ink);
 }
 
 .editorShell .moodPanel .moodHero h2 {
-  font-size: 18px;
+  font-size: 17px;
   font-weight: var(--ui-weight-display);
   letter-spacing: -0.02em;
   line-height: 1.25;
 }
 
 .editorShell .moodPanel .moodHeroTitle p {
-  margin-top: 3px;
-  font-size: 12.5px;
+  margin-top: 2px;
+  font-size: 12px;
   font-weight: var(--ui-weight-body);
-  line-height: 1.5;
+  line-height: 1.42;
 }
 
 .editorShell .moodPanel .moodCurrent {
-  padding: 4px 14px 4px 20px;
-  border-left: 1px solid var(--ui-border-subtle);
-  column-gap: 8px;
+  padding: 6px 14px;
+  border: 1px solid var(--mood-border, var(--ui-border-subtle));
+  border-radius: 12px;
+  background: var(--mood-tint, var(--ui-surface-subtle));
+  column-gap: 7px;
+  row-gap: 1px;
 }
 
 .editorShell .moodPanel .moodCurrent > span {
-  font-size: 11px;
+  margin-bottom: 0;
+  font-size: 10.5px;
   font-weight: var(--ui-weight-medium);
-  color: var(--ui-soft);
+  color: var(--ui-muted);
 }
 
 .editorShell .moodPanel .moodCurrent strong {
-  font-size: 30px;
+  font-size: 24px;
   font-weight: var(--ui-weight-display);
   letter-spacing: -0.03em;
+  color: var(--ui-ink);
 }
 
 .editorShell .moodPanel .moodCurrent em {
-  margin-bottom: 2px;
-  color: var(--ui-accent-ink);
-  font-size: 13px;
+  margin-bottom: 1px;
+  color: var(--mood-ink, var(--ui-accent-ink));
+  font-size: 12.5px;
   font-weight: var(--ui-weight-label);
 }
 
 .editorShell .moodPanel .moodOverview {
-  padding: 16px 18px 14px;
+  padding: 12px 16px 10px;
   border: 1px solid var(--ui-border-subtle);
   border-radius: var(--ui-radius-section);
   background: rgba(255, 255, 255, 0.94);
@@ -807,17 +862,38 @@
 }
 
 .editorShell .moodPanel .moodOverviewMeta {
-  margin-bottom: 24px;
+  margin-bottom: 20px;
+}
+
+.editorShell .moodPanel .moodOverviewHeading {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
 }
 
 .editorShell .moodPanel .moodOverviewMeta strong {
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: var(--ui-weight-heading);
 }
 
 .editorShell .moodPanel .moodOverviewMeta span {
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: var(--ui-weight-body);
+  font-variant-numeric: tabular-nums;
+}
+
+.editorShell .moodPanel .moodOverviewSummary {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.editorShell .moodPanel .moodLegendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--ui-muted);
+  font-size: 11.5px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -829,24 +905,39 @@
 }
 
 .editorShell .moodPanel .moodScaleTrack {
-  top: 10px;
+  top: 9px;
   height: 2px;
-  background: rgba(30, 41, 59, 0.12);
+  background: linear-gradient(
+    90deg,
+    rgba(190, 24, 93, 0.28) 0%,
+    rgba(99, 102, 241, 0.25) 17%,
+    rgba(71, 118, 184, 0.25) 33%,
+    rgba(0, 122, 255, 0.26) 50%,
+    rgba(13, 148, 136, 0.26) 67%,
+    rgba(217, 119, 6, 0.28) 83%,
+    rgba(234, 88, 12, 0.3) 100%
+  );
+}
+
+.editorShell .moodPanel .moodValueMarker {
+  background: var(--mood-accent, var(--ui-accent));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--mood-accent, var(--ui-accent)) 18%, transparent);
 }
 
 .editorShell .moodPanel .moodValueMarker::before {
   bottom: calc(100% + 5px);
-  min-width: 26px;
+  min-width: 24px;
   padding: 2px 6px;
   border-radius: 999px;
+  background: var(--mood-accent, var(--ui-accent));
   font-size: 10px;
   font-weight: var(--ui-weight-label);
-  box-shadow: 0 2px 6px rgba(0, 122, 255, 0.25);
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--mood-accent, var(--ui-accent)) 28%, transparent);
 }
 
 .editorShell .moodPanel .moodScaleOption {
-  min-height: 62px;
-  padding: 2px 4px 8px;
+  min-height: 64px;
+  padding: 2px 4px 7px;
   border: 1px solid transparent;
   border-radius: 10px;
   transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
@@ -857,41 +948,71 @@
 }
 
 .editorShell .moodPanel .moodScaleOption.selected {
-  border-color: rgba(0, 122, 255, 0.16);
-  background: rgba(0, 122, 255, 0.075);
+  border-color: var(--mood-border, rgba(0, 122, 255, 0.22));
+  background: var(--mood-tint, rgba(0, 122, 255, 0.075));
 }
 
 .editorShell .moodPanel .moodScaleDot {
-  border-color: #ffffff;
-  background: rgba(100, 116, 139, 0.3);
-  box-shadow: 0 0 0 1px rgba(30, 41, 59, 0.14);
+  width: 14px;
+  height: 14px;
+  border: 3px solid #ffffff;
+  background: rgba(100, 116, 139, 0.32);
+  box-shadow: 0 0 0 1px rgba(30, 41, 59, 0.15);
 }
 
 .editorShell .moodPanel .moodScaleOption.configured .moodScaleDot {
-  background: rgba(0, 122, 255, 0.56);
+  background: color-mix(in srgb, var(--mood-accent, var(--ui-accent)) 62%, #ffffff);
+}
+
+.editorShell .moodPanel .moodScaleOption.current .moodScaleDot {
+  background: var(--mood-accent, var(--ui-accent));
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 3.5px color-mix(in srgb, var(--mood-accent, var(--ui-accent)) 45%, transparent);
 }
 
 .editorShell .moodPanel .moodScaleOption.selected .moodScaleDot {
-  background: var(--ui-accent);
-  box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.18);
+  background: var(--mood-accent, var(--ui-accent));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--mood-accent, var(--ui-accent)) 22%, transparent);
 }
 
 .editorShell .moodPanel .moodScaleOption strong {
-  margin-top: 7px;
+  margin-top: 6px;
   font-size: 12.5px;
   font-weight: var(--ui-weight-medium);
 }
 
 .editorShell .moodPanel .moodScaleOption.selected strong {
-  color: var(--ui-accent-ink);
+  color: var(--mood-ink, var(--ui-accent-ink));
   font-weight: var(--ui-weight-label);
 }
 
 .editorShell .moodPanel .moodScaleOption small {
-  margin-top: 2px;
+  margin-top: 1px;
   color: var(--ui-soft);
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: var(--ui-weight-body);
+}
+
+.editorShell .moodPanel .moodCoverageDots {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.editorShell .moodPanel .moodMicroDot {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: rgba(100, 116, 139, 0.22);
+}
+
+.editorShell .moodPanel .moodMicroDot.behavior.active {
+  background: #007aff;
+}
+
+.editorShell .moodPanel .moodMicroDot.voice.active {
+  background: #0d9488;
 }
 
 .editorShell .moodPanel .moodRangeEditor {
@@ -902,31 +1023,86 @@
 }
 
 .editorShell .moodPanel .moodRangeEditorHeader {
-  padding: 14px 18px;
+  padding: 10px 16px;
+  gap: 12px;
   border-bottom: 1px solid var(--ui-border-subtle);
   border-radius: var(--ui-radius-section) var(--ui-radius-section) 0 0;
-  background: var(--ui-surface-subtle);
+  background: linear-gradient(90deg, var(--mood-tint, var(--ui-surface-subtle)) 0%, var(--ui-surface-subtle) 58%);
 }
 
-.editorShell .moodPanel .moodRangeEditorHeader > div:first-child > span {
-  font-size: 11px;
-  font-weight: var(--ui-weight-medium);
-  color: var(--ui-soft);
+.editorShell .moodPanel .moodRangeEditorHeader > .moodRangeTitleGroup {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.editorShell .moodPanel .moodRangeEditorHeader > .moodRangeTitleGroup > span {
+  grid-column: auto;
+}
+
+.editorShell .moodPanel .moodRangeStepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-right: 2px;
+}
+
+.editorShell .moodPanel .moodStepBtn {
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.88);
+  color: var(--ui-ink);
+}
+
+.editorShell .moodPanel .moodStepBtn:disabled {
+  opacity: 0.36;
+  cursor: not-allowed;
+}
+
+.editorShell .moodPanel .moodRangeAccentDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--mood-accent, var(--ui-accent));
+  flex: 0 0 auto;
 }
 
 .editorShell .moodPanel .moodRangeEditorHeader h3 {
-  font-size: 19px;
+  margin: 0;
+  font-size: 17px;
   font-weight: var(--ui-weight-display);
   letter-spacing: -0.02em;
+  line-height: 1.25;
 }
 
 .editorShell .moodPanel .moodRangeEditorHeader p {
+  margin: 0;
   font-size: 12px;
   font-weight: var(--ui-weight-body);
+  color: var(--ui-muted);
+}
+
+.editorShell .moodPanel .moodLivePill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--mood-accent, var(--ui-accent));
+  color: #ffffff;
+  font-size: 10.5px;
+  font-weight: var(--ui-weight-label);
+  line-height: 1.4;
+}
+
+.editorShell .moodPanel .moodRangeBadges {
+  gap: 6px;
 }
 
 .editorShell .moodPanel .moodRangeBadges span {
-  padding: 4px 10px;
+  padding: 3px 9px;
   border: 1px solid var(--ui-border-subtle);
   background: rgba(255, 255, 255, 0.9);
   color: var(--ui-muted);
@@ -935,23 +1111,27 @@
 }
 
 .editorShell .moodPanel .moodRangeBadges span.ready {
-  border-color: rgba(0, 122, 255, 0.22);
-  background: rgba(0, 122, 255, 0.08);
-  color: var(--ui-accent-ink);
+  border-color: var(--mood-border, rgba(0, 122, 255, 0.22));
+  background: var(--mood-tint, rgba(0, 122, 255, 0.08));
+  color: var(--mood-ink, var(--ui-accent-ink));
   font-weight: var(--ui-weight-label);
 }
 
 .editorShell .moodPanel .moodSettingBlock {
-  gap: 13px;
-  padding: 18px;
+  gap: 10px;
+  padding: 14px 16px;
 }
 
 .editorShell .moodPanel .moodSettingBlock + .moodSettingBlock {
   border-left-color: var(--ui-border-subtle);
 }
 
+.editorShell .moodPanel .moodEnterSettingBlock .moodSettingHeading {
+  padding-right: 0;
+}
+
 .editorShell .moodPanel .moodSettingHeading {
-  gap: 10px;
+  gap: 9px;
 }
 
 .editorShell .moodPanel .moodSettingHeading .editorStepBadge {
@@ -966,27 +1146,54 @@
 
 .editorShell .moodPanel .moodSettingHeading p {
   margin-top: 2px;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: var(--ui-weight-body);
-  line-height: 1.48;
-}
-
-.editorShell .moodPanel .moodPreviewIcon {
-  top: 16px;
-  right: 16px;
-  width: 34px;
-  height: 34px;
-  border: 1px solid var(--ui-border-subtle);
-  border-radius: 9px;
-  background: var(--ui-surface-control);
-  box-shadow: var(--ui-shadow-control);
+  line-height: 1.42;
 }
 
 .editorShell .moodPanel .moodFieldLabel {
-  gap: 6px;
+  gap: 5px;
   color: #334155;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: var(--ui-weight-label);
+}
+
+.editorShell .moodPanel .moodFieldLabelRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.editorShell .moodPanel .moodCharCount {
+  color: var(--ui-soft);
+  font-size: 11px;
+  font-weight: var(--ui-weight-body);
+  font-variant-numeric: tabular-nums;
+}
+
+.editorShell .moodPanel .moodSelectRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.editorShell .moodPanel .moodActionPreviewBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 38px;
+  padding: 0 12px;
+  border-radius: var(--ui-radius-control);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.editorShell .moodPanel .moodActionPreviewBtn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
 }
 
 .editorShell .moodPanel .moodTextField {
@@ -995,9 +1202,16 @@
   border: 1px solid var(--ui-border-control);
   border-radius: var(--ui-radius-control);
   background: var(--ui-surface-control);
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: var(--ui-weight-control);
   box-shadow: var(--ui-shadow-control);
+}
+
+.editorShell .moodPanel .moodMultiLineField {
+  min-height: 60px;
+  max-height: 120px;
+  resize: vertical;
+  line-height: 1.48;
 }
 
 .editorShell .moodPanel .moodTextField:focus {
@@ -1011,33 +1225,118 @@
   opacity: 1;
 }
 
-.editorShell .moodPanel .moodEmptyHint,
-.editorShell .moodPanel .moodPresetVoiceStatus {
-  font-size: 12px;
+.editorShell .moodPanel .moodPresetVoiceBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: 10px;
+  background: var(--ui-surface-subtle);
+  font-size: 11.5px;
+  color: var(--ui-muted);
+}
+
+.editorShell .moodPanel .moodPresetVoiceBar.ready {
+  border-color: rgba(13, 148, 136, 0.24);
+  background: rgba(13, 148, 136, 0.06);
+  color: #0f766e;
+}
+
+.editorShell .moodPanel .moodPresetVoiceBar.stale,
+.editorShell .moodPanel .moodPresetVoiceBar.invalid {
+  border-color: rgba(217, 119, 6, 0.26);
+  background: rgba(217, 119, 6, 0.06);
+  color: #b45309;
+}
+
+.editorShell .moodPanel .moodPresetVoiceInfo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-weight: var(--ui-weight-medium);
 }
 
-.editorShell .moodPanel .moodEmptyHint {
-  font-weight: var(--ui-weight-body);
+.editorShell .moodPanel .moodPresetVoiceDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(100, 116, 139, 0.45);
+  flex: 0 0 auto;
+}
+
+.editorShell .moodPanel .moodPresetVoiceBar.ready .moodPresetVoiceDot {
+  background: #0d9488;
+}
+
+.editorShell .moodPanel .moodPresetVoiceBar.stale .moodPresetVoiceDot,
+.editorShell .moodPanel .moodPresetVoiceBar.invalid .moodPresetVoiceDot {
+  background: #d97706;
+}
+
+.editorShell .moodPanel .moodPresetVoiceActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.editorShell .moodPanel .moodInlineLinkBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.72);
+  color: var(--ui-ink);
+  font-size: 11.5px;
+  font-weight: var(--ui-weight-label);
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.editorShell .moodPanel .moodInlineLinkBtn:hover {
+  border-color: var(--ui-border-subtle);
+  background: #ffffff;
+}
+
+.editorShell .moodPanel .moodInlineLinkBtn.accent {
+  color: var(--ui-accent-ink);
+}
+
+.editorShell .moodPanel .moodInlineLinkBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .editorShell .moodPanel .moodVoiceFile {
-  min-height: 56px;
-  padding: 10px 12px;
+  min-height: 50px;
+  padding: 8px 10px;
+  gap: 9px;
   border: 1px dashed rgba(30, 41, 59, 0.16);
-  border-radius: 12px;
+  border-radius: 11px;
   background: var(--ui-surface-subtle);
 }
 
 .editorShell .moodPanel .moodVoiceFile.ready {
   border-style: solid;
-  border-color: rgba(0, 122, 255, 0.24);
+  border-color: var(--mood-border, rgba(0, 122, 255, 0.24));
   background: rgba(255, 255, 255, 0.96);
 }
 
+.editorShell .moodPanel .moodVoiceFile.ready.warning {
+  border-color: rgba(217, 119, 6, 0.34);
+  background: rgba(254, 243, 199, 0.28);
+}
+
 .editorShell .moodPanel .moodVoiceFile > span {
-  background: rgba(0, 122, 255, 0.1);
-  color: var(--ui-accent-ink);
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: var(--mood-tint, rgba(0, 122, 255, 0.1));
+  color: var(--mood-ink, var(--ui-accent-ink));
 }
 
 .editorShell .moodPanel .moodVoiceFile strong {
@@ -1046,29 +1345,61 @@
 }
 
 .editorShell .moodPanel .moodVoiceFile small {
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: var(--ui-weight-body);
+  line-height: 1.38;
+}
+
+.editorShell .moodPanel .moodVoiceActions {
+  gap: 5px;
 }
 
 .editorShell .moodPanel .moodVoiceActions .secondaryAction {
-  min-height: 32px;
-  padding: 0 11px;
-  font-size: 12px;
+  min-height: 30px;
+  padding: 0 10px;
+  font-size: 11.5px;
+}
+
+.editorShell .moodPanel .moodAudioPreviewBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.editorShell .moodPanel .moodAudioPreviewBtn.playing {
+  border-color: var(--mood-border, rgba(0, 122, 255, 0.28));
+  background: var(--mood-tint, rgba(0, 122, 255, 0.08));
+  color: var(--mood-ink, var(--ui-accent-ink));
 }
 
 .editorShell .moodPanel .moodVoiceActions .iconButton {
-  width: 32px;
-  height: 32px;
+  width: 30px;
+  height: 30px;
   border-radius: 8px;
 }
 
+.editorShell .moodPanel .moodSpin {
+  animation: moodPanelSpin 0.9s linear infinite;
+}
+
+@keyframes moodPanelSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .editorShell .moodPanel .moodSpin {
+    animation: none;
+  }
+}
+
 .editorShell .moodPanel .moodConnectionHint {
-  padding: 10px 13px;
+  padding: 8px 12px;
   border: 1px solid var(--ui-border-subtle);
   border-radius: var(--ui-radius-control);
   background: var(--ui-surface-subtle);
   color: var(--ui-muted);
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: var(--ui-weight-body);
 }
 
@@ -1077,7 +1408,7 @@
 }
 
 .editorShell .moodPanel .panelSaveActions {
-  margin-top: 2px;
+  margin-top: 0;
 }
 
 /* --------------------------------------------------------------------------

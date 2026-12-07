@@ -1,4 +1,8 @@
-import type { WebContents } from "electron";
+import type {
+  Event as ElectronEvent,
+  WebContents,
+  WebContentsDidStartNavigationEventParams
+} from "electron";
 import type {
   AiChatMessage,
   AiChatRequest,
@@ -912,6 +916,9 @@ interface AiChatStreamEntry {
 interface AiChatOwnerState {
   streams: Map<string, AiChatStreamEntry>;
   ownerGoneListener: () => void;
+  navigationListener: (
+    details: ElectronEvent<WebContentsDidStartNavigationEventParams>
+  ) => void;
 }
 
 const defaultAiChatStreamTimeouts: AiChatStreamTimeouts = {
@@ -966,6 +973,7 @@ function detachEntry(entry: AiChatStreamEntry, abortReason?: AiChatAbortReason):
 
   if (ownerState && ownerState.streams.size === 0) {
     entry.target.removeListener("render-process-gone", ownerState.ownerGoneListener);
+    entry.target.removeListener("did-start-navigation", ownerState.navigationListener);
     entry.target.removeListener("destroyed", ownerState.ownerGoneListener);
     aiChatOwners.delete(entry.target);
   }
@@ -1035,10 +1043,16 @@ function getOrCreateOwnerState(target: WebContents): AiChatOwnerState {
       for (const entry of [...ownerState.streams.values()]) {
         abortEntry(entry, "owner-destroyed");
       }
+    },
+    navigationListener: (details) => {
+      if (details.isMainFrame && !details.isSameDocument) {
+        ownerState.ownerGoneListener();
+      }
     }
   };
   aiChatOwners.set(target, ownerState);
   target.on("render-process-gone", ownerState.ownerGoneListener);
+  target.on("did-start-navigation", ownerState.navigationListener);
   target.once("destroyed", ownerState.ownerGoneListener);
 
   return ownerState;

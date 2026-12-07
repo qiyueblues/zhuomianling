@@ -12,16 +12,28 @@ import type {
   PetPackageImportAiModelsResult,
   PetPackageImportBeginResult,
   PetPackageImportCommitResult,
+  PetPackageImportReuseAiRequest,
   PetPackageImportStepResult,
   PetPackageManifestV1,
-  PortablePetDefinitionV1
+  PortablePetDefinitionV1,
+  ReusableAiConnectionOption,
+  ReusableVoiceRootOption
 } from "../../../shared/types/petPackage";
 import type { VisionCapability } from "../../../shared/types/screen";
 import { PET_PACKAGE_LIMITS, allocateImportedPetId, normalizePetPackageEntryPath, parsePetPackageManifest, parsePortablePetDefinition } from "../../../shared/validation/petPackage";
 import { normalizeLegacyPetDefinition } from "../../../shared/validation/petDefinition";
-import { deleteAiConnectionWhilePetConfigLocked, listAiModels, saveAiConnectionWhilePetConfigLocked, testAiOutputCapability } from "../ai/aiSettings";
+import {
+  deleteAiConnectionWhilePetConfigLocked,
+  getAiConnectionConfig,
+  listAiConnectionSummaries,
+  listAiModels,
+  saveAiConnectionWhilePetConfigLocked,
+  testAiOutputCapability
+} from "../ai/aiSettings";
 import {
   clearChatVisionCapabilityWhilePetConfigLocked,
+  getChatVisionCapability,
+  isVisionCapabilityCurrent,
   saveChatVisionCapabilityWhilePetConfigLocked
 } from "../screen/ScreenVisionConnectionStore";
 import { testChatVisionDraft } from "../screen/ScreenVisionService";
@@ -55,9 +67,9 @@ interface ImportSession {
 
 const sessions = new Map<string, ImportSession>();
 const pendingOperationByOwner = new Map<number, string>();
-let onPetPackageCommittedListener: ((info: { storeSlug?: string }) => void) | undefined;
+let onPetPackageCommittedListener: ((info: { storeSlug?: string }) => void | Promise<void>) | undefined;
 
-export function setOnPetPackageCommittedListener(listener?: (info: { storeSlug?: string }) => void): void {
+export function setOnPetPackageCommittedListener(listener?: (info: { storeSlug?: string }) => void | Promise<void>): void {
   onPetPackageCommittedListener = listener;
 }
 const markerName = ".zmling-import.json";
@@ -176,6 +188,71 @@ async function allocateCandidateId(manifest: PetPackageManifestV1): Promise<stri
   return allocateImportedPetId(manifest.pet.originalPetId, manifest.pet.name, occupied);
 }
 
+async function collectReusableImportOptions(
+  requirements: PetPackageManifestV1["requirements"]
+): Promise<{
+  reusableAiConnections: ReusableAiConnectionOption[];
+  reusableVoiceRoots: ReusableVoiceRootOption[];
+}> {
+  const reusableAiConnections: ReusableAiConnectionOption[] = [];
+  const reusableVoiceRoots: ReusableVoiceRootOption[] = [];
+  if (!requirements.ai && !requirements.gptSoVits) {
+    return { reusableAiConnections, reusableVoiceRoots };
+  }
+
+  let pets: PetDefinition[] = [];
+  try {
+    pets = await listLocalPets();
+  } catch {
+    return { reusableAiConnections, reusableVoiceRoots };
+  }
+  const petNameById = new Map(pets.map((pet) => [pet.id, pet.name]));
+
+  if (requirements.ai) {
+    try {
+      const summaries = await listAiConnectionSummaries();
+      for (const summary of summaries) {
+        const petName = petNameById.get(summary.petId);
+        if (!petName || !summary.hasApiKey || !summary.baseUrl.trim() || !summary.model.trim()) continue;
+        reusableAiConnections.push({
+          petId: summary.petId,
+          petName,
+          providerName: summary.providerName || getOpenAiCompatibleProviderName(summary.baseUrl),
+          baseUrl: summary.baseUrl,
+          model: summary.model
+        });
+      }
+    } catch {
+      // Ignore unavailable AI summary store; user can still fill manually or skip.
+    }
+  }
+
+  if (requirements.gptSoVits) {
+    const grouped = new Map<string, { directoryPath: string; petNames: string[] }>();
+    for (const pet of pets) {
+      const rawDir = pet.voiceModelSettings?.gptSoVitsRootPath?.trim();
+      if (!rawDir) continue;
+      const normalizedKey = path.resolve(rawDir).toLocaleLowerCase("en-US");
+      const existing = grouped.get(normalizedKey);
+      if (existing) {
+        if (!existing.petNames.includes(pet.name)) existing.petNames.push(pet.name);
+        continue;
+      }
+      try {
+        const stat = await fs.stat(rawDir);
+        if (stat.isDirectory()) {
+          grouped.set(normalizedKey, { directoryPath: rawDir, petNames: [pet.name] });
+        }
+      } catch {
+        // Ignore stale directories that no longer exist on disk.
+      }
+    }
+    reusableVoiceRoots.push(...grouped.values());
+  }
+
+  return { reusableAiConnections, reusableVoiceRoots };
+}
+
 export async function beginPetPackageImport(
   packagePath: string,
   ownerWebContentsId: number,
@@ -286,8 +363,21 @@ export async function beginPetPackageImport(
         if (["png", "jpg", "jpeg", "webp"].includes(extension)) avatarDataUrl = `data:image/${extension === "jpg" ? "jpeg" : extension};base64,${(await fs.readFile(avatarPath)).toString("base64")}`;
       }
     }
+    const { reusableAiConnections, reusableVoiceRoots } = await collectReusableImportOptions(manifest.requirements);
     updatePetPackageProgress(operation.operationId, "import", "validate", total, total, true);
-    return { ok: true, message: "桌宠包检查完成。", sessionId, packageName: options?.displayPackageName ?? path.basename(packagePath), petName: portable.name, avatarDataUrl, requirements: manifest.requirements, contents: { live2d: true, avatar: Boolean(portable.avatar), voice: manifest.entries.some((item) => item.path.startsWith("voice/")), customTheme: Boolean(portable.uiSettings?.customTheme) } };
+    return {
+      ok: true,
+      message: "桌宠包检查完成。",
+      sessionId,
+      packageName: options?.displayPackageName ?? path.basename(packagePath),
+      petName: portable.name,
+      ...(options?.storeSlug ? { storeSlug: options.storeSlug } : {}),
+      avatarDataUrl,
+      requirements: manifest.requirements,
+      contents: { live2d: true, avatar: Boolean(portable.avatar), voice: manifest.entries.some((item) => item.path.startsWith("voice/")), customTheme: Boolean(portable.uiSettings?.customTheme) },
+      ...(reusableAiConnections.length ? { reusableAiConnections } : {}),
+      ...(reusableVoiceRoots.length ? { reusableVoiceRoots } : {})
+    };
   } catch (error) {
     zip?.close();
     await fs.rm(stagingPath, { recursive: true, force: true }).catch(() => undefined);
@@ -333,6 +423,78 @@ export async function testPetPackageImportAi(request: PetPackageImportAiRequest,
   session.aiCapability = result.capability;
   session.aiVisionCapability = vision.capability;
   return { ok: true, message: `${result.message} ${vision.message}` };
+}
+
+export async function reusePetPackageImportAi(
+  request: PetPackageImportReuseAiRequest,
+  ownerWebContentsId: number
+): Promise<PetPackageImportStepResult> {
+  const session = getOwnedSession(request.sessionId, ownerWebContentsId);
+  if (!session.manifest.requirements.ai) throw new Error("此桌宠包不需要 AI 配置。");
+  session.aiDraft = undefined;
+  session.aiCapability = undefined;
+  session.aiVisionCapability = undefined;
+
+  const source = await getAiConnectionConfig(request.sourcePetId);
+  if (!source || !source.baseUrl.trim() || !source.model.trim() || !source.apiKey.trim()) {
+    return { ok: false, message: "所选桌宠尚未保存可用的 AI 连接或密钥，请改用其他桌宠或手动填写。" };
+  }
+
+  const providerName = source.providerName || getOpenAiCompatibleProviderName(source.baseUrl);
+  const draft: AiConnectionDraft = {
+    petId: session.candidatePetId,
+    providerName,
+    baseUrl: source.baseUrl,
+    model: source.model,
+    apiKey: source.apiKey,
+    models: source.models
+  };
+
+  let models = source.models ?? [];
+  let outputCapability = source.outputCapability;
+  const hasVerifiedOutput =
+    outputCapability?.confidence === "tested" &&
+    models.some((item) => item.id === source.model);
+  const existingVision = await getChatVisionCapability(source.petId).catch(() => undefined);
+  const hasCurrentVision = isVisionCapabilityCurrent(existingVision, source.baseUrl, source.model, providerName);
+
+  if (hasVerifiedOutput && hasCurrentVision && outputCapability && existingVision) {
+    const { petId: _petId, ...portableDraft } = { ...draft, models };
+    session.aiDraft = portableDraft;
+    session.aiCapability = { ...outputCapability };
+    session.aiVisionCapability = { ...existingVision };
+    return { ok: true, message: `已复用 ${providerName}（${source.model}）的 AI 配置。` };
+  }
+
+  updatePetPackageProgress(session.operationId, "import", "test-ai", 0, 0, true);
+  if (!hasVerifiedOutput) {
+    const listed = await listAiModels(draft, session.signal);
+    if (!listed.ok) return { ok: false, message: listed.message };
+    if (!listed.models.some((item) => item.id === source.model)) {
+      return { ok: false, message: "原桌宠使用的模型已不在服务列表中，请手动重新选择。" };
+    }
+    models = listed.models;
+    const tested = await testAiOutputCapability({ ...draft, models }, session.signal);
+    if (!tested.ok || !tested.capability) {
+      return { ok: false, message: tested.message || "复用 AI 输出能力检测失败。" };
+    }
+    outputCapability = tested.capability;
+  }
+
+  let visionCapability = hasCurrentVision ? existingVision : undefined;
+  if (!visionCapability) {
+    const vision = await testChatVisionDraft({ ...draft, models }, session.signal);
+    if (!vision.ok || !vision.capability) {
+      return { ok: false, message: vision.message || "复用 AI 视觉能力检测失败。" };
+    }
+    visionCapability = vision.capability;
+  }
+
+  const { petId: _petId, ...portableDraft } = { ...draft, models };
+  session.aiDraft = portableDraft;
+  session.aiCapability = outputCapability!;
+  session.aiVisionCapability = visionCapability;
+  return { ok: true, message: `已检测并复用 ${providerName}（${source.model}）的 AI 配置。` };
 }
 
 export async function listPetPackageImportAiModels(request: PetPackageImportAiModelsRequest, ownerWebContentsId: number): Promise<PetPackageImportAiModelsResult> {
@@ -390,10 +552,20 @@ export async function testPetPackageImportVoice(sessionId: string, gptSoVitsRoot
   }
 }
 
-export async function commitPetPackageImport(sessionId: string, ownerWebContentsId: number): Promise<PetPackageImportCommitResult> {
+export async function commitPetPackageImport(
+  sessionId: string,
+  ownerWebContentsId: number,
+  options?: { skipAi?: boolean; skipVoice?: boolean }
+): Promise<PetPackageImportCommitResult> {
   const session = getOwnedSession(sessionId, ownerWebContentsId);
-  if (session.manifest.requirements.ai && (!session.aiDraft || !session.aiCapability || !session.aiVisionCapability)) return { ok: false, message: "请先完成 AI 和视觉能力检测。" };
-  if (session.manifest.requirements.gptSoVits && !session.voiceRoot) return { ok: false, message: "请先完成 GPT-SoVITS 完整目录检测。" };
+  const skipAi = options?.skipAi === true;
+  const skipVoice = options?.skipVoice === true;
+  if (session.manifest.requirements.ai && !skipAi && (!session.aiDraft || !session.aiCapability || !session.aiVisionCapability)) {
+    return { ok: false, message: "请先完成 AI 和视觉能力检测，或选择稍后配置。" };
+  }
+  if (session.manifest.requirements.gptSoVits && !skipVoice && !session.voiceRoot) {
+    return { ok: false, message: "请先完成 GPT-SoVITS 完整目录检测，或选择暂不启用语音。" };
+  }
   updatePetPackageProgress(session.operationId, "import", "commit", 0, 0, false);
   try {
     const result = await withPetConfigWriteLock(session.candidatePetId, async () => {
@@ -406,6 +578,7 @@ export async function commitPetPackageImport(sessionId: string, ownerWebContents
         ...pet,
         voiceModelSettings: pet.voiceModelSettings ? {
           ...pet.voiceModelSettings,
+          ...(skipVoice ? { enabled: false, connected: false, gptSoVitsRootPath: undefined } : {}),
           sovitsModelPath: pet.voiceModelSettings.sovitsModelPath?.replace(session.stagingPath, finalDirectory),
           gptModelPath: pet.voiceModelSettings.gptModelPath?.replace(session.stagingPath, finalDirectory),
           referenceAudioPath: pet.voiceModelSettings.referenceAudioPath?.replace(session.stagingPath, finalDirectory)
@@ -416,7 +589,7 @@ export async function commitPetPackageImport(sessionId: string, ownerWebContents
       await writeJsonFileAtomically(path.join(session.stagingPath, "pet.local.json"), pet);
       await fs.rename(session.stagingPath, finalDirectory);
       try {
-        if (session.aiDraft) {
+        if (!skipAi && session.aiDraft) {
           const saved = await saveAiConnectionWhilePetConfigLocked(
             { ...session.aiDraft, petId: pet.id },
             {
@@ -438,7 +611,11 @@ export async function commitPetPackageImport(sessionId: string, ownerWebContents
       return pet;
     });
     sessions.delete(sessionId);
-    onPetPackageCommittedListener?.({ storeSlug: session.storeSlug });
+    try {
+      await onPetPackageCommittedListener?.({ storeSlug: session.storeSlug });
+    } catch {
+      // Post-commit telemetry/cache cleanup must never fail an already installed pet.
+    }
     updatePetPackageProgress(session.operationId, "import", "complete", 1, 1, false, "success");
     finishPetPackageOperation(session.operationId);
     return { ok: true, message: "桌宠已安装。", pet: result };

@@ -38,6 +38,15 @@ class FakeWebContents extends EventEmitter {
   crashOwner(): void {
     this.emit("render-process-gone");
   }
+
+  startNavigation(options: { isMainFrame: boolean; isSameDocument: boolean }): void {
+    this.emit("did-start-navigation", {
+      url: "http://127.0.0.1:7654/pet.html?petId=pet-b",
+      isMainFrame: options.isMainFrame,
+      isSameDocument: options.isSameDocument,
+      frame: null
+    });
+  }
 }
 
 function asWebContents(owner: FakeWebContents): WebContents {
@@ -484,6 +493,40 @@ describe("text-to-speech request lifecycle", () => {
       code: "CANCELED"
     });
     expect((fetchMock.mock.calls[0]?.[1]?.signal as AbortSignal).aborted).toBe(true);
+  });
+
+  it("aborts synthesis and releases listeners on main-frame cross-document navigation only", async () => {
+    const fetchMock = createAbortablePendingFetch();
+    vi.stubGlobal("fetch", fetchMock);
+    const { registerMoodTextToSpeechSnapshot, speakText } = await import("./textToSpeech");
+    const owner = new FakeWebContents();
+    const target = asWebContents(owner);
+    registerMoodTextToSpeechSnapshot(target, "pet-a", "session-nav", "calm");
+    const speakPromise = speakText(target, {
+      petId: "pet-a",
+      requestId: "speech-nav",
+      sessionId: "session-nav",
+      text: "你好"
+    });
+
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    const signal = fetchMock.mock.calls[0]?.[1]?.signal as AbortSignal;
+
+    owner.startNavigation({ isMainFrame: false, isSameDocument: false });
+    owner.startNavigation({ isMainFrame: true, isSameDocument: true });
+    expect(signal.aborted).toBe(false);
+    expect(owner.listenerCount("did-start-navigation")).toBe(1);
+
+    owner.startNavigation({ isMainFrame: true, isSameDocument: false });
+    await expect(speakPromise).resolves.toMatchObject({
+      ok: false,
+      requestId: "speech-nav",
+      code: "CANCELED"
+    });
+    expect(signal.aborted).toBe(true);
+    expect(owner.listenerCount("did-start-navigation")).toBe(0);
+    expect(owner.listenerCount("render-process-gone")).toBe(0);
+    expect(owner.listenerCount("destroyed")).toBe(0);
   });
 
   it("keeps the same request ID isolated across different pets", async () => {

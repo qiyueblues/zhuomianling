@@ -14,6 +14,11 @@ const electronMock = vi.hoisted(() => ({
   screenListeners: new Map<string, Set<() => void>>(),
   cursorPoint: { x: 100, y: 100 },
   savedDesktopPositions: [] as Array<{ petId: string; position: { x: number; y: number } }>,
+  savedDesktopGeometries: [] as Array<{
+    petId: string;
+    geometry: { desktopScale: number; desktopPosition?: { x: number; y: number } };
+  }>,
+  saveGeometryGate: null as null | (() => Promise<void>),
   instances: [] as Array<{
     destroyed: boolean;
     visible: boolean;
@@ -32,6 +37,29 @@ vi.mock("./services/config/petConfigStore", () => ({
     async (petId: string, position: { x: number; y: number }) => {
       electronMock.savedDesktopPositions.push({ petId, position: { ...position } });
       return undefined;
+    }
+  ),
+  saveLocalPetDesktopGeometry: vi.fn(
+    async (
+      petId: string,
+      geometry: { desktopScale: number; desktopPosition?: { x: number; y: number } }
+    ) => {
+      const gate = electronMock.saveGeometryGate;
+      if (gate) {
+        await gate();
+      }
+      electronMock.savedDesktopGeometries.push({
+        petId,
+        geometry: {
+          desktopScale: geometry.desktopScale,
+          ...(geometry.desktopPosition
+            ? { desktopPosition: { ...geometry.desktopPosition } }
+            : {})
+        }
+      });
+      return {
+        ...payload(petId, geometry.desktopScale, geometry.desktopPosition).definition
+      };
     }
   )
 }));
@@ -198,14 +226,16 @@ beforeEach(() => {
   electronMock.screenListeners = new Map();
   electronMock.cursorPoint = { x: 100, y: 100 };
   electronMock.savedDesktopPositions = [];
+  electronMock.savedDesktopGeometries = [];
+  electronMock.saveGeometryGate = null;
   vi.resetModules();
   vi.useFakeTimers();
 });
 
-describe("pet window operation generations", () => {
-  it("creates a fixed non-resizable window at the saved desktop scale", async () => {
+describe("pet window fixed transparent stage and operation generations", () => {
+  it("creates a fixed non-resizable max-stage window regardless of saved desktop scale", async () => {
     const { closePetWindow, showPetWindow } = await import("./petWindow");
-    const shown = showPetWindow(payload("pet-large", 1.5));
+    const shown = showPetWindow(payload("pet-medium", 1));
     await resolveNextLoad();
     await shown;
 
@@ -223,80 +253,65 @@ describe("pet window operation generations", () => {
     await closePetWindow({ playEffect: false });
   });
 
-  it("keeps the bottom-center anchor and clamps a live scale update to the work area", async () => {
-    const { closePetWindow, showPetWindow, updateCurrentPetWindowPayload } = await import(
-      "./petWindow"
-    );
-    const shown = showPetWindow(payload("pet-a"));
-    await resolveNextLoad();
-    await shown;
-
-    updateCurrentPetWindowPayload(payload("pet-a", 1.5));
-
-    expect(electronMock.instances[0]?.bounds).toEqual({
-      x: 1417,
-      y: 332,
-      width: 570,
-      height: 720
-    });
-    await closePetWindow({ playEffect: false });
-  });
-
-  it("supports live enlarge, shrink and restore-to-100% updates without reopening", async () => {
-    const { closePetWindow, showPetWindow, updateCurrentPetWindowPayload } = await import(
-      "./petWindow"
-    );
-    const shown = showPetWindow(payload("pet-scale-cycle"));
+  it("keeps the outer stage bounds fixed across live enlarge, shrink, and restore updates without reopening", async () => {
+    const { closePetWindow, getCurrentPetWindowPayload, showPetWindow, updateCurrentPetWindowPayload } =
+      await import("./petWindow");
+    const shown = showPetWindow(payload("pet-scale-cycle", 1));
     await resolveNextLoad();
     await shown;
     const instance = electronMock.instances[0];
+    const initialBounds = { ...instance?.bounds };
+    const setBoundsBefore = instance?.setBoundsCalls.length ?? 0;
 
     updateCurrentPetWindowPayload(payload("pet-scale-cycle", 1.5));
-    expect(instance?.bounds).toMatchObject({ width: 570, height: 720 });
+    expect(instance?.bounds).toEqual(initialBounds);
+    expect(getCurrentPetWindowPayload()?.definition?.uiSettings?.desktopScale).toBe(1.5);
 
     updateCurrentPetWindowPayload(payload("pet-scale-cycle", 0.7));
-    expect(instance?.bounds).toMatchObject({ width: 266, height: 336 });
+    expect(instance?.bounds).toEqual(initialBounds);
+    expect(getCurrentPetWindowPayload()?.definition?.uiSettings?.desktopScale).toBe(0.7);
 
     updateCurrentPetWindowPayload(payload("pet-scale-cycle", 1));
-    expect(instance?.bounds).toMatchObject({ width: 380, height: 480 });
+    expect(instance?.bounds).toEqual(initialBounds);
+    expect(instance?.setBoundsCalls).toHaveLength(setBoundsBefore);
     expect(instance?.loads).toHaveLength(0);
 
     await closePetWindow({ playEffect: false });
   });
 
   it.each([
-    {
-      edge: "left",
-      current: { x: -1910, y: 100, width: 380, height: 480 },
-      expected: { x: -2005, y: -140, width: 570, height: 720 }
-    },
-    {
-      edge: "right",
-      current: { x: -390, y: 100, width: 380, height: 480 },
-      expected: { x: -485, y: -140, width: 570, height: 720 }
-    },
-    {
-      edge: "top",
-      current: { x: -1300, y: -190, width: 380, height: 480 },
-      expected: { x: -1395, y: -430, width: 570, height: 720 }
-    },
-    {
-      edge: "bottom",
-      current: { x: -1300, y: 410, width: 380, height: 480 },
-      expected: { x: -1395, y: 170, width: 570, height: 720 }
-    }
-  ])("keeps a resized pet recoverable at the $edge edge of an offset display", async ({ current, expected }) => {
-    const { calculateScaledPetWindowBounds } = await import("./petWindow");
+    { edge: "left", rawX: -3000, rawY: 0 },
+    { edge: "right", rawX: 500, rawY: 0 },
+    { edge: "top", rawX: -1200, rawY: -1500 },
+    { edge: "bottom", rawX: -1200, rawY: 1500 }
+  ])("keeps at least 80 DIP of the active scaled model visible at the $edge edge of an offset display", async ({ rawX, rawY }) => {
+    const { calculateScaledPetWindowBounds, getActivePetRectOffset } = await import("./petWindow");
     const workArea = { x: -1920, y: -200, width: 1920, height: 1080 };
+    const scale = 0.7;
+    const clamped = calculateScaledPetWindowBounds(
+      { x: rawX, y: rawY, width: 570, height: 720 },
+      workArea,
+      scale
+    );
+    const offset = getActivePetRectOffset(clamped, scale);
+    const activeLeft = clamped.x + offset.x;
+    const activeRight = activeLeft + offset.width;
+    const activeTop = clamped.y + offset.y;
+    const activeBottom = activeTop + offset.height;
 
-    expect(calculateScaledPetWindowBounds(current, workArea, 1.5)).toEqual(expected);
+    const visibleWidth = Math.min(activeRight, workArea.x + workArea.width) - Math.max(activeLeft, workArea.x);
+    const visibleHeight = Math.min(activeBottom, workArea.y + workArea.height) - Math.max(activeTop, workArea.y);
+
+    expect(clamped.width).toBe(570);
+    expect(clamped.height).toBe(720);
+    expect(visibleWidth).toBeGreaterThanOrEqual(80);
+    expect(visibleHeight).toBeGreaterThanOrEqual(80);
   });
 
-  it("uses the matching display's DIP work area across a different display scale factor", async () => {
-    const { closePetWindow, showPetWindow, updateCurrentPetWindowPayload } = await import(
-      "./petWindow"
-    );
-    const shown = showPetWindow(payload("pet-secondary-display"));
+  it("matches displays using the active visible model rect across a different display scale factor", async () => {
+    const { closePetWindow, getActivePetRectOffset, showPetWindow, updateCurrentPetWindowPayload } =
+      await import("./petWindow");
+    const shown = showPetWindow(payload("pet-secondary-display", 1));
     await resolveNextLoad();
     await shown;
     const instance = electronMock.instances[0];
@@ -305,129 +320,87 @@ describe("pet window operation generations", () => {
       throw new Error("Expected a pet window instance.");
     }
 
-    instance.bounds = { x: -1000, y: 100, width: 380, height: 480 };
+    instance.bounds = { x: -1000, y: 0, width: 570, height: 720 };
     electronMock.matchingWorkArea = { x: -1280, y: 0, width: 1280, height: 720 };
     electronMock.matchingScaleFactor = 1.5;
     updateCurrentPetWindowPayload(payload("pet-secondary-display", 1.5));
 
-    expect(instance.bounds).toEqual({ x: -1095, y: -140, width: 570, height: 720 });
+    const offset = getActivePetRectOffset({ width: 570, height: 720 }, 1.5);
+    expect(instance.bounds).toEqual({ x: -1000, y: 0, width: 570, height: 720 });
     expect(electronMock.displayMatchingCalls.at(-1)).toEqual({
-      x: -1000,
-      y: 100,
-      width: 380,
-      height: 480
+      x: -1000 + offset.x,
+      y: offset.y,
+      width: offset.width,
+      height: offset.height
     });
 
     await closePetWindow({ playEffect: false });
   });
 
-  it("preserves aspect ratio when the requested scale exceeds the display work area", async () => {
-    electronMock.workArea = { x: 20, y: 30, width: 600, height: 700 };
-    const { calculateScaledPetWindowBounds } = await import("./petWindow");
+  it("preserves aspect ratio when the max stage exceeds a small display work area", async () => {
+    const workArea = { x: 20, y: 30, width: 600, height: 700 };
+    const { calculateScaledPetWindowBounds, getPetStageWindowSize } = await import("./petWindow");
 
-    expect(calculateScaledPetWindowBounds(
-      { x: 120, y: 130, width: 380, height: 480 },
-      electronMock.workArea,
-      1.5
-    )).toEqual({
-      x: 33,
-      y: -90,
+    expect(getPetStageWindowSize(workArea)).toEqual({ width: 554, height: 700 });
+    expect(
+      calculateScaledPetWindowBounds(
+        { x: 120, y: 130, width: 570, height: 720 },
+        workArea,
+        1.5
+      )
+    ).toMatchObject({
       width: 554,
       height: 700
     });
   });
 
-  it("drags with the scaled dimensions instead of snapping back to the base size", async () => {
+  it("drags smoothly and allows a 70% pet to reach both horizontal and bottom screen edges without air barriers", async () => {
     const {
       closePetWindow,
       endPetWindowDrag,
+      getActivePetRectOffset,
       movePetWindowDrag,
       showPetWindow,
       startPetWindowDrag
     } = await import("./petWindow");
-    const shown = showPetWindow(payload("pet-drag", 1.5));
-    await resolveNextLoad();
-    await shown;
-
-    startPetWindowDrag({ x: 0, y: 0 });
-    electronMock.cursorPoint = { x: 150, y: 130 };
-    movePetWindowDrag({ x: 0, y: 0 });
-    await endPetWindowDrag();
-
-    expect(electronMock.instances[0]?.bounds).toEqual({
-      x: 1372,
-      y: 362,
-      width: 570,
-      height: 720
-    });
-    await closePetWindow({ playEffect: false });
-  });
-
-  it("keeps a deliberately submerged pet partially visible across refresh and scaling", async () => {
-    const {
-      closePetWindow,
-      endPetWindowDrag,
-      movePetWindowDrag,
-      showPetWindow,
-      startPetWindowDrag,
-      updateCurrentPetWindowPayload
-    } = await import("./petWindow");
-    const shown = showPetWindow(payload("pet-submerged"));
+    const shown = showPetWindow(payload("pet-drag", 0.7));
     await resolveNextLoad();
     await shown;
     const instance = electronMock.instances[0];
+    const offset = getActivePetRectOffset({ width: 570, height: 720 }, 0.7);
 
-    startPetWindowDrag({ x: 100, y: 100 });
-    electronMock.cursorPoint = { x: 100, y: 600 };
-    movePetWindowDrag({ x: 100, y: 600 });
-    await endPetWindowDrag();
-
-    expect(instance?.bounds).toEqual({ x: 1512, y: 1000, width: 380, height: 480 });
-    expect(electronMock.savedDesktopPositions.at(-1)).toEqual({
-      petId: "pet-submerged",
-      position: { x: 1512, y: 1000 }
-    });
-
-    startPetWindowDrag({ x: 100, y: 600 });
-    expect(instance?.bounds.y).toBe(1000);
-    await endPetWindowDrag();
-
-    updateCurrentPetWindowPayload(payload("pet-submerged", 1.5, { x: 1512, y: 1000 }));
-    expect(instance?.bounds).toEqual({ x: 1417, y: 760, width: 570, height: 720 });
-
-    await closePetWindow({ playEffect: false });
-  });
-
-  it("allows both horizontal edges to leave 300 DIP off-screen while keeping a recoverable strip", async () => {
-    const { closePetWindow, endPetWindowDrag, movePetWindowDrag, showPetWindow, startPetWindowDrag } =
-      await import("./petWindow");
-    const shown = showPetWindow(payload("pet-horizontal-overflow"));
-    await resolveNextLoad();
-    await shown;
-
+    // Drag to far right edge -> exactly 80 DIP of active model visible
     startPetWindowDrag({ x: 100, y: 100 });
     electronMock.cursorPoint = { x: 2500, y: 100 };
     movePetWindowDrag({ x: 2500, y: 100 });
     await endPetWindowDrag();
-    expect(electronMock.instances[0]?.bounds.x).toBe(1840);
+    expect((instance?.bounds.x ?? 0) + offset.x).toBe(1920 - 80);
 
+    // Drag to far left edge -> exactly 80 DIP of active model visible
     startPetWindowDrag({ x: 2500, y: 100 });
     electronMock.cursorPoint = { x: -2500, y: 100 };
     movePetWindowDrag({ x: -2500, y: 100 });
     await endPetWindowDrag();
-    expect(electronMock.instances[0]?.bounds.x).toBe(-300);
+    expect((instance?.bounds.x ?? 0) + offset.x + offset.width).toBe(80);
+
+    // Drag to far bottom edge -> exactly 80 DIP of active model visible
+    startPetWindowDrag({ x: 100, y: 100 });
+    electronMock.cursorPoint = { x: 100, y: 2000 };
+    movePetWindowDrag({ x: 100, y: 2000 });
+    await endPetWindowDrag();
+    expect((instance?.bounds.y ?? 0) + offset.y).toBe(1080 - 80);
 
     await closePetWindow({ playEffect: false });
   });
 
-  it("restores a saved partially off-screen position and recovers it after display removal", async () => {
-    const { closePetWindow, showPetWindow } = await import("./petWindow");
-    const shown = showPetWindow(payload("pet-saved-position", 1, { x: 1300, y: 900 }));
+  it("recovers a saved partially off-screen position after display removal", async () => {
+    const { closePetWindow, getActivePetRectOffset, showPetWindow } = await import("./petWindow");
+    const shown = showPetWindow(payload("pet-saved-position", 1, { x: 1300, y: 600 }));
     await resolveNextLoad();
     await shown;
     const instance = electronMock.instances[0];
 
-    expect(instance?.bounds).toEqual({ x: 1300, y: 900, width: 380, height: 480 });
+    expect(instance?.bounds).toEqual({ x: 1300, y: 600, width: 570, height: 720 });
 
     electronMock.workArea = { x: 0, y: 0, width: 1280, height: 720 };
     electronMock.matchingWorkArea = electronMock.workArea;
@@ -435,43 +408,307 @@ describe("pet window operation generations", () => {
       listener();
     }
 
-    expect(instance?.bounds).toEqual({ x: 1200, y: 640, width: 380, height: 480 });
+    const offset = getActivePetRectOffset({ width: 570, height: 720 }, 1);
+    expect((instance?.bounds.x ?? 0) + offset.x).toBe(1280 - 80);
+    expect((instance?.bounds.y ?? 0) + offset.y).toBe(720 - 80);
     await closePetWindow({ playEffect: false });
   });
 
-  it("keeps click-through active, blocks dragging and still accepts a saved scale update", async () => {
+  it("toggles automatic transparent-area pass-through, locks during drag, and respects manual click-through", async () => {
     const {
       closePetWindow,
+      endPetWindowDrag,
       getPetWindowState,
       movePetWindowDrag,
       setPetWindowClickThrough,
+      setPetWindowClickThroughControlInteractive,
+      setPetWindowPointerInteractive,
+      showPetWindow,
+      startPetWindowDrag
+    } = await import("./petWindow");
+    const shown = showPetWindow(payload("pet-hit-through", 1));
+    await resolveNextLoad();
+    await shown;
+    const instance = electronMock.instances[0];
+    const sender = instance?.webContents as unknown as WebContents;
+
+    // Unknown sender is ignored
+    const callsBeforeUnknown = instance?.ignoreMouseEventsCalls.length ?? 0;
+    setPetWindowPointerInteractive({} as WebContents, false);
+    expect(instance?.ignoreMouseEventsCalls).toHaveLength(callsBeforeUnknown);
+
+    // Moving to empty transparent area passes through; duplicate false is deduplicated
+    setPetWindowPointerInteractive(sender, false);
+    expect(instance?.ignoreMouseEventsCalls.at(-1)).toEqual({ ignore: true, forward: true });
+    const countAfterFalse = instance?.ignoreMouseEventsCalls.length ?? 0;
+    setPetWindowPointerInteractive(sender, false);
+    expect(instance?.ignoreMouseEventsCalls).toHaveLength(countAfterFalse);
+
+    // Hovering model restores interaction
+    setPetWindowPointerInteractive(sender, true);
+    expect(instance?.ignoreMouseEventsCalls.at(-1)).toEqual({ ignore: false, forward: true });
+
+    // Active drag stays interactive even if pointer briefly leaves model rect
+    startPetWindowDrag({ x: 100, y: 100 });
+    setPetWindowPointerInteractive(sender, false);
+    expect(instance?.ignoreMouseEventsCalls.at(-1)).toEqual({ ignore: false, forward: true });
+    electronMock.cursorPoint = { x: 140, y: 120 };
+    movePetWindowDrag({ x: 140, y: 120 });
+    await endPetWindowDrag();
+    expect(instance?.ignoreMouseEventsCalls.at(-1)).toEqual({ ignore: true, forward: true });
+
+    // Manual click-through takes precedence over automatic pointer hit state
+    setPetWindowClickThrough(true);
+    setPetWindowPointerInteractive(sender, true);
+    expect(instance?.ignoreMouseEventsCalls.at(-1)).toEqual({ ignore: true, forward: true });
+    expect(getPetWindowState()).toMatchObject({
+      visible: true,
+      clickThrough: true,
+      petId: "pet-hit-through"
+    });
+
+    // Hovering unlock button still enables interaction during manual click-through
+    setPetWindowClickThroughControlInteractive(true);
+    expect(instance?.ignoreMouseEventsCalls.at(-1)).toEqual({ ignore: false, forward: true });
+
+    // Dragging stays blocked while manual click-through is active
+    const boundsBeforeDrag = { ...instance?.bounds };
+    startPetWindowDrag({ x: 100, y: 100 });
+    electronMock.cursorPoint = { x: 500, y: 500 };
+    movePetWindowDrag({ x: 500, y: 500 });
+    expect(instance?.bounds).toEqual(boundsBeforeDrag);
+
+    await closePetWindow({ playEffect: false });
+  });
+
+  it("performs live wheel scaling with ZERO setBounds calls on normal positions and debounces persistence", async () => {
+    const { closePetWindow, getCurrentPetWindowPayload, setPetWindowDesktopScale, showPetWindow } =
+      await import("./petWindow");
+    const shown = showPetWindow(payload("pet-wheel", 1));
+    await resolveNextLoad();
+    await shown;
+    const instance = electronMock.instances[0];
+    const sender = instance?.webContents as unknown as WebContents;
+    const initialBounds = { ...instance?.bounds };
+    const setBoundsBefore = instance?.setBoundsCalls.length ?? 0;
+    const onPersisted = vi.fn();
+
+    expect(setPetWindowDesktopScale(sender, 1.02, onPersisted)).toEqual({ ok: true, desktopScale: 1.02 });
+    expect(setPetWindowDesktopScale(sender, 1.04, onPersisted)).toEqual({ ok: true, desktopScale: 1.04 });
+    expect(setPetWindowDesktopScale(sender, 1.36, onPersisted)).toEqual({ ok: true, desktopScale: 1.36 });
+    expect(setPetWindowDesktopScale(sender, 0.72, onPersisted)).toEqual({ ok: true, desktopScale: 0.72 });
+    expect(setPetWindowDesktopScale(sender, 1.18, onPersisted)).toEqual({ ok: true, desktopScale: 1.18 });
+    expect(instance?.bounds).toEqual(initialBounds);
+    expect(instance?.setBoundsCalls).toHaveLength(setBoundsBefore);
+    expect(getCurrentPetWindowPayload()?.definition?.uiSettings?.desktopScale).toBe(1.18);
+    expect(electronMock.savedDesktopGeometries).toHaveLength(0);
+    expect(onPersisted).not.toHaveBeenCalled();
+
+    await vi.advanceTimersByTimeAsync(250);
+    await vi.waitFor(() => {
+      expect(electronMock.savedDesktopGeometries).toHaveLength(1);
+    });
+    expect(instance?.setBoundsCalls).toHaveLength(setBoundsBefore);
+    expect(electronMock.savedDesktopGeometries[0]).toEqual({
+      petId: "pet-wheel",
+      geometry: { desktopScale: 1.18 }
+    });
+    expect(onPersisted).toHaveBeenCalledTimes(1);
+
+    await closePetWindow({ playEffect: false });
+  });
+
+  it("nudges a deeply submerged pet back to 80 DIP visible only when shrinking settles", async () => {
+    const {
+      closePetWindow,
+      endPetWindowDrag,
+      getActivePetRectOffset,
+      movePetWindowDrag,
+      setPetWindowDesktopScale,
+      showPetWindow,
+      startPetWindowDrag
+    } = await import("./petWindow");
+    const shown = showPetWindow(payload("pet-submerged-shrink", 1.5));
+    await resolveNextLoad();
+    await shown;
+    const instance = electronMock.instances[0];
+    const sender = instance?.webContents as unknown as WebContents;
+
+    // Submerge the 150% pet so only 80 DIP of its head stays above bottom edge
+    startPetWindowDrag({ x: 100, y: 100 });
+    electronMock.cursorPoint = { x: 100, y: 2000 };
+    movePetWindowDrag({ x: 100, y: 2000 });
+    await endPetWindowDrag();
+    const setBoundsAfterDrag = instance?.setBoundsCalls.length ?? 0;
+
+    // Shrinking does NOT call setBounds during active wheel ticks
+    setPetWindowDesktopScale(sender, 0.7);
+    expect(instance?.setBoundsCalls).toHaveLength(setBoundsAfterDrag);
+
+    // Once debounce settles, recovers so 80 DIP of the 70% model stays visible and persists position
+    await vi.advanceTimersByTimeAsync(250);
+    await vi.waitFor(() => {
+      expect(electronMock.savedDesktopGeometries).toHaveLength(1);
+    });
+    const offsetSmall = getActivePetRectOffset({ width: 570, height: 720 }, 0.7);
+    expect((instance?.bounds.y ?? 0) + offsetSmall.y).toBe(1080 - 80);
+    expect(electronMock.savedDesktopGeometries[0]).toEqual({
+      petId: "pet-submerged-shrink",
+      geometry: {
+        desktopScale: 0.7,
+        desktopPosition: { x: instance?.bounds.x, y: instance?.bounds.y }
+      }
+    });
+
+    await closePetWindow({ playEffect: false });
+  });
+
+  it("flushes pending wheel scale persistence before closing, switching pets, dragging, or shutting down", async () => {
+    const {
+      closePetWindow,
+      endPetWindowDrag,
+      flushPendingPetWindowDesktopScalePersistence,
+      movePetWindowDrag,
+      setPetWindowDesktopScale,
+      showPetWindow,
+      startPetWindowDrag
+    } = await import("./petWindow");
+
+    // 1. Flush before close
+    const firstShow = showPetWindow(payload("pet-close-flush"));
+    await resolveNextLoad();
+    await firstShow;
+    const sender1 = electronMock.instances[0]?.webContents as unknown as WebContents;
+    setPetWindowDesktopScale(sender1, 1.24);
+    expect(electronMock.savedDesktopGeometries).toHaveLength(0);
+    await closePetWindow({ playEffect: false });
+    expect(electronMock.savedDesktopGeometries).toHaveLength(1);
+    expect(electronMock.savedDesktopGeometries[0]).toMatchObject({
+      petId: "pet-close-flush",
+      geometry: { desktopScale: 1.24 }
+    });
+
+    // 2. Flush before drag without overwriting post-drag position
+    const secondShow = showPetWindow(payload("pet-drag-flush"));
+    await resolveNextLoad(1);
+    await secondShow;
+    const sender2 = electronMock.instances[1]?.webContents as unknown as WebContents;
+    setPetWindowDesktopScale(sender2, 0.82);
+    startPetWindowDrag({ x: 100, y: 100 });
+    await vi.waitFor(() => {
+      expect(electronMock.savedDesktopGeometries).toHaveLength(2);
+    });
+    expect(electronMock.savedDesktopGeometries[1]).toEqual({
+      petId: "pet-drag-flush",
+      geometry: { desktopScale: 0.82 }
+    });
+    electronMock.cursorPoint = { x: 160, y: 140 };
+    movePetWindowDrag({ x: 160, y: 140 });
+    await endPetWindowDrag();
+    expect(electronMock.savedDesktopPositions.at(-1)?.petId).toBe("pet-drag-flush");
+
+    // 3. Explicit shutdown flush
+    setPetWindowDesktopScale(sender2, 1.14);
+    await flushPendingPetWindowDesktopScalePersistence();
+    expect(electronMock.savedDesktopGeometries.at(-1)).toMatchObject({
+      petId: "pet-drag-flush",
+      geometry: { desktopScale: 1.14 }
+    });
+
+    // 4. Flush before switching to another pet
+    setPetWindowDesktopScale(sender2, 1.42);
+    const switchShow = showPetWindow(payload("pet-other"));
+    await resolveNextLoad(1);
+    await switchShow;
+    await vi.waitFor(() => {
+      expect(electronMock.savedDesktopGeometries.at(-1)).toMatchObject({
+        petId: "pet-drag-flush",
+        geometry: { desktopScale: 1.42 }
+      });
+    });
+
+    await closePetWindow({ playEffect: false });
+  });
+
+  it("blocks wheel scaling during click-through, dragging, or unbound/pending loads and cancels stale writes", async () => {
+    const {
+      clearCurrentPetWindowPayload,
+      closePetWindow,
+      endPetWindowDrag,
+      getCurrentPetWindowPayload,
+      setPetWindowClickThrough,
+      setPetWindowDesktopScale,
       showPetWindow,
       startPetWindowDrag,
       updateCurrentPetWindowPayload
     } = await import("./petWindow");
-    const shown = showPetWindow(payload("pet-click-through", 1));
+
+    const shown = showPetWindow(payload("pet-guarded"));
     await resolveNextLoad();
     await shown;
     const instance = electronMock.instances[0];
-    const boundsBeforeDrag = { ...instance?.bounds };
-    const setBoundsCountBeforeDrag = instance?.setBoundsCalls.length ?? 0;
+    const sender = instance?.webContents as unknown as WebContents;
 
+    // Unknown sender rejected
+    expect(setPetWindowDesktopScale({} as WebContents, 1.2)).toEqual({ ok: false, desktopScale: 1 });
+
+    // Click-through rejected
     setPetWindowClickThrough(true);
+    expect(setPetWindowDesktopScale(sender, 1.2)).toEqual({ ok: false, desktopScale: 1 });
+    setPetWindowClickThrough(false);
+
+    // Active drag rejected
     startPetWindowDrag({ x: 100, y: 100 });
-    electronMock.cursorPoint = { x: 500, y: 500 };
-    movePetWindowDrag({ x: 500, y: 500 });
+    expect(setPetWindowDesktopScale(sender, 1.2)).toEqual({ ok: false, desktopScale: 1 });
+    await endPetWindowDrag();
 
-    expect(instance?.bounds).toEqual(boundsBeforeDrag);
-    expect(instance?.setBoundsCalls).toHaveLength(setBoundsCountBeforeDrag);
-    expect(instance?.ignoreMouseEventsCalls.at(-1)).toEqual({ ignore: true, forward: true });
-
-    updateCurrentPetWindowPayload(payload("pet-click-through", 0.7));
-    expect(instance?.bounds).toMatchObject({ width: 266, height: 336 });
-    expect(getPetWindowState()).toMatchObject({
-      visible: true,
-      clickThrough: true,
-      petId: "pet-click-through"
+    // External editor update cancels pending wheel debounce
+    const canceledOnPersisted = vi.fn();
+    expect(setPetWindowDesktopScale(sender, 1.3, canceledOnPersisted)).toEqual({
+      ok: true,
+      desktopScale: 1.3
     });
+    updateCurrentPetWindowPayload(payload("pet-guarded", 0.85));
+    await vi.advanceTimersByTimeAsync(300);
+    expect(electronMock.savedDesktopGeometries).toHaveLength(0);
+    expect(canceledOnPersisted).not.toHaveBeenCalled();
+    expect(getCurrentPetWindowPayload()?.definition?.uiSettings?.desktopScale).toBe(0.85);
+
+    // Stale in-flight persistence does not broadcast after a newer wheel tick
+    let releaseFirstWrite: (() => void) | undefined;
+    electronMock.saveGeometryGate = () =>
+      new Promise<void>((resolve) => {
+        releaseFirstWrite = resolve;
+      });
+    const staleOnPersisted = vi.fn();
+    setPetWindowDesktopScale(sender, 1.12, staleOnPersisted);
+    await vi.advanceTimersByTimeAsync(250);
+    electronMock.saveGeometryGate = null;
+
+    const latestOnPersisted = vi.fn();
+    setPetWindowDesktopScale(sender, 1.22, latestOnPersisted);
+    releaseFirstWrite?.();
+    await vi.advanceTimersByTimeAsync(250);
+    await vi.waitFor(() => {
+      expect(latestOnPersisted).toHaveBeenCalledTimes(1);
+    });
+    expect(staleOnPersisted).not.toHaveBeenCalled();
+
+    // Pending replacement load rejects wheel scaling from old page
+    const replacementShow = showPetWindow(payload("pet-next"));
+    await vi.waitFor(() => {
+      expect(instance?.loads.length).toBeGreaterThan(0);
+    });
+    expect(setPetWindowDesktopScale(sender, 1.44)).toEqual({ ok: false, desktopScale: 1.22 });
+    instance?.loads.shift()?.resolve();
+    await replacementShow;
+
+    // Deletion clears pending wheel debounce without writing
+    setPetWindowDesktopScale(sender, 1.44);
+    const writesBeforeDelete = electronMock.savedDesktopGeometries.length;
+    clearCurrentPetWindowPayload("pet-next");
+    await vi.advanceTimersByTimeAsync(300);
+    expect(electronMock.savedDesktopGeometries).toHaveLength(writesBeforeDelete);
 
     await closePetWindow({ playEffect: false });
   });
@@ -497,12 +734,12 @@ describe("pet window operation generations", () => {
 
   it("keeps the last payload but resets a re-enabled pet to its default position", async () => {
     const { closePetWindow, showExistingPetWindow, showPetWindow } = await import("./petWindow");
-    const firstShow = showPetWindow(payload("pet-a", 1.5, { x: 900, y: 700 }));
+    const firstShow = showPetWindow(payload("pet-a", 1.5, { x: 900, y: 200 }));
     await resolveNextLoad();
     await firstShow;
     expect(electronMock.instances[0]?.bounds).toEqual({
       x: 900,
-      y: 700,
+      y: 200,
       width: 570,
       height: 720
     });
@@ -542,71 +779,98 @@ describe("pet window operation generations", () => {
     ).toHaveLength(1);
   });
 
-  it("exposes the incoming payload while a replacement page is loading", async () => {
-    const { closePetWindow, getCurrentPetWindowPayload, showPetWindow } = await import("./petWindow");
-    const firstShow = showPetWindow(payload("pet-a"));
-    await resolveNextLoad();
-    await firstShow;
-
-    const replacementShow = showPetWindow(payload("pet-b"));
-    await vi.waitFor(() => {
-      expect(electronMock.instances[0]?.loads.length).toBeGreaterThan(0);
-    });
-
-    expect(getCurrentPetWindowPayload()?.id).toBe("pet-b");
-
-    electronMock.instances[0]?.loads.shift()?.resolve();
-    await expect(replacementShow).resolves.toMatchObject({ visible: true, petId: "pet-b" });
-    await closePetWindow({ playEffect: false });
-  });
-
-  it("commits the replacement pet's saved scale only after its page loads", async () => {
-    const { closePetWindow, showPetWindow } = await import("./petWindow");
-    const firstShow = showPetWindow(payload("pet-small", 0.7));
-    await resolveNextLoad();
-    await firstShow;
-    const instance = electronMock.instances[0];
-    expect(instance?.bounds).toMatchObject({ width: 266, height: 336 });
-
-    const replacementShow = showPetWindow(payload("pet-large", 1.5));
-    await vi.waitFor(() => {
-      expect(instance?.loads.length).toBeGreaterThan(0);
-    });
-    expect(instance?.bounds).toMatchObject({ width: 266, height: 336 });
-
-    instance?.loads.shift()?.resolve();
-    await replacementShow;
-    expect(instance?.bounds).toMatchObject({ width: 570, height: 720 });
-
-    await closePetWindow({ playEffect: false });
-  });
-
-  it("binds sensitive requests only after a pet load commits", async () => {
-    const { closePetWindow, getBoundPetWindowPayload, showPetWindow } = await import("./petWindow");
-    const firstShow = showPetWindow(payload("pet-a"));
+  it("exposes the incoming payload while a replacement page is loading and binds sensitive requests only after commit", async () => {
+    const {
+      closePetWindow,
+      getBoundPetWindowPayload,
+      getCurrentPetWindowPayload,
+      showPetWindow
+    } = await import("./petWindow");
+    const firstShow = showPetWindow(payload("pet-a", 0.7));
     await vi.waitFor(() => {
       expect(electronMock.instances[0]?.loads.length).toBeGreaterThan(0);
     });
     const sender = electronMock.instances[0]?.webContents as unknown as WebContents;
 
     expect(getBoundPetWindowPayload(sender)).toBeUndefined();
-
     electronMock.instances[0]?.loads.shift()?.resolve();
     await firstShow;
     expect(getBoundPetWindowPayload(sender)?.id).toBe("pet-a");
 
-    const replacementShow = showPetWindow(payload("pet-b"));
+    const replacementShow = showPetWindow(payload("pet-b", 1.5));
     await vi.waitFor(() => {
       expect(electronMock.instances[0]?.loads.length).toBeGreaterThan(0);
     });
-
+    expect(getCurrentPetWindowPayload()?.id).toBe("pet-b");
     expect(getBoundPetWindowPayload(sender)).toBeUndefined();
 
     electronMock.instances[0]?.loads.shift()?.resolve();
-    await replacementShow;
+    await expect(replacementShow).resolves.toMatchObject({ visible: true, petId: "pet-b" });
     expect(getBoundPetWindowPayload(sender)?.id).toBe("pet-b");
     expect(getBoundPetWindowPayload({} as WebContents)).toBeUndefined();
 
+    await closePetWindow({ playEffect: false });
+  });
+
+  it("authorizes unloading cleanup only for the previously committed pet on the same reused window", async () => {
+    const {
+      closePetWindow,
+      isUnloadingPetWindowSender,
+      showPetWindow
+    } = await import("./petWindow");
+
+    const firstShow = showPetWindow(payload("pet-a"));
+    await vi.waitFor(() => {
+      expect(electronMock.instances[0]?.loads.length).toBeGreaterThan(0);
+    });
+    const firstSender = electronMock.instances[0]?.webContents as unknown as WebContents;
+
+    // Initial window load has no previously committed pet.
+    expect(isUnloadingPetWindowSender(firstSender, "pet-a")).toBe(false);
+    electronMock.instances[0]?.loads.shift()?.resolve();
+    await firstShow;
+
+    // Idle committed window is not unloading.
+    expect(isUnloadingPetWindowSender(firstSender, "pet-a")).toBe(false);
+
+    // Direct pet switch reusing the same window allows cleanup only for pet-a.
+    const switchShow = showPetWindow(payload("pet-b"));
+    await vi.waitFor(() => {
+      expect(electronMock.instances[0]?.loads.length).toBeGreaterThan(0);
+    });
+    expect(isUnloadingPetWindowSender(firstSender, "pet-a")).toBe(true);
+    expect(isUnloadingPetWindowSender(firstSender, "pet-b")).toBe(false);
+    expect(isUnloadingPetWindowSender(firstSender, "pet-c")).toBe(false);
+    expect(isUnloadingPetWindowSender({} as WebContents, "pet-a")).toBe(false);
+
+    electronMock.instances[0]?.loads.shift()?.resolve();
+    await switchShow;
+    expect(isUnloadingPetWindowSender(firstSender, "pet-a")).toBe(false);
+    expect(isUnloadingPetWindowSender(firstSender, "pet-b")).toBe(false);
+
+    // Reloading the same pet on the reused window still recognizes pet-b as unloading.
+    const reloadShow = showPetWindow(payload("pet-b"));
+    await vi.waitFor(() => {
+      expect(electronMock.instances[0]?.loads.length).toBeGreaterThan(0);
+    });
+    expect(isUnloadingPetWindowSender(firstSender, "pet-b")).toBe(true);
+    expect(isUnloadingPetWindowSender(firstSender, "pet-a")).toBe(false);
+    electronMock.instances[0]?.loads.shift()?.resolve();
+    await reloadShow;
+
+    // After closing the window, a freshly created window must not inherit pet-b as unloading.
+    await closePetWindow({ playEffect: false });
+    const reopenedShow = showPetWindow(payload("pet-c"));
+    await vi.waitFor(() => {
+      expect(electronMock.instances[1]?.loads.length).toBeGreaterThan(0);
+    });
+    const secondSender = electronMock.instances[1]?.webContents as unknown as WebContents;
+    expect(isUnloadingPetWindowSender(secondSender, "pet-b")).toBe(false);
+    expect(isUnloadingPetWindowSender(secondSender, "pet-c")).toBe(false);
+    expect(isUnloadingPetWindowSender(firstSender, "pet-b")).toBe(false);
+
+    electronMock.instances[1]?.loads.shift()?.resolve();
+    await reopenedShow;
     await closePetWindow({ playEffect: false });
   });
 
@@ -625,10 +889,10 @@ describe("pet window operation generations", () => {
     await expect(replacementShow).rejects.toThrow("load failed");
     expect(getCurrentPetWindowPayload()?.id).toBe("pet-a");
     expect(electronMock.instances[0]?.bounds).toEqual({
-      x: 1512,
-      y: 572,
-      width: 380,
-      height: 480
+      x: 1322,
+      y: 332,
+      width: 570,
+      height: 720
     });
     await closePetWindow({ playEffect: false });
   });

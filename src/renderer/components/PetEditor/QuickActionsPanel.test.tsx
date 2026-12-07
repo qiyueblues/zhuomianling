@@ -50,7 +50,7 @@ afterEach(() => {
 });
 
 describe("QuickActionsPanel desktop scale", () => {
-  it("renders a default 100% slider with the 70%-150% range and 5% steps", () => {
+  it("renders a default 100% slider with the 70%-150% range and 1% steps", () => {
     const markup = renderToStaticMarkup(
       <QuickActionsPanel pet={createPet()} onDirtyChange={vi.fn()} />
     );
@@ -60,9 +60,11 @@ describe("QuickActionsPanel desktop scale", () => {
     expect(markup).toContain('id="desktop-pet-scale"');
     expect(markup).toContain('min="70"');
     expect(markup).toContain('max="150"');
-    expect(markup).toContain('step="5"');
+    expect(markup).toContain('step="1"');
     expect(markup).toContain('value="100"');
     expect(markup).toContain('aria-valuetext="100%"');
+    expect(markup).toContain("滑块滚轮微调");
+    expect(markup).toContain("悬停桌宠直接滚轮平滑缩放");
   });
 
   it("shows the pet's saved scale instead of falling back to 100%", () => {

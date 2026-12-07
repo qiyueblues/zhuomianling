@@ -62,3 +62,19 @@
   !insertmacro skipPageIfUpdated
   !insertmacro MUI_PAGE_FINISH
 !macroend
+
+; Preserve the extracted memory site-packages cache across automatic updates so
+; unchanged Python dependencies are never re-extracted. Remove it on full uninstall
+; without touching per-user app data in %APPDATA%\zhuomianling.
+!macro customUnInstall
+  ${ifNot} ${isUpdated}
+    ${if} $installMode == "all"
+      SetShellVarContext current
+    ${endif}
+    RMDir /r "$LOCALAPPDATA\zhuomianling\memory-runtime"
+    RMDir "$LOCALAPPDATA\zhuomianling"
+    ${if} $installMode == "all"
+      SetShellVarContext all
+    ${endif}
+  ${endif}
+!macroend

@@ -63,4 +63,30 @@ describe("pet package import dialog sequencing", () => {
     expect(toFriendlyStoreError("申请下载票据失败（HTTP 502）。")).toContain("检查网络");
     expect(toFriendlyStoreError("在线桌宠库暂时维护中。")).toBe("在线桌宠库暂时维护中。");
   });
+
+  it("keeps online downloads running when closing the modal and decouples download from install", async () => {
+    const dialogSource = await readFile(new URL("./PetPackageImportDialog.tsx", import.meta.url), "utf8");
+    const storeSource = await readFile(new URL("./OnlinePetStorePanel.tsx", import.meta.url), "utf8");
+
+    const closeStart = dialogSource.indexOf("const close = async");
+    const closeEnd = dialogSource.indexOf("const installCachedPackage", closeStart);
+    const closeBody = dialogSource.slice(closeStart, closeEnd);
+
+    expect(closeBody).not.toContain("petStore.cancelDownload");
+    expect(dialogSource).toContain("petStore.installCached");
+    expect(dialogSource).toContain("petPackage.reuseImportAi");
+    expect(storeSource).toContain("api.download({ slug: item.slug })");
+    expect(storeSource).toContain("立即安装");
+  });
+
+  it("pins the import error banner above the scrollable body with a dismiss button", async () => {
+    const dialogSource = await readFile(new URL("./PetPackageImportDialog.tsx", import.meta.url), "utf8");
+    const alertIndex = dialogSource.indexOf('className="packageDialogAlertSlot" role="alert"');
+    const bodyIndex = dialogSource.indexOf("petPackageBody hasFooter");
+
+    expect(alertIndex).toBeGreaterThan(-1);
+    expect(bodyIndex).toBeGreaterThan(alertIndex);
+    expect(dialogSource).toContain('aria-label="关闭错误提示"');
+    expect(dialogSource.indexOf('className="packageError"', bodyIndex)).toBe(-1);
+  });
 });

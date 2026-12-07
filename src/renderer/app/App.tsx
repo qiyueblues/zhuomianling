@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Activity, AlertTriangle, CircleHelp, Plus, Sparkles, Store, Trash2 } from "lucide-react";
+import { Activity, AlertTriangle, CheckCircle2, CircleHelp, LoaderCircle, Plus, Sparkles, Store, Trash2, X } from "lucide-react";
 import type { LocalPetConfigCorruption, PetDefinition } from "../../shared/types/pet";
+import type { PetStoreDownloadProgress } from "../../shared/types/petStore";
 import type { PetWindowState } from "../../shared/types/window";
 import type { MemoryBookRouteState } from "../components/MemoryBook/memoryBookState";
 import type { ActiveEditorPanel } from "../components/PetEditor/editorNavigation";
@@ -333,6 +334,9 @@ export function App(): JSX.Element {
   const [configCorruption, setConfigCorruption] = useState<LocalPetConfigCorruption | undefined>();
   const [restoringConfig, setRestoringConfig] = useState(false);
   const [importDialogOpen, setImportDialogOpen] = useState(false);
+  const importDialogOpenRef = useRef(false);
+  const [bgStoreDownload, setBgStoreDownload] = useState<PetStoreDownloadProgress | undefined>();
+  const [bgStoreReadyName, setBgStoreReadyName] = useState<string | undefined>();
   const importButtonRef = useRef<HTMLButtonElement>(null);
   const [helpCenterOpen, setHelpCenterOpen] = useState(false);
   const helpButtonRef = useRef<HTMLButtonElement>(null);
@@ -359,6 +363,52 @@ export function App(): JSX.Element {
   useEffect(() => {
     activePetIdRef.current = activePetId;
   }, [activePetId]);
+
+  useEffect(() => {
+    importDialogOpenRef.current = importDialogOpen;
+    if (importDialogOpen) {
+      setBgStoreReadyName(undefined);
+    }
+  }, [importDialogOpen]);
+
+  useEffect(() => {
+    if (isStartupSplashVisible) {
+      return;
+    }
+    const storeApi = window.desktopPet?.petStore;
+    if (!storeApi) {
+      return;
+    }
+    let alive = true;
+    void storeApi.getState?.().then((snapshot) => {
+      if (!alive) return;
+      if (snapshot.activeDownload?.status === "running") {
+        setBgStoreDownload(snapshot.activeDownload);
+      }
+    }).catch(() => undefined);
+
+    const unsubscribe = storeApi.onDownloadProgress((next) => {
+      if (!alive) return;
+      if (next.status === "running") {
+        setBgStoreDownload(next);
+        setBgStoreReadyName(undefined);
+        return;
+      }
+      setBgStoreDownload(undefined);
+      if (next.status === "success" && !importDialogOpenRef.current) {
+        const label = next.petName || next.slug;
+        setBgStoreReadyName(label);
+        setToastText(`${label} 已下载完成，点击「获取桌宠」即可安装`);
+      } else if (next.status === "failed" && !importDialogOpenRef.current) {
+        setToastText(next.message || "在线桌宠下载失败，请稍后重试。");
+      }
+    });
+
+    return () => {
+      alive = false;
+      unsubscribe();
+    };
+  }, [isStartupSplashVisible]);
 
   const selectedPet = useMemo<PetDefinition | undefined>(() => {
     return availablePets.find((pet) => pet.id === selectedPetId);
@@ -912,6 +962,44 @@ export function App(): JSX.Element {
           ) : null}
         </div>
         <div className="topbarActionGroup">
+          {!importDialogOpen && bgStoreDownload?.status === "running" ? (
+            <div className="topbarBgDownloadPill" role="status">
+              <button
+                type="button"
+                className="topbarBgDownloadMain"
+                title="查看下载进度"
+                onClick={() => setImportDialogOpen(true)}
+              >
+                <LoaderCircle size={14} className="spin" />
+                <span>
+                  下载中 · {bgStoreDownload.petName || bgStoreDownload.slug}
+                  {bgStoreDownload.percent !== undefined ? ` ${Math.round(bgStoreDownload.percent * 100)}%` : ""}
+                </span>
+              </button>
+              <button
+                type="button"
+                className="topbarBgDownloadCancel"
+                aria-label="取消后台下载"
+                title="取消下载"
+                onClick={() => {
+                  void window.desktopPet?.petStore.cancelDownload({
+                    operationId: bgStoreDownload.operationId || undefined
+                  });
+                }}
+              >
+                <X size={13} />
+              </button>
+            </div>
+          ) : !importDialogOpen && bgStoreReadyName ? (
+            <button
+              type="button"
+              className="topbarBgDownloadReady"
+              onClick={() => setImportDialogOpen(true)}
+            >
+              <CheckCircle2 size={14} />
+              <span>{bgStoreReadyName} 已下载 · 去安装</span>
+            </button>
+          ) : null}
           {hasPets ? (
             <>
               <button ref={importButtonRef} className="topbarImportButton" type="button" onClick={() => setImportDialogOpen(true)}>

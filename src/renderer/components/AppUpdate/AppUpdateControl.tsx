@@ -1,10 +1,110 @@
-import { CheckCircle2, ChevronDown, Download, ExternalLink, FileText, LoaderCircle, RefreshCw, RotateCw, X } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ChevronDown, Download, ExternalLink, FileText, LoaderCircle, RefreshCw, RotateCw, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import type { AppUpdateState, AppUpdateActionResult } from "../../../shared/types/appUpdate";
+import type { AppUpdateState, AppUpdateActionResult, AppUpdateUrgency } from "../../../shared/types/appUpdate";
 
 function megabytes(bytes: number): string {
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+}
+
+export type AppUpdateBadgeTone = "available" | "critical" | "attention" | "muted";
+
+export interface AppUpdateTriggerView {
+  isBusyPill: boolean;
+  isChecking: boolean;
+  badgeTone?: AppUpdateBadgeTone;
+  label: string;
+  shouldRecheckOnOpen: boolean;
+}
+
+export function getEffectiveUpdateUrgency(state?: AppUpdateState): AppUpdateUrgency {
+  return state?.urgency === "critical" || state?.urgency === "recommended" ? state.urgency : "normal";
+}
+
+export function getAppUpdateTriggerView(state?: AppUpdateState): AppUpdateTriggerView {
+  const phase = state?.phase ?? "idle";
+  const latestVersion = state?.latestVersion;
+  const versionSuffix = latestVersion ? ` ${latestVersion}` : "";
+  const urgency = getEffectiveUpdateUrgency(state);
+
+  if (phase === "downloading") {
+    return {
+      isBusyPill: true,
+      isChecking: false,
+      label: `下载中 ${Math.floor(state?.progress?.percent ?? 0)}%`,
+      shouldRecheckOnOpen: false
+    };
+  }
+  if (phase === "installing") {
+    return {
+      isBusyPill: true,
+      isChecking: false,
+      label: "正在安装",
+      shouldRecheckOnOpen: false
+    };
+  }
+  if (phase === "downloaded") {
+    return {
+      isBusyPill: false,
+      isChecking: false,
+      badgeTone: "attention",
+      label: latestVersion ? `新版本 ${latestVersion} 已下载，点击重试安装` : "新版本已下载，点击重试安装",
+      shouldRecheckOnOpen: false
+    };
+  }
+  if (phase === "available") {
+    if (urgency === "critical") {
+      return {
+        isBusyPill: false,
+        isChecking: false,
+        badgeTone: "critical",
+        label: `重要更新${versionSuffix}，请尽快查看并升级`,
+        shouldRecheckOnOpen: false
+      };
+    }
+    if (urgency === "recommended") {
+      return {
+        isBusyPill: false,
+        isChecking: false,
+        badgeTone: "available",
+        label: `强烈建议更新至${versionSuffix || "最新版本"}，点击查看更新`,
+        shouldRecheckOnOpen: false
+      };
+    }
+    const ignored = Boolean(latestVersion && state?.ignoredVersion === latestVersion);
+    return {
+      isBusyPill: false,
+      isChecking: false,
+      badgeTone: ignored ? "muted" : "available",
+      label: ignored
+        ? `发现新版本${versionSuffix}（已忽略弹窗提醒）`
+        : `发现新版本${versionSuffix}，点击查看更新`,
+      shouldRecheckOnOpen: false
+    };
+  }
+  if (phase === "error" && latestVersion) {
+    return {
+      isBusyPill: false,
+      isChecking: false,
+      badgeTone: "attention",
+      label: `新版本 ${latestVersion} 更新未完成，点击重试`,
+      shouldRecheckOnOpen: false
+    };
+  }
+  if (phase === "checking") {
+    return {
+      isBusyPill: false,
+      isChecking: true,
+      label: "正在检查更新…",
+      shouldRecheckOnOpen: false
+    };
+  }
+  return {
+    isBusyPill: false,
+    isChecking: false,
+    label: "检查更新",
+    shouldRecheckOnOpen: true
+  };
 }
 
 export function AppUpdateControl({ showButton = true }: { showButton?: boolean }): JSX.Element {
@@ -91,13 +191,20 @@ export function AppUpdateControl({ showButton = true }: { showButton?: boolean }
   const installing = phase === "installing";
   const available = phase === "available";
   const downloaded = phase === "downloaded";
+  const urgency = getEffectiveUpdateUrgency(state);
+  const isElevatedUrgency = Boolean(state?.latestVersion) && urgency !== "normal" && !installing;
+  const canIgnore = available && urgency === "normal";
   const canDownload = showButton && state?.mode === "installer" && !!state.latestVersion && (available || phase === "error");
   const title = downloading ? "正在下载更新" : downloaded ? "安装尚未完成" : installing ? "正在安装中"
-    : state?.latestVersion && available ? "发现新版本" : "软件更新";
-  const buttonLabel = downloading ? `下载中 ${Math.floor(state?.progress?.percent ?? 0)}%`
-    : installing ? "正在安装" : downloaded ? "重试更新" : available ? "发现新版" : "检查更新";
-
-  const isAlertState = downloading || installing || downloaded || available;
+    : state?.latestVersion && available
+      ? urgency === "critical" ? "重要更新提醒" : "发现新版本"
+      : "软件更新";
+  const urgencyBadgeLabel = urgency === "critical" ? "重要修复" : "强烈建议更新";
+  const urgencySummaryText = state?.urgencySummary?.trim()
+    || (urgency === "critical"
+      ? "本次更新包含关键问题修复，建议尽快升级以确保正常使用。"
+      : "本次更新包含重要体验优化与稳定性修复，强烈建议及时升级。");
+  const triggerView = getAppUpdateTriggerView(state);
   return (
     <>
       {showButton && completionNotice ? createPortal(<div className="appUpdateSuccessToast" role="status">
@@ -106,32 +213,60 @@ export function AppUpdateControl({ showButton = true }: { showButton?: boolean }
       {showButton ? (
         <button
           ref={triggerRef}
-          className={isAlertState ? "topbarImportButton appUpdateTrigger hasUpdate" : "topbarIconButton appUpdateTrigger"}
+          className={[
+            triggerView.isBusyPill ? "topbarImportButton appUpdateTrigger hasUpdate" : "topbarIconButton appUpdateTrigger",
+            triggerView.badgeTone ? `hasUpdateBadge badge-${triggerView.badgeTone}` : ""
+          ].filter(Boolean).join(" ")}
           type="button"
-          title={buttonLabel}
-          aria-label={buttonLabel}
+          title={triggerView.label}
+          aria-label={triggerView.label}
           aria-haspopup="dialog"
           onClick={() => {
             setOpened(true);
             setActionError(undefined);
-            if (!["downloading", "downloaded", "installing", "available"].includes(phase)) runStateAction("check");
+            if (triggerView.shouldRecheckOnOpen) runStateAction("check");
           }}
         >
-          {downloading ? <Download size={16} /> : <RefreshCw size={16} />}
-          {isAlertState ? <span>{buttonLabel}</span> : null}
+          {downloading ? (
+            <Download size={16} aria-hidden="true" />
+          ) : installing ? (
+            <LoaderCircle size={16} className="appUpdateSpinner" aria-hidden="true" />
+          ) : (
+            <RefreshCw size={16} className={triggerView.isChecking ? "appUpdateSpinner" : undefined} aria-hidden="true" />
+          )}
+          {triggerView.isBusyPill ? <span>{triggerView.label}</span> : null}
+          {triggerView.badgeTone ? (
+            <span className={`appUpdateBadge tone-${triggerView.badgeTone}`} aria-hidden="true">
+              <svg viewBox="0 0 12 12" width="10" height="10" focusable="false">
+                <rect x="5.15" y="2.2" width="1.7" height="4.8" rx="0.85" fill="currentColor" />
+                <circle cx="6" cy="9.1" r="1" fill="currentColor" />
+              </svg>
+            </span>
+          ) : null}
         </button>
       ) : null}
       <dialog ref={dialogRef} className="appUpdateDialog" aria-labelledby="app-update-title"
         onCancel={(event) => { event.preventDefault(); close(); }}>
         <div className="appUpdateHeading">
-          <span className="appUpdateIcon" aria-hidden="true"><Download size={23} /></span>
+          <span className={isElevatedUrgency ? `appUpdateIcon urgency-${urgency}` : "appUpdateIcon"} aria-hidden="true">
+            {isElevatedUrgency ? <AlertTriangle size={22} /> : <Download size={23} />}
+          </span>
           <button className="iconButton appUpdateClose" type="button" aria-label={downloading ? "取消下载并关闭" : "关闭更新窗口"}
             disabled={installing || savingIgnore} onClick={close}><X size={19} /></button>
         </div>
-        <h2 id="app-update-title">{title}</h2>
+        <div className="appUpdateTitleRow">
+          <h2 id="app-update-title">{title}</h2>
+          {isElevatedUrgency ? <span className={`appUpdateUrgencyPill urgency-${urgency}`}>{urgencyBadgeLabel}</span> : null}
+        </div>
         <p className="appUpdateVersion">当前版本 {state?.currentVersion ?? "…"}
           {state?.latestVersion ? <> <span aria-hidden="true">→</span> 新版本 {state.latestVersion}</> : null}
         </p>
+        {isElevatedUrgency && !downloading ? (
+          <div className={`appUpdateUrgencyBanner urgency-${urgency}`} role="note">
+            <AlertTriangle size={15} aria-hidden="true" />
+            <span>{urgencySummaryText}</span>
+          </div>
+        ) : null}
         {phase === "checking" ? <p role="status">正在连接国内更新源，检查新版本…</p> : null}
         {state?.mode === "development" ? <p>开发环境不检查或安装更新。发布后的安装版会在启动时自动检测。</p> : null}
         {state?.mode === "portable" ? <p>当前为免安装版，请前往 GitHub 下载新版并手动替换程序。</p> : null}
@@ -165,7 +300,7 @@ export function AppUpdateControl({ showButton = true }: { showButton?: boolean }
         {state?.message ? <p className={phase === "error" ? "appUpdateError" : "appUpdateMessage"} role="status">{state.message}</p> : null}
         {actionError ? <p className="appUpdateError" role="alert">{actionError}</p> : null}
         <div className="appUpdateActions">
-          {available ? <button className="appUpdateIgnore" type="button" disabled={savingIgnore} onClick={ignore}>
+          {canIgnore ? <button className="appUpdateIgnore" type="button" disabled={savingIgnore} onClick={ignore}>
             {savingIgnore ? "正在保存…" : "不再提示此版本"}</button> : null}
           {downloading ? <button className="secondaryAction" type="button" disabled={state?.message === "正在取消下载…"}
             onClick={() => runStateAction("cancel")}>{state?.message === "正在取消下载…" ? "正在取消…" : "取消下载"}</button> : null}

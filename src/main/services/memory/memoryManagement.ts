@@ -49,7 +49,11 @@ import { assertMemoryBackupData } from "../../../shared/validation/memoryBackup"
 import { toMemoryErrorDto } from "./memoryErrors";
 import { MemoryLedger } from "./MemoryLedger";
 import { MemoryPendingStore } from "./MemoryPendingStore";
-import { getExistingRuntimeComponents, getRuntimeComponents } from "./memoryRecall";
+import {
+  getExistingRuntimeComponents,
+  getRuntimeComponents,
+  scheduleMemoryRuntimePrewarm
+} from "./memoryRecall";
 import { shutdownAllMemorySidecars } from "./memorySidecarRuntime";
 import {
   refreshAutomaticMemoryCapturesForPet,
@@ -71,6 +75,7 @@ export interface MemoryManagementDependencies {
   closePetIndex(petId: string, signal: AbortSignal): Promise<void>;
   refreshCaptures(petId: string): Promise<void>;
   suspendCaptures(petId: string): Promise<() => void>;
+  prewarmRuntime?(): void;
 }
 
 function asUnavailable(error: unknown): MemoryBackendError {
@@ -308,6 +313,9 @@ export class MemoryManagementService {
     }
     return this.execute(request.petId, async (petId) => {
       const saved = await this.dependencies.saveSettings(petId, settings);
+      if (saved.recallEnabled || saved.autoCaptureEnabled) {
+        this.dependencies.prewarmRuntime?.();
+      }
       await this.dependencies.refreshCaptures(petId).catch(() => undefined);
       return saved;
     });
@@ -459,5 +467,6 @@ export const memoryManagementService = new MemoryManagementService({
     }
   },
   refreshCaptures: refreshAutomaticMemoryCapturesForPet,
-  suspendCaptures: suspendAutomaticMemoryCapturesForPet
+  suspendCaptures: suspendAutomaticMemoryCapturesForPet,
+  prewarmRuntime: scheduleMemoryRuntimePrewarm
 });

@@ -1,18 +1,22 @@
 import { RotateCcw } from "lucide-react";
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import type { LocalPetSaveResult, PetDefinition } from "../../../shared/types/pet";
 import {
   defaultPetDesktopScale,
   maxPetDesktopScale,
   minPetDesktopScale,
   normalizePetDesktopScale,
-  petDesktopScaleStep
+  petDesktopScaleStep,
+  petDesktopScaleWheelStep,
+  stepPetDesktopScale
 } from "../../../shared/validation/petUiSettings";
+import { createWheelStepAccumulator } from "../../utils/wheelScale";
 import { PanelSaveActions } from "./EditorShared";
 
 const defaultClickThroughOpacity = 0.45;
 const minClickThroughOpacity = 0.2;
 const maxClickThroughOpacity = 1;
+const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 function normalizeClickThroughOpacity(value: number | undefined): number {
   if (typeof value !== "number" || !Number.isFinite(value)) {
@@ -59,6 +63,39 @@ export function QuickActionsPanel({
   const [selectedDesktopScale, setSelectedDesktopScale] = useState(currentDesktopScale);
   const [saving, setSaving] = useState(false);
   const [result, setResult] = useState<LocalPetSaveResult | undefined>();
+  const scaleSliderRowRef = useRef<HTMLDivElement>(null);
+  const wheelAccumulatorRef = useRef(createWheelStepAccumulator());
+  const latestValuesRef = useRef<QuickActionsSettingsValues>({
+    clickThroughOpacity: currentOpacity,
+    cursorFollowEnabled: currentCursorFollowEnabled,
+    desktopScale: currentDesktopScale
+  });
+  const latestSavedValuesRef = useRef<QuickActionsSettingsValues>({
+    clickThroughOpacity: currentOpacity,
+    cursorFollowEnabled: currentCursorFollowEnabled,
+    desktopScale: currentDesktopScale
+  });
+  const onDirtyChangeRef = useRef(onDirtyChange);
+
+  useIsomorphicLayoutEffect(() => {
+    latestValuesRef.current = {
+      clickThroughOpacity: selectedOpacity,
+      cursorFollowEnabled,
+      desktopScale: selectedDesktopScale
+    };
+  }, [selectedOpacity, cursorFollowEnabled, selectedDesktopScale]);
+
+  useIsomorphicLayoutEffect(() => {
+    latestSavedValuesRef.current = {
+      clickThroughOpacity: savedOpacity,
+      cursorFollowEnabled: savedCursorFollowEnabled,
+      desktopScale: savedDesktopScale
+    };
+  }, [savedOpacity, savedCursorFollowEnabled, savedDesktopScale]);
+
+  useIsomorphicLayoutEffect(() => {
+    onDirtyChangeRef.current = onDirtyChange;
+  }, [onDirtyChange]);
 
   useEffect(() => {
     const nextOpacity = normalizeClickThroughOpacity(pet.uiSettings?.clickThroughOpacity);
@@ -70,6 +107,7 @@ export function QuickActionsPanel({
     const nextDesktopScale = normalizePetDesktopScale(pet.uiSettings?.desktopScale);
     setSavedDesktopScale(nextDesktopScale);
     setSelectedDesktopScale(nextDesktopScale);
+    wheelAccumulatorRef.current.reset();
     setResult(undefined);
     onDirtyChange(false);
   }, [
@@ -79,6 +117,109 @@ export function QuickActionsPanel({
     pet.uiSettings?.desktopScale,
     onDirtyChange
   ]);
+
+  useEffect(() => {
+    const sliderRow = scaleSliderRowRef.current;
+
+    if (!sliderRow) {
+      return;
+    }
+
+    const handleWheel = (event: WheelEvent): void => {
+      if (event.deltaY === 0 && event.deltaX === 0) {
+        return;
+      }
+
+      event.preventDefault();
+      const steps = wheelAccumulatorRef.current.consume({
+        deltaX: event.deltaX,
+        deltaY: event.deltaY,
+        deltaMode: event.deltaMode,
+        allowHorizontal: true,
+        timestampMs:
+          Number.isFinite(event.timeStamp) && event.timeStamp > 0
+            ? event.timeStamp
+            : window.performance.now()
+      });
+
+      if (steps === 0) {
+        return;
+      }
+
+      const currentValues = latestValuesRef.current;
+      const nextDesktopScale = stepPetDesktopScale(
+        currentValues.desktopScale,
+        steps,
+        petDesktopScaleWheelStep
+      );
+
+      if (nextDesktopScale === currentValues.desktopScale) {
+        return;
+      }
+
+      const nextValues: QuickActionsSettingsValues = {
+        ...currentValues,
+        desktopScale: nextDesktopScale
+      };
+      latestValuesRef.current = nextValues;
+      setSelectedDesktopScale(nextDesktopScale);
+      setResult(undefined);
+      onDirtyChangeRef.current(
+        hasQuickActionsSettingsChanges(nextValues, latestSavedValuesRef.current)
+      );
+    };
+
+    sliderRow.addEventListener("wheel", handleWheel, { passive: false });
+
+    return () => {
+      sliderRow.removeEventListener("wheel", handleWheel);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined") {
+      return;
+    }
+
+    const unsubscribe = window.desktopPet?.petConfig.onChanged((changedPet) => {
+      if (!changedPet || changedPet.id !== pet.id) {
+        return;
+      }
+
+      const nextDesktopScale = normalizePetDesktopScale(changedPet.uiSettings?.desktopScale);
+      const previousSavedValues = latestSavedValuesRef.current;
+
+      if (nextDesktopScale === previousSavedValues.desktopScale) {
+        return;
+      }
+
+      const currentValues = latestValuesRef.current;
+      const wasScaleEditedLocally =
+        currentValues.desktopScale !== previousSavedValues.desktopScale;
+      const nextSavedValues: QuickActionsSettingsValues = {
+        ...previousSavedValues,
+        desktopScale: nextDesktopScale
+      };
+      const nextValues: QuickActionsSettingsValues = wasScaleEditedLocally
+        ? currentValues
+        : {
+            ...currentValues,
+            desktopScale: nextDesktopScale
+          };
+
+      latestSavedValuesRef.current = nextSavedValues;
+      latestValuesRef.current = nextValues;
+      setSavedDesktopScale(nextDesktopScale);
+      if (!wasScaleEditedLocally) {
+        setSelectedDesktopScale(nextDesktopScale);
+      }
+      onDirtyChangeRef.current(hasQuickActionsSettingsChanges(nextValues, nextSavedValues));
+    });
+
+    return () => {
+      unsubscribe?.();
+    };
+  }, [pet.id]);
 
   const savedValues: QuickActionsSettingsValues = {
     clickThroughOpacity: savedOpacity,
@@ -166,19 +307,19 @@ export function QuickActionsPanel({
               <span>恢复 100%</span>
             </button>
           </div>
-          <div className="desktopScaleRangeControl quickActionSliderRow">
+          <div className="desktopScaleRangeControl quickActionSliderRow" ref={scaleSliderRowRef}>
             <span aria-hidden="true">70%</span>
             <input
               id="desktop-pet-scale"
               className="editorSlider"
               type="range"
-              min={minPetDesktopScale * 100}
-              max={maxPetDesktopScale * 100}
-              step={petDesktopScaleStep * 100}
+              min={Math.round(minPetDesktopScale * 100)}
+              max={Math.round(maxPetDesktopScale * 100)}
+              step={Math.round(petDesktopScaleStep * 100)}
               value={Math.round(selectedDesktopScale * 100)}
               style={{
-                "--attr-min": minPetDesktopScale * 100,
-                "--attr-max": maxPetDesktopScale * 100,
+                "--attr-min": Math.round(minPetDesktopScale * 100),
+                "--attr-max": Math.round(maxPetDesktopScale * 100),
                 "--control-value": Math.round(selectedDesktopScale * 100)
               } as CSSProperties}
               aria-label="桌宠大小"
@@ -202,7 +343,7 @@ export function QuickActionsPanel({
             </strong>
           </div>
           <p className="settingsFieldNote" id="desktop-pet-scale-note">
-            屏幕空间不足时会自动等比缩小。
+            支持 1% 精细拖动、滑块滚轮微调（每格 2%），也可在桌面悬停桌宠直接滚轮平滑缩放；屏幕空间不足时会自动等比缩小。
           </p>
         </fieldset>
         <fieldset className="settingsField quickActionOpacityField">

@@ -74,7 +74,7 @@ import type {
 import type { MemoryBackupConfirmRequest, MemoryBackupInspection, MemoryBackupRestoreResult } from "../shared/types/memoryBackup";
 import type { StartupRendererStage } from "../shared/types/startup";
 import type { AppUpdateState, AppUpdateActionResult } from "../shared/types/appUpdate";
-import type { LocalPetMoodSettingsDraft, PetMoodEditorState, PetMoodEnterPreviewRequest, PetMoodVoiceImportRequest, PetMoodVoiceImportResult, PetMoodVoiceRemoveRequest } from "../shared/types/mood";
+import type { LocalPetMoodSettingsDraft, PetMoodEditorState, PetMoodEnterPreviewRequest, PetMoodVoiceImportRequest, PetMoodVoiceImportResult, PetMoodVoicePreviewRequest, PetMoodVoicePreviewResult, PetMoodVoiceRemoveRequest } from "../shared/types/mood";
 import type {
   PresetVoiceDeleteOneRequest,
   PresetVoiceGenerationRequest,
@@ -98,6 +98,7 @@ import type {
   PetPackageImportCancelRequest,
   PetPackageImportCommitRequest,
   PetPackageImportCommitResult,
+  PetPackageImportReuseAiRequest,
   PetPackageImportStepResult,
   PetPackageImportVoiceRequest,
   PetPackageProgress
@@ -105,11 +106,15 @@ import type {
 import type {
   PetStoreCancelDownloadRequest,
   PetStoreCoverResult,
+  PetStoreDeleteCacheRequest,
+  PetStoreDeleteCacheResult,
   PetStoreDownloadProgress,
   PetStoreDownloadRequest,
   PetStoreDownloadResult,
+  PetStoreInstallCachedRequest,
   PetStoreListRequest,
-  PetStoreListResult
+  PetStoreListResult,
+  PetStoreStateSnapshot
 } from "../shared/types/petStore";
 import type {
   ScreenAwarenessAvailability,
@@ -240,6 +245,7 @@ const desktopPetApi = {
     saveSettings: (draft: LocalPetMoodSettingsDraft) => ipcRenderer.invoke("mood:save-settings", draft) as Promise<LocalPetSaveResult>,
     importRangeVoice: (request: PetMoodVoiceImportRequest) => ipcRenderer.invoke("mood:import-range-voice", request) as Promise<PetMoodVoiceImportResult>,
     removeRangeVoice: (request: PetMoodVoiceRemoveRequest) => ipcRenderer.invoke("mood:remove-range-voice", request) as Promise<LocalPetSaveResult>,
+    previewRangeVoice: (request: PetMoodVoicePreviewRequest) => ipcRenderer.invoke("mood:preview-range-voice", request) as Promise<PetMoodVoicePreviewResult>,
     previewEnterSource: (request: PetMoodEnterPreviewRequest) => ipcRenderer.invoke("mood:preview-enter-source", request) as Promise<PetWindowSourcePreviewResult>
   },
   presetVoice: {
@@ -315,6 +321,7 @@ const desktopPetApi = {
     beginImport: () => ipcRenderer.invoke("pet-package:begin-import") as Promise<PetPackageImportBeginResult>,
     listImportAiModels: (request: PetPackageImportAiModelsRequest) => ipcRenderer.invoke("pet-package:list-import-ai-models", request) as Promise<PetPackageImportAiModelsResult>,
     testImportAi: (request: PetPackageImportAiRequest) => ipcRenderer.invoke("pet-package:test-import-ai", request) as Promise<PetPackageImportStepResult>,
+    reuseImportAi: (request: PetPackageImportReuseAiRequest) => ipcRenderer.invoke("pet-package:reuse-import-ai", request) as Promise<PetPackageImportStepResult>,
     pickGptSoVitsRoot: () => ipcRenderer.invoke("pet-package:pick-gpt-sovits-root") as Promise<PetPackageDirectoryPickResult>,
     testImportVoice: (request: PetPackageImportVoiceRequest) => ipcRenderer.invoke("pet-package:test-import-voice", request) as Promise<PetPackageImportStepResult>,
     commitImport: (request: PetPackageImportCommitRequest) => ipcRenderer.invoke("pet-package:commit-import", request) as Promise<PetPackageImportCommitResult>,
@@ -331,6 +338,14 @@ const desktopPetApi = {
       ipcRenderer.invoke("pet-store:list", request) as Promise<PetStoreListResult>,
     getCover: (slug: string) =>
       ipcRenderer.invoke("pet-store:get-cover", slug) as Promise<PetStoreCoverResult>,
+    getState: () =>
+      ipcRenderer.invoke("pet-store:get-state") as Promise<PetStoreStateSnapshot>,
+    download: (request: PetStoreDownloadRequest) =>
+      ipcRenderer.invoke("pet-store:download", request) as Promise<PetStoreDownloadResult>,
+    installCached: (request: PetStoreInstallCachedRequest) =>
+      ipcRenderer.invoke("pet-store:install-cached", request) as Promise<PetStoreDownloadResult>,
+    deleteCache: (request?: PetStoreDeleteCacheRequest) =>
+      ipcRenderer.invoke("pet-store:delete-cache", request) as Promise<PetStoreDeleteCacheResult>,
     downloadAndImport: (request: PetStoreDownloadRequest) =>
       ipcRenderer.invoke("pet-store:download-and-import", request) as Promise<PetStoreDownloadResult>,
     cancelDownload: (request?: PetStoreCancelDownloadRequest) =>

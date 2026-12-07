@@ -7,6 +7,7 @@ interface UseWindowDragOptions {
   chatOpen: boolean;
   clickThrough: boolean;
   touchEnabled: boolean;
+  isPointOnModel?: (point: { clientX: number; clientY: number }) => boolean;
   onModelDragFeedback: () => void;
   onModelDragCompleted?: () => void;
 }
@@ -101,6 +102,7 @@ export function useWindowDrag({
   chatOpen,
   clickThrough,
   touchEnabled,
+  isPointOnModel,
   onModelDragFeedback
   ,onModelDragCompleted
 }: UseWindowDragOptions): UseWindowDragResult {
@@ -247,7 +249,10 @@ export function useWindowDrag({
       return;
     }
 
-    if (!(event.target instanceof Element) || !event.target.closest(".live2dHost")) {
+    const isOnModel = isPointOnModel
+      ? isPointOnModel({ clientX: event.clientX, clientY: event.clientY })
+      : event.target instanceof Element && Boolean(event.target.closest(".live2dHost"));
+    if (!isOnModel) {
       return;
     }
 

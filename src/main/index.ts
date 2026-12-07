@@ -2,7 +2,11 @@ import { app, BrowserWindow, ipcMain, protocol, session } from "electron";
 import path from "node:path";
 import { createMainWindow, hideMainWindowForShutdown } from "./window";
 import { registerIpc } from "./ipc";
-import { closePetWindow, isPetWindowWebContents } from "./petWindow";
+import {
+  closePetWindow,
+  flushPendingPetWindowDesktopScalePersistence,
+  isPetWindowWebContents
+} from "./petWindow";
 import { createAppTray } from "./tray";
 import {
   petResourceProtocol,
@@ -17,7 +21,13 @@ import {
 import { migrateLegacyAiConnections } from "./services/ai/aiSettings";
 import { clearSafeAppCaches } from "./services/cache/appCacheCleanup";
 import { shutdownAllMemorySidecars } from "./services/memory/memorySidecarRuntime";
-import { configureMemoryRecallRuntime } from "./services/memory/memoryRecall";
+import {
+  configureMemoryRecallRuntime,
+  prewarmMemoryRuntimeForEnabledPets,
+  resumeMemoryRuntimePreparation,
+  shutdownMemoryRuntimePreparation
+} from "./services/memory/memoryRecall";
+import { resolveDefaultMemoryRuntimeCacheRoot } from "./services/memory/memoryRuntimeCache";
 import {
   resumeAutomaticMemoryCaptures,
   shutdownAutomaticMemoryCaptures
@@ -65,6 +75,7 @@ protocol.registerSchemesAsPrivileged([
 
 async function runShutdownCleanup(): Promise<void> {
   const cleanup = (async () => {
+    await flushPendingPetWindowDesktopScalePersistence();
     await screenCaptureService.stopAll();
     await stopLocalHelpServer();
     cancelAllPetPackageOperations();
@@ -74,6 +85,7 @@ async function runShutdownCleanup(): Promise<void> {
     await presetVoiceGenerationService.shutdown();
     await shutdownAutomaticMemoryCaptures();
     await shutdownAllMemorySidecars();
+    await shutdownMemoryRuntimePreparation();
     await resetLocalPetVoiceRuntimeState();
 
     try {
@@ -168,7 +180,11 @@ if (!gotLock) {
       "配置记忆 runtime 路径",
       () => configureMemoryRecallRuntime({
         appPath: app.getAppPath(),
-        resourcesPath: process.resourcesPath
+        resourcesPath: process.resourcesPath,
+        runtimeCachePath: resolveDefaultMemoryRuntimeCacheRoot({
+          localAppData: process.env.LOCALAPPDATA,
+          homeDirectory: app.getPath("home")
+        })
       })
     );
     await startupProfiler.measureOnce(
@@ -265,7 +281,10 @@ if (!gotLock) {
         onChanged: (state) => {
           // An installer launch failure leaves the UI usable. Any subsequent
           // quit must clean up tasks that the user may start again.
-          if (state.phase === "error") shutdownCleanupPromise = undefined;
+          if (state.phase === "error") {
+            shutdownCleanupPromise = undefined;
+            resumeMemoryRuntimePreparation();
+          }
           if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.webContents.isDestroyed()) {
             mainWindow.webContents.send("app-update:changed", state);
           }
@@ -275,6 +294,9 @@ if (!gotLock) {
       createAppTray(() => mainWindow);
     });
     startupProfiler.markOnce("main-startup-scheduled", "主进程启动任务已全部提交");
+    void prewarmMemoryRuntimeForEnabledPets().catch(() => {
+      console.warn("Failed to prewarm packaged memory runtime dependencies.");
+    });
 
     mainWindow.on("close", (event) => {
       if (shutdownCleanupCompleted) {

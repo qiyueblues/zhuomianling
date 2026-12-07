@@ -23,11 +23,14 @@ import {
 } from "../../shared/types/ai";
 import { getScreenVisionFailureMessage } from "../../shared/screenVisionError";
 import type { PetWindowState } from "../../shared/types/window";
-import { normalizePetDesktopScale } from "../../shared/validation/petUiSettings";
+import {
+  maxPetDesktopScale,
+  normalizePetDesktopScale
+} from "../../shared/validation/petUiSettings";
 import { Subtitle } from "../components/Subtitle/Subtitle";
 import type { PetExpressionEvent } from "../live2d/Live2DCanvas";
 import { Live2DCanvas } from "../live2d/Live2DCanvas";
-import type { Live2DClientPoint } from "../live2d/live2dModelBounds";
+import type { Live2DCanvasRect, Live2DClientPoint } from "../live2d/live2dModelBounds";
 import { useSubtitle } from "../services/subtitle/subtitleStore";
 import { ChatThemeDecorations } from "./ChatThemeDecorations";
 import {
@@ -46,6 +49,8 @@ import { useVoiceRecorder } from "./useVoiceRecorder";
 import { useVoiceReplyQueue } from "./useVoiceReplyQueue";
 import { useScreenMonitorReplyQueue } from "./useScreenMonitorReplyQueue";
 import { useWindowDrag } from "./useWindowDrag";
+import { useWindowInteractiveRegion } from "./useWindowInteractiveRegion";
+import { useWindowScale } from "./useWindowScale";
 import { MoodMeter } from "./MoodMeter";
 import { useMoodRangeEntry } from "./useMoodRangeEntry";
 import type { PetMoodDisplayState } from "../../shared/types/mood";
@@ -177,6 +182,19 @@ export function PetWindow(): JSX.Element {
   const clickThroughOpacity = getClickThroughOpacity(petDefinition?.uiSettings?.clickThroughOpacity);
   const cursorFollowEnabled = petDefinition?.uiSettings?.cursorFollowEnabled !== false;
   const desktopScale = normalizePetDesktopScale(petDefinition?.uiSettings?.desktopScale);
+  const [viewportSize, setViewportSize] = useState(() => ({
+    width: typeof window === "undefined" ? 570 : window.innerWidth,
+    height: typeof window === "undefined" ? 720 : window.innerHeight
+  }));
+  const effectiveStageScale = Math.min(
+    maxPetDesktopScale,
+    Math.max(viewportSize.width, 1) / 380,
+    Math.max(viewportSize.height, 1) / 480
+  );
+  const modelContentScale =
+    effectiveStageScale > 0
+      ? Math.min(desktopScale, effectiveStageScale) / effectiveStageScale
+      : 1;
   const customTheme = petDefinition?.uiSettings?.customTheme;
   const activeCustomTheme = uiTheme === "custom" ? customTheme : undefined;
   const customThemeStyle = getCustomThemeStyle(activeCustomTheme);
@@ -192,6 +210,26 @@ export function PetWindow(): JSX.Element {
   const rapidModelClickWindowStartedAtRef = useRef(0);
   const moodClickTimerRef = useRef<number>();
   const lookAtListenersRef = useRef(new Set<(point: { clientX: number; clientY: number }) => void>());
+  const updatePointerRegionFromCursorRef = useRef<(windowX: number, windowY: number) => void>(
+    () => undefined
+  );
+  const isPointOnModelForUnlockRef = useRef<
+    (point: { clientX: number; clientY: number }) => boolean
+  >(() => false);
+
+  useEffect(() => {
+    const handleViewportResize = (): void => {
+      setViewportSize({
+        width: window.innerWidth,
+        height: window.innerHeight
+      });
+    };
+
+    window.addEventListener("resize", handleViewportResize);
+    return () => {
+      window.removeEventListener("resize", handleViewportResize);
+    };
+  }, []);
 
   useEffect(() => {
     let disposed = false;
@@ -257,6 +295,7 @@ export function PetWindow(): JSX.Element {
       }
 
       if (!clickThroughRef.current) {
+        updatePointerRegionFromCursorRef.current(point.windowX, point.windowY);
         if (clickThroughControlVisibleRef.current) {
           clickThroughControlVisibleRef.current = false;
           setClickThroughControlVisible(false);
@@ -269,8 +308,9 @@ export function PetWindow(): JSX.Element {
       const petArea = document.querySelector<HTMLElement>(".live2dHost");
       const windowPoint = { x: point.windowX, y: point.windowY };
       const isInsidePetArea =
-        isPointInsideElement(windowPoint, petArea) ||
-        isPointInsideElement(windowPoint, clickThroughButton);
+        isPointOnModelForUnlockRef.current({ clientX: point.windowX, clientY: point.windowY }) ||
+        isPointInsideElement(windowPoint, clickThroughButton) ||
+        (!modelVisibleBoundsRef.current && isPointInsideElement(windowPoint, petArea));
 
       if (isInsidePetArea !== clickThroughControlVisibleRef.current) {
         clickThroughControlVisibleRef.current = isInsidePetArea;
@@ -322,11 +362,13 @@ export function PetWindow(): JSX.Element {
   const [clickThroughControlVisible, setClickThroughControlVisible] = useState(false);
   const [moodMeterOpen, setMoodMeterOpen] = useState(false);
   const [moodDisplay, setMoodDisplay] = useState<PetMoodDisplayState>();
-  const [radialMenuPosition, setRadialMenuPosition] = useState({ x: 190, y: 190 });
+  const [radialMenuPosition, setRadialMenuPosition] = useState({ x: 235, y: 520 });
   const [closingEffect, setClosingEffect] = useState(false);
   const [expressionEvent, setExpressionEvent] = useState<PetExpressionEvent | undefined>();
   const [explodeEventId, setExplodeEventId] = useState(0);
   const [rightFaceAnchor, setRightFaceAnchor] = useState<Live2DClientPoint>();
+  const [modelVisibleBounds, setModelVisibleBounds] = useState<Live2DCanvasRect>();
+  const modelVisibleBoundsRef = useRef<Live2DCanvasRect | undefined>(modelVisibleBounds);
   const [draft, setDraft] = useState("");
   const petDefinitionRef = useRef(petDefinition);
   const clearIdleTimer = (): void => {
@@ -416,6 +458,10 @@ export function PetWindow(): JSX.Element {
   useLayoutEffect(() => {
     draftRef.current = draft;
   }, [draft]);
+
+  useLayoutEffect(() => {
+    modelVisibleBoundsRef.current = modelVisibleBounds;
+  }, [modelVisibleBounds]);
 
   useLayoutEffect(() => {
     petDefinitionRef.current = petDefinition;
@@ -815,11 +861,32 @@ export function PetWindow(): JSX.Element {
   useLayoutEffect(() => {
     reportVoiceErrorRef.current = reportVoiceError;
   }, [reportVoiceError]);
+  const isWheelSessionActiveRef = useRef<(point: { x: number; y: number }) => boolean>(
+    () => false
+  );
+  const { isPointOnModel, updateFromCursorPoint } = useWindowInteractiveRegion({
+    clickThrough: state.clickThrough,
+    closingEffect,
+    radialMenuOpen,
+    chatOpen,
+    moodMeterOpen,
+    screenMonitorOpen:
+      screenAwareness.panelOpen ||
+      (screenAwareness.phase !== "inactive" && screenAwareness.phase !== "error"),
+    modelBounds: modelVisibleBounds,
+    isWheelSessionActiveForPoint: (point) => isWheelSessionActiveRef.current(point)
+  });
+  useLayoutEffect(() => {
+    updatePointerRegionFromCursorRef.current = updateFromCursorPoint;
+    isPointOnModelForUnlockRef.current = isPointOnModel;
+  }, [isPointOnModel, updateFromCursorPoint]);
+
   const windowDrag = useWindowDrag({
     chatCollapsed,
     chatOpen,
     clickThrough: state.clickThrough,
     touchEnabled,
+    isPointOnModel,
     onModelDragFeedback: () => {
       triggerEventExpression("drag", "normal", "focus");
       speakLine("drag", "慢一点，我跟着你走。");
@@ -837,6 +904,45 @@ export function PetWindow(): JSX.Element {
     startChatPanelDrag,
     startModelDragCandidate
   } = windowDrag;
+  const {
+    surfaceRef: petDragSurfaceRef,
+    scaleIndicatorVisible,
+    scaleIndicatorPercent,
+    isWheelSessionActiveForPoint
+  } = useWindowScale({
+    desktopScale,
+    enabled: touchEnabled && !state.clickThrough && !closingEffect,
+    isPointOnModel,
+    onScaleApplied: (nextScale) => {
+      setPet((currentPet) => {
+        const currentDefinition = currentPet.petDefinition;
+
+        if (!currentDefinition) {
+          return currentPet;
+        }
+
+        if (normalizePetDesktopScale(currentDefinition.uiSettings?.desktopScale) === nextScale) {
+          return currentPet;
+        }
+
+        return {
+          ...currentPet,
+          petDefinition: {
+            ...currentDefinition,
+            uiSettings: {
+              theme: currentDefinition.uiSettings?.theme ?? "soft",
+              ...currentDefinition.uiSettings,
+              desktopScale: nextScale
+            }
+          }
+        };
+      });
+    },
+    onUserActivity: resetIdleTimer
+  });
+  useLayoutEffect(() => {
+    isWheelSessionActiveRef.current = isWheelSessionActiveForPoint;
+  }, [isWheelSessionActiveForPoint]);
 
   useLayoutEffect(() => {
     cancelAiStreamRef.current = aiStream.cancel;
@@ -1015,7 +1121,7 @@ export function PetWindow(): JSX.Element {
   const showRadialMenu = (event: React.MouseEvent<HTMLDivElement>): void => {
     event.preventDefault();
 
-    if (closingEffect) {
+    if (closingEffect || !isPointOnModel({ clientX: event.clientX, clientY: event.clientY })) {
       return;
     }
 
@@ -1184,6 +1290,7 @@ export function PetWindow(): JSX.Element {
       } as CSSProperties}
     >
       <div
+        ref={petDragSurfaceRef}
         className={[
           "petDragSurface",
           state.clickThrough ? "disabled" : "",
@@ -1201,10 +1308,12 @@ export function PetWindow(): JSX.Element {
           modelPath={pet.modelPath}
           fallbackText={pet.avatar}
           autoIdle
+          contentScale={modelContentScale}
           expressions={petDefinition?.expressions}
           expressionEffects={petDefinition?.expressionEffects}
           expressionEvent={expressionEvent}
           onRightFaceAnchorChange={setRightFaceAnchor}
+          onVisibleBoundsChange={setModelVisibleBounds}
           onExpressionEventFinished={(eventId) => {
             void window.desktopPet?.petWindow.completeSourcePreview(eventId);
           }}
@@ -1231,6 +1340,31 @@ export function PetWindow(): JSX.Element {
       </div>
 
       {!closingEffect ? <Subtitle state={subtitle.state} anchor={rightFaceAnchor} /> : null}
+
+      {scaleIndicatorVisible && !state.clickThrough && !closingEffect ? (
+        <div
+          className="petScaleIndicator"
+          role="status"
+          aria-live="polite"
+          aria-label={`当前桌宠大小 ${scaleIndicatorPercent}%`}
+          style={
+            modelVisibleBounds
+              ? ({
+                  left: `${Math.min(
+                    Math.max(modelVisibleBounds.left + modelVisibleBounds.width / 2, 42),
+                    Math.max(42, viewportSize.width - 42)
+                  )}px`,
+                  top: `${Math.min(
+                    Math.max(modelVisibleBounds.top - 34, 10),
+                    Math.max(10, viewportSize.height - 40)
+                  )}px`
+                } as CSSProperties)
+              : undefined
+          }
+        >
+          {scaleIndicatorPercent}%
+        </div>
+      ) : null}
 
       {chatOpen && !closingEffect ? (
         <section

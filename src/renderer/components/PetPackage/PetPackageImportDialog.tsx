@@ -1,5 +1,23 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Bot, CheckCircle2, CloudDownload, Eye, EyeOff, FolderOpen, LoaderCircle, RefreshCw, ShieldCheck, Store, Volume2, X, XCircle } from "lucide-react";
+import {
+  ArrowLeft,
+  Bot,
+  CheckCircle2,
+  ChevronDown,
+  CloudDownload,
+  CopyCheck,
+  Eye,
+  EyeOff,
+  FolderOpen,
+  LoaderCircle,
+  RefreshCw,
+  ShieldCheck,
+  Sparkles,
+  Store,
+  Volume2,
+  X,
+  XCircle
+} from "lucide-react";
 import { aiProviderOptions, findAiProviderByBaseUrl, type AiModelOption, type AiProviderSelectId } from "../../../shared/types/ai";
 import type { PetDefinition } from "../../../shared/types/pet";
 import type { PetPackageImportBeginResult, PetPackageProgress } from "../../../shared/types/petPackage";
@@ -27,8 +45,6 @@ export function PetPackageImportDialog({ onClose, onImported }: { onClose: () =>
   const [inspection, setInspection] = useState<PetPackageImportBeginResult>();
   const [step, setStep] = useState<Step>("select");
   const [sourceTab, setSourceTab] = useState<SourceTab>("online");
-  const [storeDownloading, setStoreDownloading] = useState(false);
-  const storeOperationIdRef = useRef<string | undefined>();
   const [showChecking, setShowChecking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
@@ -41,8 +57,15 @@ export function PetPackageImportDialog({ onClose, onImported }: { onClose: () =>
   const [modelsLoading, setModelsLoading] = useState(false);
   const [showSecret, setShowSecret] = useState(false);
   const [aiReady, setAiReady] = useState(false);
+  const [aiSkipped, setAiSkipped] = useState(false);
+  const [reusingAi, setReusingAi] = useState(false);
+  const [selectedReusePetId, setSelectedReusePetId] = useState("");
+  const [reusedAiLabel, setReusedAiLabel] = useState<string>();
+  const [manualAiOpen, setManualAiOpen] = useState(true);
   const [voiceRoot, setVoiceRoot] = useState("");
   const [voiceReady, setVoiceReady] = useState(false);
+  const [voiceSkipped, setVoiceSkipped] = useState(false);
+  const [prefilledVoiceSource, setPrefilledVoiceSource] = useState<string>();
   const dialogRef = useRef<HTMLDivElement>(null);
   const selectingRef = useRef(false);
   const checkingStartedRef = useRef(false);
@@ -56,6 +79,49 @@ export function PetPackageImportDialog({ onClose, onImported }: { onClose: () =>
   ], [inspection?.requirements]);
   const stepIndex = Math.max(0, orderedSteps.indexOf(step as never));
   const selectedProviderId = useMemo<AiProviderSelectId>(() => findAiProviderByBaseUrl(baseUrl)?.id ?? "custom", [baseUrl]);
+  const reusableAiOptions = inspection?.reusableAiConnections ?? [];
+  const reusableVoiceOptions = inspection?.reusableVoiceRoots ?? [];
+
+  const resetWizardDraftState = useCallback((): void => {
+    setApiKey("");
+    setBaseUrl("");
+    setModel("");
+    setModels([]);
+    setProviderName("OpenAI Compatible");
+    setAiReady(false);
+    setAiSkipped(false);
+    setReusingAi(false);
+    setSelectedReusePetId("");
+    setReusedAiLabel(undefined);
+    setManualAiOpen(true);
+    setVoiceRoot("");
+    setVoiceReady(false);
+    setVoiceSkipped(false);
+    setPrefilledVoiceSource(undefined);
+  }, []);
+
+  const applyInspectionResult = useCallback((result: PetPackageImportBeginResult): void => {
+    resetWizardDraftState();
+    setError(undefined);
+    setInspection(result);
+
+    const aiOptions = result.reusableAiConnections ?? [];
+    if (aiOptions.length > 0) {
+      setSelectedReusePetId(aiOptions[0].petId);
+      setManualAiOpen(false);
+    } else {
+      setManualAiOpen(true);
+    }
+
+    const voiceOptions = result.reusableVoiceRoots ?? [];
+    if (voiceOptions.length > 0) {
+      setVoiceRoot(voiceOptions[0].directoryPath);
+      setPrefilledVoiceSource(voiceOptions[0].petNames.join("、"));
+    }
+
+    const next: Step = result.requirements?.ai ? "ai" : result.requirements?.gptSoVits ? "voice" : "confirm";
+    setStep(next);
+  }, [resetWizardDraftState]);
 
   useEffect(() => {
     dialogRef.current?.focus();
@@ -92,9 +158,7 @@ export function PetPackageImportDialog({ onClose, onImported }: { onClose: () =>
         if (!result.canceled) setError(result.message);
         return;
       }
-      setInspection(result);
-      const next: Step = result.requirements?.ai ? "ai" : result.requirements?.gptSoVits ? "voice" : "confirm";
-      setStep(next);
+      applyInspectionResult(result);
     } catch (reason: unknown) {
       setStep("select");
       setError(reason instanceof Error ? reason.message : "桌宠包检查失败。");
@@ -110,28 +174,53 @@ export function PetPackageImportDialog({ onClose, onImported }: { onClose: () =>
     if (busy && step === "confirm") return;
     const sessionId = inspection?.sessionId;
     setApiKey("");
-    if (storeDownloading) {
-      await window.desktopPet?.petStore.cancelDownload({ operationId: storeOperationIdRef.current }).catch(() => undefined);
-    }
+    // Online store downloads intentionally keep running in the background when the modal closes.
     await window.desktopPet?.petPackage.cancelImport({ sessionId, operationId: progress?.operationId }).catch(() => undefined);
     onClose();
   };
 
-  const handleStoreDownloadingChange = useCallback((downloading: boolean, operationId?: string): void => {
-    setStoreDownloading(downloading);
-    storeOperationIdRef.current = downloading ? operationId : undefined;
-  }, []);
-
-  const handleOnlineImportReady = useCallback((result: PetPackageImportBeginResult): void => {
-    if (!result.ok) {
-      if (!result.canceled) setError(result.message);
-      return;
-    }
+  const installCachedPackage = useCallback(async (slug: string): Promise<void> => {
+    if (selectingRef.current) return;
+    selectingRef.current = true;
+    checkingStartedRef.current = false;
+    setInspection(undefined);
+    setProgress(undefined);
     setError(undefined);
-    setInspection(result);
-    const next: Step = result.requirements?.ai ? "ai" : result.requirements?.gptSoVits ? "voice" : "confirm";
-    setStep(next);
-  }, []);
+    setShowChecking(false);
+    setBusy(true);
+    try {
+      const result = await window.desktopPet?.petStore.installCached({ slug });
+      if (!result) throw new Error("本地缓存安装服务不可用。");
+      if (!result.ok || !result.importResult?.ok) {
+        setStep("select");
+        if (!result.canceled) {
+          setError(result.message || result.importResult?.message || "准备安装失败。");
+        }
+        return;
+      }
+      applyInspectionResult(result.importResult);
+    } catch (reason: unknown) {
+      setStep("select");
+      setError(reason instanceof Error ? reason.message : "准备安装失败。");
+    } finally {
+      if (checkingTimerRef.current !== undefined) window.clearTimeout(checkingTimerRef.current);
+      checkingTimerRef.current = undefined;
+      selectingRef.current = false;
+      setBusy(false);
+    }
+  }, [applyInspectionResult]);
+
+  const backToStore = async (): Promise<void> => {
+    if (busy) return;
+    const sessionId = inspection?.sessionId;
+    await window.desktopPet?.petPackage.cancelImport({ sessionId, operationId: progress?.operationId }).catch(() => undefined);
+    resetWizardDraftState();
+    setInspection(undefined);
+    setProgress(undefined);
+    setError(undefined);
+    setSourceTab("online");
+    setStep("select");
+  };
 
   useEffect(() => {
     const keydown = (event: KeyboardEvent): void => {
@@ -150,7 +239,7 @@ export function PetPackageImportDialog({ onClose, onImported }: { onClose: () =>
 
   const testAi = async (): Promise<void> => {
     if (!inspection?.sessionId) return;
-    setBusy(true); setError(undefined); setAiReady(false);
+    setBusy(true); setError(undefined); setAiReady(false); setReusedAiLabel(undefined); setAiSkipped(false);
     try {
       const result = await window.desktopPet?.petPackage.testImportAi({ sessionId: inspection.sessionId, draft: { baseUrl, apiKey, model } });
       setAiReady(Boolean(result?.ok));
@@ -158,11 +247,41 @@ export function PetPackageImportDialog({ onClose, onImported }: { onClose: () =>
     } finally { setBusy(false); }
   };
 
+  const reuseExistingAi = async (): Promise<void> => {
+    if (!inspection?.sessionId || !selectedReusePetId) return;
+    const chosen = reusableAiOptions.find((option) => option.petId === selectedReusePetId);
+    setBusy(true);
+    setReusingAi(true);
+    setError(undefined);
+    setAiReady(false);
+    setAiSkipped(false);
+    setReusedAiLabel(undefined);
+    try {
+      const result = await window.desktopPet?.petPackage.reuseImportAi({
+        sessionId: inspection.sessionId,
+        sourcePetId: selectedReusePetId
+      });
+      if (!result?.ok) {
+        setError(result?.message ?? "复用已有 AI 配置失败。");
+        return;
+      }
+      setAiReady(true);
+      setReusedAiLabel(chosen ? `${chosen.petName} · ${chosen.model}` : "已有桌宠配置");
+    } catch (reason: unknown) {
+      setError(reason instanceof Error ? reason.message : "复用已有 AI 配置失败。");
+    } finally {
+      setReusingAi(false);
+      setBusy(false);
+    }
+  };
+
   const resetModelSelection = (): void => {
     setModels([]);
     setModel("");
     setProviderName("OpenAI Compatible");
     setAiReady(false);
+    setReusedAiLabel(undefined);
+    setError(undefined);
   };
 
   const updateProvider = (providerId: AiProviderSelectId): void => {
@@ -186,6 +305,7 @@ export function PetPackageImportDialog({ onClose, onImported }: { onClose: () =>
     setModels([]);
     setModel("");
     setAiReady(false);
+    setReusedAiLabel(undefined);
     try {
       const result = await window.desktopPet?.petPackage.listImportAiModels({ sessionId: inspection.sessionId, baseUrl, apiKey });
       if (!result) throw new Error("模型列表服务不可用。");
@@ -210,12 +330,26 @@ export function PetPackageImportDialog({ onClose, onImported }: { onClose: () =>
 
   const pickVoiceRoot = async (): Promise<void> => {
     const result = await window.desktopPet?.petPackage.pickGptSoVitsRoot();
-    if (result?.ok && result.directoryPath) { setVoiceRoot(result.directoryPath); setVoiceReady(false); setError(undefined); }
+    if (result?.ok && result.directoryPath) {
+      setVoiceRoot(result.directoryPath);
+      setVoiceReady(false);
+      setVoiceSkipped(false);
+      setPrefilledVoiceSource(undefined);
+      setError(undefined);
+    }
+  };
+
+  const selectReusableVoiceRoot = (directoryPath: string, petNames: string[]): void => {
+    setVoiceRoot(directoryPath);
+    setVoiceReady(false);
+    setVoiceSkipped(false);
+    setPrefilledVoiceSource(petNames.join("、"));
+    setError(undefined);
   };
 
   const testVoice = async (): Promise<void> => {
     if (!inspection?.sessionId || !voiceRoot) return;
-    setBusy(true); setError(undefined); setVoiceReady(false);
+    setBusy(true); setError(undefined); setVoiceReady(false); setVoiceSkipped(false);
     try {
       const result = await window.desktopPet?.petPackage.testImportVoice({ sessionId: inspection.sessionId, gptSoVitsRootPath: voiceRoot });
       setVoiceReady(Boolean(result?.ok));
@@ -223,12 +357,27 @@ export function PetPackageImportDialog({ onClose, onImported }: { onClose: () =>
     } finally { setBusy(false); }
   };
 
-  const nextFromAi = (): void => setStep(inspection?.requirements?.gptSoVits ? "voice" : "confirm");
+  const nextFromAi = (skip = false): void => {
+    setError(undefined);
+    setAiSkipped(skip);
+    setStep(inspection?.requirements?.gptSoVits ? "voice" : "confirm");
+  };
+
+  const nextFromVoice = (skip = false): void => {
+    setError(undefined);
+    setVoiceSkipped(skip);
+    setStep("confirm");
+  };
+
   const commit = async (): Promise<void> => {
     if (!inspection?.sessionId) return;
     setBusy(true); setError(undefined);
     try {
-      const result = await window.desktopPet?.petPackage.commitImport({ sessionId: inspection.sessionId });
+      const result = await window.desktopPet?.petPackage.commitImport({
+        sessionId: inspection.sessionId,
+        skipAi: aiSkipped,
+        skipVoice: voiceSkipped
+      });
       if (result?.ok && result.pet) { setStep("done"); setApiKey(""); onImported(result.pet); return; }
       setError(result?.message ?? "安装失败。");
     } catch (reason: unknown) {
@@ -240,20 +389,49 @@ export function PetPackageImportDialog({ onClose, onImported }: { onClose: () =>
 
   const stageLabel: Record<string, string> = { inspect: "正在读取桌宠信息…", extract: "正在准备桌宠资源…", validate: "正在检查形象与语音资源…", "test-ai": "正在测试 AI 连接…", "test-voice": "正在测试语音合成…", commit: "正在安装桌宠，请稍候…" };
   const dialogClassName = inspection?.ok
-    ? "petPackageDialog"
+    ? "petPackageDialog import"
     : step === "select"
-      ? "petPackageDialog onlineStore"
-      : "petPackageDialog compact";
+      ? "petPackageDialog import onlineStore"
+      : "petPackageDialog import compact";
   const showFooter = step !== "select" && step !== "checking";
+  const canReturnToStore = Boolean(inspection?.storeSlug) && (step === "ai" || step === "voice" || step === "confirm");
+  const selectedReuseOption = reusableAiOptions.find((option) => option.petId === selectedReusePetId);
+
   return (
     <div className="petPackageOverlay" role="presentation">
       <div className={dialogClassName} role="dialog" aria-modal="true" aria-labelledby="pet-package-import-title" tabIndex={-1} ref={dialogRef}>
         <header>
-          <span className="petPackageDialogIcon" aria-hidden="true"><Store size={20} /></span>
+          <span className="petPackageDialogIcon" aria-hidden="true"><Store size={19} /></span>
           <div className="petPackageDialogTitle">
             <h2 id="pet-package-import-title">获取桌宠</h2>
-            <p>{inspection?.petName ?? (step === "select" ? (sourceTab === "online" ? "从在线桌宠库挑选下载，或导入本地桌宠文件" : "选择电脑里的桌宠文件进行安装") : "准备安装新桌宠")}</p>
+            <p>{inspection?.petName ?? (step === "select" ? (sourceTab === "online" ? "挑选喜欢的桌宠一键下载" : "选择电脑里的 .zmling 文件安装") : "准备安装新桌宠")}</p>
           </div>
+          {step === "select" ? (
+            <div className="packageSourceTabs" role="tablist" aria-label="获取方式">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={sourceTab === "online"}
+                className={`packageSourceTab${sourceTab === "online" ? " active" : ""}`}
+                disabled={busy}
+                onClick={() => { setError(undefined); setSourceTab("online"); }}
+              >
+                <CloudDownload size={14} aria-hidden="true" />
+                在线桌宠库
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={sourceTab === "local"}
+                className={`packageSourceTab${sourceTab === "local" ? " active" : ""}`}
+                disabled={busy}
+                onClick={() => { setError(undefined); setSourceTab("local"); }}
+              >
+                <FolderOpen size={14} aria-hidden="true" />
+                本地导入
+              </button>
+            </div>
+          ) : null}
           <button className="iconButton" type="button" aria-label="关闭获取桌宠窗口" disabled={busy && step === "confirm"} onClick={() => void close()}>
             <X size={17} />
           </button>
@@ -268,59 +446,48 @@ export function PetPackageImportDialog({ onClose, onImported }: { onClose: () =>
             ))}
           </ol>
         ) : null}
-        <div className={showFooter ? "petPackageBody hasFooter" : "petPackageBody"}>
+        <div className="packageDialogAlertSlot" role="alert" aria-atomic="true">
+          {error ? (
+            <div className="packageError">
+              <XCircle size={17} aria-hidden="true" />
+              <span>{error}</span>
+              <button
+                type="button"
+                className="packageErrorDismiss"
+                aria-label="关闭错误提示"
+                onClick={() => setError(undefined)}
+              >
+                <X size={14} aria-hidden="true" />
+              </button>
+            </div>
+          ) : null}
+        </div>
+        <div className={showFooter ? "petPackageBody hasFooter" : step === "select" && sourceTab === "online" ? "petPackageBody isOnlineStore" : "petPackageBody"}>
           {step === "select" ? (
-            <>
-              <div className="packageSourceTabs" role="tablist" aria-label="获取方式">
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={sourceTab === "online"}
-                  className={`packageSourceTab${sourceTab === "online" ? " active" : ""}`}
-                  disabled={busy || storeDownloading}
-                  onClick={() => { setError(undefined); setSourceTab("online"); }}
-                >
-                  <CloudDownload size={16} />
-                  在线桌宠库
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={sourceTab === "local"}
-                  className={`packageSourceTab${sourceTab === "local" ? " active" : ""}`}
-                  disabled={busy || storeDownloading}
-                  onClick={() => { setError(undefined); setSourceTab("local"); }}
-                >
-                  <FolderOpen size={16} />
-                  本地导入
-                </button>
-              </div>
-              {sourceTab === "online" ? (
-                <Suspense fallback={<div className="packageCenteredStatus"><LoaderCircle className="spin" size={28} /><h3>正在载入在线桌宠库</h3><p>马上就好…</p></div>}>
-                  <OnlinePetStorePanel
-                    disabled={busy}
-                    onDownloadedImportReady={handleOnlineImportReady}
-                    onDownloadingChange={handleStoreDownloadingChange}
-                  />
-                </Suspense>
-              ) : (
-                <section className="packageImportIntro">
-                  <div className="packageLocalDropCard">
-                    <span className="packageLocalIconHalo"><FolderOpen size={24} /></span>
-                    <h3>选择本地桌宠文件</h3>
-                    <p>支持 <strong>.zmling</strong> 格式，导入前会自动检查文件完整与安全</p>
-                    <button type="button" className="primaryAction" disabled={busy} onClick={() => void choosePackage()}>
-                      <FolderOpen size={16} />
-                      选择 .zmling 文件
-                    </button>
-                  </div>
-                  <p className="packageLocalHint">
-                    <ShieldCheck size={14} />
-                    <span>仅导入桌宠本体，不会包含原作者的聊天记忆或账号密钥</span>
-                  </p>
-                </section>
-              )}
-            </>
+            sourceTab === "online" ? (
+              <Suspense fallback={<div className="petStoreSuspenseWrap"><div className="packageCenteredStatus"><LoaderCircle className="spin" size={28} /><h3>正在载入在线桌宠库</h3><p>马上就好…</p></div></div>}>
+                <OnlinePetStorePanel
+                  disabled={busy}
+                  onInstallCached={installCachedPackage}
+                />
+              </Suspense>
+            ) : (
+              <section className="packageImportIntro">
+                <div className="packageLocalDropCard">
+                  <span className="packageLocalIconHalo"><FolderOpen size={24} /></span>
+                  <h3>选择本地桌宠文件</h3>
+                  <p>支持 <strong>.zmling</strong> 格式，导入前会自动检查文件完整与安全</p>
+                  <button type="button" className="primaryAction" disabled={busy} onClick={() => void choosePackage()}>
+                    <FolderOpen size={16} />
+                    选择 .zmling 文件
+                  </button>
+                </div>
+                <p className="packageLocalHint">
+                  <ShieldCheck size={14} />
+                  <span>仅导入桌宠本体，不会包含原作者的聊天记忆或账号密钥</span>
+                </p>
+              </section>
+            )
           ) : null}
           {step === "checking" ? (
             showChecking ? (
@@ -336,49 +503,128 @@ export function PetPackageImportDialog({ onClose, onImported }: { onClose: () =>
           {step === "ai" ? (
             <section className="packageStepSection packageStepAi">
               <span className="packageSectionTitle"><Bot size={18} aria-hidden="true" /><h3>配置 AI 聊天</h3></span>
-              <p>这只桌宠支持 AI 聊天，需要连接你自己的 AI 服务。填写的密钥只会加密保存在你的电脑本地。</p>
-              <div className="packageChoiceField">
-                <span>服务商</span>
-                <PetPackageChoice
-                  ariaLabel="AI 服务商"
-                  value={selectedProviderId}
-                  disabled={busy}
-                  options={[...aiProviderOptions.map((provider) => ({ value: provider.id, label: provider.name })), { value: "custom", label: "自定义" }]}
-                  onChange={(value) => updateProvider(value as AiProviderSelectId)}
-                />
-              </div>
-              <label>
-                <span>接口地址 (Base URL)</span>
-                <input type="url" value={baseUrl} onChange={(e) => { setBaseUrl(e.target.value); resetModelSelection(); }} placeholder="https://api.example.com/v1" />
-              </label>
-              <label>
-                <span>密钥 (API Key)</span>
-                <span className="packageSecret">
-                  <input type={showSecret ? "text" : "password"} value={apiKey} onChange={(e) => { setApiKey(e.target.value); resetModelSelection(); }} />
-                  <button type="button" aria-label={showSecret ? "隐藏密钥" : "显示密钥"} onClick={() => setShowSecret((value) => !value)}>
-                    {showSecret ? <EyeOff size={16} /> : <Eye size={16} />}
+              <p>这只桌宠支持 AI 聊天，你可以一键复用已有桌宠的 AI 配置、手动填写新服务，或先点击「稍后配置」直接安装。</p>
+
+              {reusableAiOptions.length > 0 ? (
+                <div className="packageReuseCard">
+                  <div className="packageReuseHeader">
+                    <Sparkles size={15} aria-hidden="true" />
+                    <strong>一键复用已有桌宠的 AI 配置</strong>
+                  </div>
+                  <p className="packageReuseDesc">直接沿用本机已加密保存的接口与密钥，无需重复填写。</p>
+                  {reusableAiOptions.length > 1 ? (
+                    <div className="packageChoiceField">
+                      <span>选择要复用的桌宠</span>
+                      <PetPackageChoice
+                        ariaLabel="复用已有桌宠的 AI 配置"
+                        value={selectedReusePetId}
+                        disabled={busy}
+                        options={reusableAiOptions.map((option) => ({
+                          value: option.petId,
+                          label: `${option.petName} · ${option.providerName} (${option.model})`
+                        }))}
+                        onChange={(value) => {
+                          setSelectedReusePetId(value);
+                          setAiReady(false);
+                          setReusedAiLabel(undefined);
+                          setError(undefined);
+                        }}
+                      />
+                    </div>
+                  ) : selectedReuseOption ? (
+                    <div className="packageDetectedProvider">
+                      <span>{selectedReuseOption.petName} · {selectedReuseOption.providerName}</span>
+                      <strong>{selectedReuseOption.model}</strong>
+                    </div>
+                  ) : null}
+                  <button
+                    type="button"
+                    className={`secondaryAction packageStepAction${reusedAiLabel && aiReady ? " ready" : ""}`}
+                    disabled={busy || !selectedReusePetId}
+                    onClick={() => void reuseExistingAi()}
+                  >
+                    {reusingAi ? <LoaderCircle className="spin" size={15} /> : reusedAiLabel && aiReady ? <CheckCircle2 size={15} /> : <CopyCheck size={15} />}
+                    {reusingAi ? "正在复用配置…" : reusedAiLabel && aiReady ? `已复用「${reusedAiLabel}」` : "一键复用此配置"}
                   </button>
-                </span>
-              </label>
-              <button type="button" className="secondaryAction packageStepAction" disabled={busy || !baseUrl.trim() || !apiKey.trim()} onClick={() => void loadModels()}>
-                {modelsLoading ? <LoaderCircle className="spin" size={15} /> : <RefreshCw size={15} />}
-                {modelsLoading ? "正在获取模型…" : models.length ? "重新获取模型" : "获取可用模型"}
-              </button>
-              <div className="packageChoiceField">
-                <span>选择模型</span>
-                <PetPackageChoice searchable ariaLabel="AI 模型" value={model} disabled={!models.length || busy} options={models.map((option) => ({ value: option.id, label: option.name || option.id }))} placeholder={models.length ? "输入关键词搜索或从列表选择" : "请先点击上方获取可用模型"} onChange={(value) => { setModel(value); setAiReady(false); }} />
-                {models.length ? <small className="packageModelCount" role="status">{providerName} · 已找到 {models.length} 个可用模型</small> : null}
-              </div>
-              <button type="button" className={`secondaryAction packageStepAction${aiReady ? " ready" : ""}`} disabled={busy || !model || !models.some((option) => option.id === model)} onClick={() => void testAi()}>
-                {busy && !modelsLoading ? <LoaderCircle className="spin" size={15} /> : aiReady ? <CheckCircle2 size={15} /> : <Bot size={15} />}
-                {aiReady ? "连接成功" : "测试连接"}
-              </button>
+                  <button
+                    type="button"
+                    className="packageManualToggle"
+                    disabled={busy}
+                    onClick={() => setManualAiOpen((open) => !open)}
+                  >
+                    <span>{manualAiOpen ? "收起手动填写" : "或手动填写其他 AI 服务"}</span>
+                    <ChevronDown size={15} className={manualAiOpen ? "open" : undefined} />
+                  </button>
+                </div>
+              ) : null}
+
+              {manualAiOpen ? (
+                <>
+                  <div className="packageChoiceField">
+                    <span>服务商</span>
+                    <PetPackageChoice
+                      ariaLabel="AI 服务商"
+                      value={selectedProviderId}
+                      disabled={busy}
+                      options={[...aiProviderOptions.map((provider) => ({ value: provider.id, label: provider.name })), { value: "custom", label: "自定义" }]}
+                      onChange={(value) => updateProvider(value as AiProviderSelectId)}
+                    />
+                  </div>
+                  <label>
+                    <span>接口地址 (Base URL)</span>
+                    <input type="url" value={baseUrl} onChange={(e) => { setBaseUrl(e.target.value); resetModelSelection(); }} placeholder="https://api.example.com/v1" />
+                  </label>
+                  <label>
+                    <span>密钥 (API Key)</span>
+                    <span className="packageSecret">
+                      <input type={showSecret ? "text" : "password"} value={apiKey} onChange={(e) => { setApiKey(e.target.value); resetModelSelection(); }} />
+                      <button type="button" aria-label={showSecret ? "隐藏密钥" : "显示密钥"} onClick={() => setShowSecret((value) => !value)}>
+                        {showSecret ? <EyeOff size={16} /> : <Eye size={16} />}
+                      </button>
+                    </span>
+                  </label>
+                  <button type="button" className="secondaryAction packageStepAction" disabled={busy || !baseUrl.trim() || !apiKey.trim()} onClick={() => void loadModels()}>
+                    {modelsLoading ? <LoaderCircle className="spin" size={15} /> : <RefreshCw size={15} />}
+                    {modelsLoading ? "正在获取模型…" : models.length ? "重新获取模型" : "获取可用模型"}
+                  </button>
+                  <div className="packageChoiceField">
+                    <span>选择模型</span>
+                    <PetPackageChoice searchable ariaLabel="AI 模型" value={model} disabled={!models.length || busy} options={models.map((option) => ({ value: option.id, label: option.name || option.id }))} placeholder={models.length ? "输入关键词搜索或从列表选择" : "请先点击上方获取可用模型"} onChange={(value) => { setModel(value); setAiReady(false); setReusedAiLabel(undefined); setError(undefined); }} />
+                    {models.length ? <small className="packageModelCount" role="status">{providerName} · 已找到 {models.length} 个可用模型</small> : null}
+                  </div>
+                  <button type="button" className={`secondaryAction packageStepAction${aiReady && !reusedAiLabel ? " ready" : ""}`} disabled={busy || !model || !models.some((option) => option.id === model)} onClick={() => void testAi()}>
+                    {busy && !modelsLoading && !reusingAi ? <LoaderCircle className="spin" size={15} /> : aiReady && !reusedAiLabel ? <CheckCircle2 size={15} /> : <Bot size={15} />}
+                    {aiReady && !reusedAiLabel ? "连接成功" : "测试连接"}
+                  </button>
+                </>
+              ) : null}
             </section>
           ) : null}
           {step === "voice" ? (
             <section className="packageStepSection">
               <span className="packageSectionTitle"><Volume2 size={18} aria-hidden="true" /><h3>配置角色语音</h3></span>
-              <p>这只桌宠自带了声音包，请选择你电脑里的 GPT-SoVITS 文件夹，桌面灵会自动检测语音环境是否可用。</p>
+              <p>这只桌宠自带了声音包，请选择电脑里的 GPT-SoVITS 文件夹进行检测；也可以先点「暂不启用语音」，声音文件会保留在桌宠内，以后随时可开启。</p>
+              {prefilledVoiceSource ? (
+                <div className="packageReuseBanner" role="status">
+                  <Sparkles size={14} aria-hidden="true" />
+                  <span>已自动填入「{prefilledVoiceSource}」使用的 GPT-SoVITS 目录，可直接点击下方检测。</span>
+                </div>
+              ) : null}
+              {reusableVoiceOptions.length > 1 ? (
+                <div className="packageReuseChips" role="group" aria-label="复用已有的 GPT-SoVITS 目录">
+                  {reusableVoiceOptions.map((option) => (
+                    <button
+                      key={option.directoryPath}
+                      type="button"
+                      className={`packageReuseChip${voiceRoot === option.directoryPath ? " active" : ""}`}
+                      disabled={busy}
+                      onClick={() => selectReusableVoiceRoot(option.directoryPath, option.petNames)}
+                    >
+                      复用 {option.petNames.join(" / ")} 的目录
+                    </button>
+                  ))}
+                </div>
+              ) : null}
               <label>
                 <span>GPT-SoVITS 文件夹</span>
                 <span className="packagePicker">
@@ -402,8 +648,28 @@ export function PetPackageImportDialog({ onClose, onImported }: { onClose: () =>
               <dl className="packageSummary">
                 <div><dt>桌宠名称</dt><dd>{inspection?.petName}</dd></div>
                 <div><dt>形象模型</dt><dd>已就绪</dd></div>
-                <div><dt>AI 聊天</dt><dd>{inspection?.requirements?.ai ? "已连通" : "暂不需要"}</dd></div>
-                <div><dt>角色语音</dt><dd>{inspection?.requirements?.gptSoVits ? "已就绪" : "暂不需要"}</dd></div>
+                <div>
+                  <dt>AI 聊天</dt>
+                  <dd>
+                    {!inspection?.requirements?.ai
+                      ? "暂不需要"
+                      : aiSkipped
+                        ? "稍后配置（可在编辑器补充）"
+                        : reusedAiLabel
+                          ? `已复用（${reusedAiLabel}）`
+                          : "已连通"}
+                  </dd>
+                </div>
+                <div>
+                  <dt>角色语音</dt>
+                  <dd>
+                    {!inspection?.requirements?.gptSoVits
+                      ? "暂不需要"
+                      : voiceSkipped
+                        ? "暂不启用（已保留声音包）"
+                        : "已就绪"}
+                  </dd>
+                </div>
               </dl>
               <p className="packagePrivacyNote">
                 <ShieldCheck size={15} aria-hidden="true" />
@@ -428,22 +694,35 @@ export function PetPackageImportDialog({ onClose, onImported }: { onClose: () =>
               {progress.totalBytes > 0 ? <small>已处理 {formatBytes(progress.processedBytes)} / {formatBytes(progress.totalBytes)}</small> : null}
             </div>
           ) : null}
-          {error ? <div className="packageError" role="alert"><XCircle size={17} /><span>{error}</span></div> : null}
         </div>
         {showFooter ? (
           <footer>
-            <span className="packageStepCounter">{inspection?.ok && step !== "done" ? `第 ${stepIndex + 1} 步，共 ${orderedSteps.length} 步` : ""}</span>
+            <div className="packageFooterLeft">
+              {canReturnToStore ? (
+                <button type="button" className="packageBackStoreLink" disabled={busy} onClick={() => void backToStore()}>
+                  <ArrowLeft size={14} />
+                  返回桌宠库
+                </button>
+              ) : null}
+              <span className="packageStepCounter">{inspection?.ok && step !== "done" ? `第 ${stepIndex + 1} 步，共 ${orderedSteps.length} 步` : ""}</span>
+            </div>
             <div>
-              {step === "ai" ? <button type="button" className="primaryAction" disabled={!aiReady || busy} onClick={nextFromAi}>下一步</button> : null}
+              {step === "ai" ? (
+                <>
+                  <button type="button" className="secondaryAction" disabled={busy} onClick={() => nextFromAi(true)}>稍后配置</button>
+                  <button type="button" className="primaryAction" disabled={!aiReady || busy} onClick={() => nextFromAi(false)}>下一步</button>
+                </>
+              ) : null}
               {step === "voice" ? (
                 <>
-                  {inspection?.requirements?.ai ? <button type="button" className="secondaryAction" disabled={busy} onClick={() => setStep("ai")}>返回</button> : null}
-                  <button type="button" className="primaryAction" disabled={!voiceReady || busy} onClick={() => setStep("confirm")}>下一步</button>
+                  {inspection?.requirements?.ai ? <button type="button" className="secondaryAction" disabled={busy} onClick={() => { setError(undefined); setStep("ai"); }}>返回</button> : null}
+                  <button type="button" className="secondaryAction" disabled={busy} onClick={() => nextFromVoice(true)}>暂不启用语音</button>
+                  <button type="button" className="primaryAction" disabled={!voiceReady || busy} onClick={() => nextFromVoice(false)}>下一步</button>
                 </>
               ) : null}
               {step === "confirm" ? (
                 <>
-                  {inspection?.requirements?.gptSoVits || inspection?.requirements?.ai ? <button type="button" className="secondaryAction" disabled={busy} onClick={() => setStep(inspection.requirements?.gptSoVits ? "voice" : "ai")}>返回</button> : null}
+                  {inspection?.requirements?.gptSoVits || inspection?.requirements?.ai ? <button type="button" className="secondaryAction" disabled={busy} onClick={() => { setError(undefined); setStep(inspection.requirements?.gptSoVits ? "voice" : "ai"); }}>返回</button> : null}
                   <button type="button" className="primaryAction" disabled={busy} onClick={() => void commit()}>{busy ? "正在完成安装" : "安装桌宠"}</button>
                 </>
               ) : null}

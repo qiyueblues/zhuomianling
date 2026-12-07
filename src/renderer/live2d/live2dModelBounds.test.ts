@@ -3,6 +3,7 @@ import {
   calculateVisibleBottomTranslation,
   measureLive2DVertexBounds,
   measureVisibleLive2DDrawableBounds,
+  projectModelBoundsToClientRect,
   projectRightFaceAnchorToClientPoint
 } from "./live2dModelBounds";
 
@@ -182,6 +183,32 @@ describe("Live2D visible model bounds", () => {
         "up",
         [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0],
         { left: 0, top: 0, width: 100, height: 100 }
+      )
+    ).toBeUndefined();
+  });
+
+  it("projects visible model bounds to a tight client rect for both Cubism 4/5 and Cubism 2 matrices", () => {
+    const canvasRect = { left: 10, top: 20, width: 400, height: 600 };
+    const scaledUpMatrix = [0.5, 0, 0, 0, 0, 0.5, 0, 0, 0, 0, 1, 0, 0, -0.5, 0, 1];
+    const cubism45Rect = projectModelBoundsToClientRect(
+      { left: -1, right: 1, top: 1, bottom: -1, width: 2, height: 2 },
+      scaledUpMatrix,
+      canvasRect
+    );
+    expect(cubism45Rect).toEqual({ left: 110, top: 320, width: 200, height: 300 });
+
+    const cubism2Matrix = [0.5, 0, 0, 0, 0, -0.5, 0, 0, 0, 0, 1, 0, -0.5, 0, 0, 1];
+    const cubism2Rect = projectModelBoundsToClientRect(
+      { left: 0, right: 2, top: 0, bottom: 2, width: 2, height: 2 },
+      cubism2Matrix,
+      canvasRect
+    );
+    expect(cubism2Rect).toEqual({ left: 110, top: 320, width: 200, height: 300 });
+    expect(
+      projectModelBoundsToClientRect(
+        { left: -1, right: 1, top: 1, bottom: -1, width: 2, height: 2 },
+        identityMatrix,
+        { left: 0, top: 0, width: 0, height: 100 }
       )
     ).toBeUndefined();
   });

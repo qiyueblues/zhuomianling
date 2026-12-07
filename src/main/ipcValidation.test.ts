@@ -41,6 +41,10 @@ describe("validateIpcArguments", () => {
       draft: { baseUrl: "https://example.test/v1", model: "m", apiKey: "x".repeat(16_385) }
     }])).toThrow(/apiKey/);
     expect(() => validateIpcArguments("pet-package:commit-import", [{ sessionId: "x".repeat(65) }])).toThrow(/sessionId/);
+    expect(() => validateIpcArguments("pet-package:commit-import", [{ sessionId: "session-1", skipAi: true, skipVoice: true }])).not.toThrow();
+    expect(() => validateIpcArguments("pet-package:commit-import", [{ sessionId: "session-1", skipAi: "yes" }])).toThrow(/skipAi/);
+    expect(() => validateIpcArguments("pet-package:reuse-import-ai", [{ sessionId: "session-1", sourcePetId: "bocchi" }])).not.toThrow();
+    expect(() => validateIpcArguments("pet-package:reuse-import-ai", [{ sessionId: "session-1", sourcePetId: "../bocchi" }])).toThrow();
   });
 
   it("validates main-window pet-store requests and rejects arbitrary URLs or paths", () => {
@@ -51,6 +55,12 @@ describe("validateIpcArguments", () => {
     expect(() => validateIpcArguments("pet-store:list", [{ sort: "invalid" }])).toThrow(/sort/);
     expect(() => validateIpcArguments("pet-store:get-cover", ["demo-cat"])).not.toThrow();
     expect(() => validateIpcArguments("pet-store:get-cover", ["../demo-cat"])).toThrow(/slug/);
+    expect(() => validateIpcArguments("pet-store:get-state", [])).not.toThrow();
+    expect(() => validateIpcArguments("pet-store:download", [{ slug: "demo-cat" }])).not.toThrow();
+    expect(() => validateIpcArguments("pet-store:install-cached", [{ slug: "demo-cat" }])).not.toThrow();
+    expect(() => validateIpcArguments("pet-store:delete-cache", [])).not.toThrow();
+    expect(() => validateIpcArguments("pet-store:delete-cache", [{ slug: "demo-cat" }])).not.toThrow();
+    expect(() => validateIpcArguments("pet-store:delete-cache", [{ slug: "../bad" }])).toThrow(/slug/);
     expect(() => validateIpcArguments("pet-store:download-and-import", [{ slug: "demo-cat" }])).not.toThrow();
     expect(() =>
       validateIpcArguments("pet-store:download-and-import", [{ slug: "demo-cat", url: "https://evil.test/a.zmling" }])
@@ -191,6 +201,19 @@ describe("validateIpcArguments", () => {
       rangeId: "calm",
       referenceText: "x".repeat(501)
     }])).toThrow(/500/);
+    expect(() => validateIpcArguments("mood:preview-range-voice", [{
+      petId: "pet-a",
+      rangeId: "darkened"
+    }])).not.toThrow();
+    expect(() => validateIpcArguments("mood:preview-range-voice", [{
+      petId: "pet-a",
+      rangeId: "invalid-range"
+    }])).toThrow();
+    expect(() => validateIpcArguments("mood:preview-range-voice", [{
+      petId: "pet-a",
+      rangeId: "calm",
+      path: "C:/secret.wav"
+    }])).toThrow();
   });
 
   it("accepts only bounded TTS reply session identifiers", () => {
@@ -276,6 +299,21 @@ describe("validateIpcArguments", () => {
       ...validDraft,
       desktopScale: Number.NaN
     }])).toThrow(/desktopScale/);
+
+    expect(() => validateIpcArguments("pet-window:set-desktop-scale", [0.7])).not.toThrow();
+    expect(() => validateIpcArguments("pet-window:set-desktop-scale", [1])).not.toThrow();
+    expect(() => validateIpcArguments("pet-window:set-desktop-scale", [1.5])).not.toThrow();
+    expect(() => validateIpcArguments("pet-window:set-desktop-scale", [0.69])).toThrow(/desktopScale/);
+    expect(() => validateIpcArguments("pet-window:set-desktop-scale", [1.51])).toThrow(/desktopScale/);
+    expect(() => validateIpcArguments("pet-window:set-desktop-scale", [Number.NaN])).toThrow(/desktopScale/);
+    expect(() => validateIpcArguments("pet-window:set-desktop-scale", ["1"])).toThrow(/desktopScale/);
+    expect(() => validateIpcArguments("pet-window:set-desktop-scale", [])).toThrow(/参数数量/);
+    expect(() => validateIpcArguments("pet-window:set-desktop-scale", [1, 2])).toThrow(/参数数量/);
+
+    expect(() => validateIpcArguments("pet-window:set-pointer-interactive", [true])).not.toThrow();
+    expect(() => validateIpcArguments("pet-window:set-pointer-interactive", [false])).not.toThrow();
+    expect(() => validateIpcArguments("pet-window:set-pointer-interactive", ["true"])).toThrow(/布尔值/);
+    expect(() => validateIpcArguments("pet-window:set-pointer-interactive", [])).toThrow(/参数数量/);
   });
 
   it("accepts only a bounded pet-local custom theme and explicit deletion", () => {

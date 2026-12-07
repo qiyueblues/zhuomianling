@@ -3,7 +3,8 @@ import type { PetDesktopPosition } from "../types/pet";
 export const defaultPetDesktopScale = 1;
 export const minPetDesktopScale = 0.7;
 export const maxPetDesktopScale = 1.5;
-export const petDesktopScaleStep = 0.05;
+export const petDesktopScaleStep = 0.01;
+export const petDesktopScaleWheelStep = 0.02;
 export const maxPetDesktopCoordinate = 10_000_000;
 
 export function isPetDesktopScale(value: unknown): value is number {
@@ -24,6 +25,27 @@ export function normalizePetDesktopScale(value: unknown): number {
   const steppedValue = Math.round(clampedValue / petDesktopScaleStep) * petDesktopScaleStep;
 
   return Math.round(steppedValue * 100) / 100;
+}
+
+export function stepPetDesktopScale(
+  currentScale: unknown,
+  deltaSteps: number,
+  stepSize = petDesktopScaleWheelStep
+): number {
+  const baseScale = normalizePetDesktopScale(currentScale);
+
+  if (
+    typeof deltaSteps !== "number" ||
+    !Number.isFinite(deltaSteps) ||
+    deltaSteps === 0 ||
+    typeof stepSize !== "number" ||
+    !Number.isFinite(stepSize) ||
+    stepSize <= 0
+  ) {
+    return baseScale;
+  }
+
+  return normalizePetDesktopScale(baseScale + deltaSteps * stepSize);
 }
 
 export function normalizePetDesktopPosition(value: unknown): PetDesktopPosition | undefined {

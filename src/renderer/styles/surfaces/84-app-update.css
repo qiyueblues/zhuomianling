@@ -1,3 +1,64 @@
+.appUpdateTrigger {
+  position: relative;
+  overflow: visible;
+}
+.appUpdateTrigger.hasUpdateBadge.badge-available {
+  border-color: rgba(0, 122, 255, 0.28);
+  background: rgba(239, 246, 255, 0.94);
+  color: var(--ui-accent-ink, #005ecb);
+}
+.appUpdateTrigger.hasUpdateBadge.badge-available:hover {
+  border-color: rgba(0, 122, 255, 0.44);
+  background: #e5f0ff;
+}
+.appUpdateTrigger.hasUpdateBadge.badge-critical {
+  border-color: rgba(220, 38, 38, 0.34);
+  background: rgba(254, 242, 242, 0.96);
+  color: #b91c1c;
+}
+.appUpdateTrigger.hasUpdateBadge.badge-critical:hover {
+  border-color: rgba(220, 38, 38, 0.5);
+  background: #fee2e2;
+}
+.appUpdateTrigger.hasUpdateBadge.badge-attention {
+  border-color: rgba(217, 119, 6, 0.34);
+  background: rgba(255, 251, 235, 0.95);
+  color: #b45309;
+}
+.appUpdateTrigger.hasUpdateBadge.badge-attention:hover {
+  border-color: rgba(217, 119, 6, 0.5);
+  background: #fef3c7;
+}
+.appUpdateBadge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  z-index: 1;
+  display: grid;
+  width: 16px;
+  height: 16px;
+  place-items: center;
+  border-radius: 999px;
+  color: #ffffff;
+  pointer-events: none;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.96), 0 2px 6px rgba(15, 23, 42, 0.2);
+}
+.appUpdateBadge.tone-available {
+  background: linear-gradient(180deg, #ff4d4f 0%, #ef4444 100%);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.96), 0 2px 6px rgba(239, 68, 68, 0.34);
+}
+.appUpdateBadge.tone-critical {
+  background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.96), 0 0 0 4px rgba(220, 38, 38, 0.18), 0 2px 8px rgba(185, 28, 28, 0.38);
+}
+.appUpdateBadge.tone-attention {
+  background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.96), 0 2px 6px rgba(217, 119, 6, 0.34);
+}
+.appUpdateBadge.tone-muted {
+  background: #94a3b8;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.96), 0 1px 4px rgba(100, 116, 139, 0.26);
+}
 .appUpdateDialog {
   width: min(470px, calc(100vw - 48px));
   max-height: calc(100vh - 64px);
@@ -17,8 +78,51 @@
   gap: 12px;
 }
 .appUpdateIcon { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 14px; color: #316cd9; background: #eaf1ff; }
+.appUpdateIcon.urgency-recommended { color: #b45309; background: #fef3c7; }
+.appUpdateIcon.urgency-critical { color: #b91c1c; background: #fee2e2; }
 .appUpdateClose { align-self: flex-start; }
-.appUpdateDialog h2 { margin: 18px 0 8px; font-size: 21px; }
+.appUpdateTitleRow { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 18px 0 8px; }
+.appUpdateDialog h2 { margin: 0; font-size: 21px; }
+.appUpdateUrgencyPill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.appUpdateUrgencyPill.urgency-recommended {
+  border: 1px solid rgba(217, 119, 6, 0.28);
+  background: #fef3c7;
+  color: #92400e;
+}
+.appUpdateUrgencyPill.urgency-critical {
+  border: 1px solid rgba(220, 38, 38, 0.28);
+  background: #fee2e2;
+  color: #991b1b;
+}
+.appUpdateUrgencyBanner {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border-radius: 11px;
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+.appUpdateUrgencyBanner svg { flex: 0 0 auto; margin-top: 2px; }
+.appUpdateUrgencyBanner.urgency-recommended {
+  border: 1px solid rgba(217, 119, 6, 0.24);
+  background: #fffbeb;
+  color: #92400e;
+}
+.appUpdateUrgencyBanner.urgency-critical {
+  border: 1px solid rgba(220, 38, 38, 0.24);
+  background: #fef2f2;
+  color: #991b1b;
+}
 .appUpdateDialog p { font-size: 13px; line-height: 1.75; color: #5d6b80; }
 .appUpdateDialog .appUpdateVersion { margin: 0 0 20px; color: #8290a3; font-size: 12px; }
 .appUpdateVersion span { margin: 0 6px; }
